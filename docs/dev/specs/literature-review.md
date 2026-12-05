@@ -1,6 +1,7 @@
 # Literature review
 
 - **Status:** implemented
+- **Modules:** `coordinator.py`, `agents/analysis_agent.py`, `agents/report_agent.py`, `storage/models/agent_models.py`
 - **Verified against code:** `main` at `d16891d`; read `coordinator.py`, the `/review` routes and `_run_review` in
   `server/app.py`, `agents/report_agent.py`, and `assess_relevance` and `analyze` in `agents/analysis_agent.py`,
   and checked against `tests/unit/core/coordinator/` and `tests/unit/server/test_review_route.py`
@@ -38,7 +39,8 @@ Markdown report the researcher can read and keep. A review is a one-off job; the
 - **R8.** When Zotero auto-saving is switched on, each kept paper whose title (case-insensitively) equals the title
   of a result of a Zotero search for it is counted as existing and left out. A failed check treats every paper as
   new and adds a warning.
-- **R9.** The remaining papers are summarized: the model's summary when it gives one, the abstract otherwise.
+- **R9.** The remaining papers are summarized: the model's summary when it gives one (analysis confidence 0.8), the
+  abstract otherwise, cut to 500 characters with an ellipsis when longer (confidence 0.5).
 - **R10.** When Zotero auto-saving is switched on, new papers at or above the confidence threshold are saved to a
   collection named after the topic. A failure adds a warning, and the papers are reported as unsaved.
 - **R11.** The report is Markdown: a title, an executive summary, the methodology (query, sources, number of papers,
@@ -55,7 +57,8 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 ## Interfaces
 
 - Routes: `POST /review`, `GET /review/{job_id}`; the CLI has no review command.
-- Configuration: `search.sources`, `search.default_limit`, `output.directory`, the language-model settings,
+- Configuration: `search.sources`, `search.default_limit`, `output.directory`, the language-model settings
+  (`llm.max_concurrent_inferences` is the number of model calls the analysis step runs at once),
   `[sources.zotero]`.
 - Related components: `SearchAgent`, `AnalysisAgent`, `ReportAgent`, `ZoteroAgent`, the offline write queue.
 
@@ -63,22 +66,25 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 
 | Requirement | Test |
 |---|---|
-| R1 | `test_review_route_threads_include_authors_true_into_review_config`, `test_review_route_include_authors_defaults_to_false`; the status route and 404 are **untested** |
-| R2, R3 | **untested** |
+| R1 | `test_starting_a_review_answers_202_with_a_pending_job_that_can_be_polled`, `test_polling_an_unknown_job_is_404`, `test_review_route_threads_include_authors_true_into_review_config`, `test_review_route_include_authors_defaults_to_false` (`test_review_job.py`, `test_review_route.py`) |
+| R2 | `test_sources_and_limit_default_to_the_search_configuration`, `test_a_request_can_name_its_own_sources_and_limit`, `test_the_report_file_is_named_from_the_topic_inside_the_output_directory` |
+| R3 | `test_a_successful_review_is_done_with_its_counts_and_the_report_as_html`, `test_a_report_that_cannot_be_rendered_leaves_the_html_empty_and_the_job_done` |
 | R4 | `test_offline_arxiv_fails`, `_semanticscholar_`, `_mixed_sources_`, `_openlibrary_`, `_googlebooks_fails`, `test_offline_zotero_only_does_not_fail_early`, `test_online_arxiv_not_blocked` |
 | R5 | `test_run_review_no_papers_found` |
-| R6 | `test_run_review_with_irrelevant_papers`, `test_run_review_successful_workflow` |
-| R7 | `test_run_review_with_relevance_assessment_error` covers the raising case; the discard on no answer is **untested** |
+| R6 | `test_run_review_with_irrelevant_papers`, `test_run_review_successful_workflow`, `test_the_first_three_levels_keep_a_paper_and_the_fourth_discards_it`, `test_the_prompt_names_the_topic_the_title_and_the_abstract` (`test_review_pipeline_gaps.py`) |
+| R7 | `test_run_review_with_relevance_assessment_error` (an error that escapes the assessment keeps the paper), `test_a_model_that_gives_no_answer_discards_the_paper_as_unknown`, `test_a_call_that_raises_discards_the_paper_instead_of_raising`, `test_an_answer_with_no_recognizable_level_counts_as_not_relevant` |
 | R8 | `test_check_zotero_duplicate_simple*`, `test_duplicate_checking_error_with_debug` |
-| R9 | **untested** here |
+| R9 | `test_the_models_summary_is_used_when_it_gives_one`, `test_without_a_model_summary_the_abstract_is_used`, `test_a_long_abstract_is_cut_to_500_characters_with_an_ellipsis`, `test_analysis_counts_papers_and_distinct_authors` |
 | R10 | `test_save_papers_to_zotero_*` |
-| R11 | **untested**; no test reads the report's sections |
-| R12 | `test_run_review_main_exception_handling`, `test_run_review_successful_workflow` |
+| R11 | `test_the_report_has_the_sections_a_reader_expects`, `test_the_report_lists_only_the_top_five_authors`, `test_the_report_carries_a_bibliography_with_at_most_three_authors_then_et_al`, `test_a_research_directory_is_appended_only_when_asked_for` |
+| R12 | `test_run_review_main_exception_handling`, `test_run_review_successful_workflow`, `test_a_failed_review_is_an_error_with_the_coordinators_messages`, `test_an_exception_anywhere_in_the_job_becomes_an_error` |
 
 ## Known gaps
 
 - Auto-saving to Zotero cannot be switched on from the configuration, so reviews never save or de-duplicate against
   Zotero in practice; see [suspected bugs](../suspected-bugs.md#review-auto-save-and-its-configuration-are-unreachable).
+- The agent that does the Zotero steps cannot reach Zotero at all; see [Zotero agent](zotero-agent.md) and
+  [suspected bugs](../suspected-bugs.md#zoteroagent-cannot-run-its-client-is-never-set).
 - `ReviewRequest.zotero_only` is ignored; see [suspected bugs](../suspected-bugs.md#reviewrequestzotero_only-is-ignored).
 - A review fails at its last step when the output directory does not exist; see
   [suspected bugs](../suspected-bugs.md#a-literature-review-fails-at-its-last-step-when-the-output-directory-is-missing).

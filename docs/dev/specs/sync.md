@@ -1,6 +1,7 @@
 # Vault sync
 
 - **Status:** implemented (server side)
+- **Modules:** `server/sync_routes.py`, `services/sync_orchestrator.py`
 - **Verified against code:** `main` at `d16891d`; read `server/sync_routes.py`, `services/sync_orchestrator.py`,
   and the `/ws` endpoint and its message handling in `server/app.py`, and checked against `test_sync_routes.py`,
   `test_sync_orchestrator.py`, `test_sync_ws_messages.py` and `test_vault_sync.py`. The desktop client's side is
@@ -87,10 +88,12 @@ authenticating a client separately from the access zone (see [Access control](ac
 | R4 | `test_put_conflicting_mtime_returns_409_with_server_state`, `test_put_new_but_server_already_has_file_conflicts`, `test_put_matching_expected_mtime_succeeds`, `test_put_one_ulp_off_expected_mtime_still_succeeds`, `test_put_new_file_creates_and_broadcasts` |
 | R5 | `test_delete_file_removes_and_broadcasts` |
 | R6 | `test_put_echoes_exclude_client_id_from_header`, `test_put_with_client_id_updates_baseline`, `test_put_without_client_id_does_not_touch_baseline`, `test_delete_with_client_id_clears_baseline` |
-| R7 | **untested** (the `/ws` handler has no test) |
-| R8 | `test_sync_manifest_file_entry_*`, `test_file_changed_msg_*`, `test_file_deleted_msg_*`, `test_file_synced_msg_*` (message shapes only) |
+| R7 | `test_a_client_with_an_id_is_asked_for_its_manifest_at_once`, `test_a_client_without_an_id_is_not_asked_and_its_messages_are_ignored`, `test_the_bearer_subprotocol_is_echoed_when_offered` (`test_sync_ws_protocol.py`) |
+| R8 | `test_sync_manifest_file_entry_*`, `test_file_changed_msg_*`, `test_file_deleted_msg_*`, `test_file_synced_msg_*` (message shapes), `test_an_entry_that_fails_validation_is_ignored`, `test_a_malformed_or_unknown_message_is_dropped_and_the_connection_survives` (`test_sync_ws_protocol.py`) |
 | R9 | `test_diff_manifest_single_path_decision`, `test_multiple_paths_are_each_diffed_independently` |
-| R10, R11, R12 | **untested** (the dispatch code in `app.py` is not exercised) |
+| R10 | `test_identical_files_need_nothing_and_become_the_baseline`, `test_file_synced_records_the_agreed_state`, `test_a_change_the_server_already_has_is_acknowledged_and_recorded`, `test_a_deletion_of_a_file_the_server_no_longer_has_is_acknowledged_and_forgotten`, `test_with_no_baseline_nothing_is_ever_deleted_on_the_server` |
+| R11 | `test_a_file_only_the_server_has_is_pushed_to_the_client`, `test_a_file_only_the_client_has_is_requested_from_it`, `test_a_deletion_on_the_server_is_sent_to_the_client_and_forgotten`, `test_a_file_the_client_deleted_since_the_baseline_is_deleted_on_the_server`, `test_a_deletion_on_the_server_is_broadcast_to_the_other_clients_excluding_the_sender` |
+| R12 | `test_a_change_the_server_already_has_is_acknowledged_and_recorded`, `test_a_change_the_server_does_not_have_is_requested`, `test_a_deletion_of_a_file_the_server_no_longer_has_is_acknowledged_and_forgotten` |
 
 ## Known gaps
 

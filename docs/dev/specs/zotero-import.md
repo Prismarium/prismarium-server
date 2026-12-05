@@ -1,6 +1,7 @@
 # Zotero access, import and promotion
 
 - **Status:** implemented
+- **Modules:** `server/zotero_routes.py`, `integrations/zotero/client.py`, `integrations/zotero/__init__.py`
 - **Verified against code:** `main` at `d16891d`; read `server/zotero_routes.py`, the attachment routes in
   `server/app.py`, and the read methods of `integrations/zotero/client.py`, and checked against
   `tests/unit/server/test_zotero_routes.py` and `tests/unit/server/test_chat_route.py`. No real Zotero library was
@@ -67,25 +68,26 @@ importing a whole collection in one call, and syncing Zotero notes or annotation
 - Routes: `GET /zotero/status`, `/zotero/collections`, `/zotero/items`, `/zotero/items/relevance`, `/zotero/stats`,
   `POST /zotero/sync-pending`, `POST /zotero/import/{key}`, `POST /chats/{slug}/attachments/upload`,
   `POST /chats/{slug}/attachments/promote`.
-- Configuration: `[sources.zotero]`, with the key and library identifier read from the environment variables the
-  configuration names. See [Zotero](../../wiki/using/zotero.md).
+- Configuration: `[sources.zotero]`: the key and library identifier are `sources.zotero.api_key` and
+  `sources.zotero.library_id`, or the environment variables named by `sources.zotero.api_key_env` and
+  `sources.zotero.library_id_env`, which win. See [Zotero](../../wiki/using/zotero.md).
 
 ## Acceptance
 
 | Requirement | Test |
 |---|---|
 | R1 | `test_zotero_status` |
-| R2 | `test_zotero_collections_success`, `test_zotero_collections_failure_returns_503`; the 100 cap and trashed collections are **untested** |
+| R2 | `test_zotero_collections_success`, `test_zotero_collections_failure_returns_503`, `test_collections_are_requested_with_a_limit_of_100`, `test_trashed_collections_are_left_out`, `test_a_failure_listing_collections_is_a_zotero_client_error` (`test_zotero_client_reads.py`) |
 | R3 | `test_zotero_items_passes_query_through_when_scoped_to_collection`, `test_zotero_items_response_includes_authors_and_year` |
 | R4 | `test_zotero_items_relevance_*` (five tests) |
 | R5 | `test_zotero_stats_empty_library`, `test_zotero_stats_counts_and_quality` |
 | R6 | `test_sync_pending_no_actions_queued`, `test_sync_pending_offline_returns_503`, `test_sync_pending_online_flushes_queue` |
-| R7 | `test_zotero_import_404_when_item_not_found`; the lookup-failure case is **untested** |
+| R7 | `test_zotero_import_404_when_item_not_found`, `test_a_lookup_that_fails_inside_the_client_is_404_not_500`, `test_a_missing_item_and_a_failed_lookup_are_both_none` (`test_zotero_client_reads.py`) |
 | R8 | `test_zotero_import_returns_existing_source_if_already_imported`, `_existing_source_response_echoes_original_ext`, `_also_echoes_fields` |
-| R9 | **untested** (no test supplies a PDF or an arXiv URL) |
-| R10 | `test_zotero_import_creates_source_from_abstract_when_no_pdf`; the PDF branch is **untested** |
+| R9 | `test_the_pdf_is_the_first_child_attachment_with_a_pdf_content_type`, `test_an_item_with_no_pdf_child_has_no_pdf_bytes`, `test_a_failure_finding_or_fetching_the_pdf_is_none` (`test_zotero_client_reads.py`), `test_an_arxiv_abstract_page_url_becomes_the_arxiv_pdf_url`, `test_a_url_ending_in_pdf_is_fetched_as_it_is`, `test_an_arxiv_doi_gives_the_arxiv_pdf_url`, `test_a_download_that_is_not_a_pdf_is_ignored_and_the_next_candidate_is_tried`, `test_a_failed_download_is_skipped_and_nothing_found_is_none`, `test_a_pdf_found_by_url_is_used_when_zotero_has_none` |
+| R10 | `test_zotero_import_creates_source_from_abstract_when_no_pdf`, `test_with_a_pdf_the_source_body_is_the_pdf_converted_to_markdown`, `test_without_a_pdf_the_body_is_the_abstract_then_publication_authors_doi_and_url`, `test_a_missing_part_of_the_fallback_body_is_left_out` |
 | R11 | `test_zotero_import_creates_source_from_abstract_when_no_pdf` |
-| R12 | `test_upload_attachment_writes_file_and_returns_asset_media_node`, `_svg_file_returns_inline_media_node`, `_drawio_file_returns_inline_media_node`, `_tex_file_falls_back_to_filename`, `_rejects_non_jpg_bytes`, `_404_when_chat_not_found`; a PDF upload is **untested** |
+| R12 | `test_upload_attachment_writes_file_and_returns_asset_media_node`, `_svg_file_returns_inline_media_node`, `_drawio_file_returns_inline_media_node`, `_tex_file_falls_back_to_filename`, `_rejects_non_jpg_bytes`, `_404_when_chat_not_found`, `test_a_pdf_upload_is_stored_under_the_chats_attachments_folder_and_returned_as_an_asset` |
 | R13 | `test_promote_asset_media_node_copies_file_and_returns_note_slug`, `test_promote_inline_media_node_writes_companion_text`, `test_promote_pdf_attachment_generates_real_md_body`, `test_promote_attachment_404_when_chat_not_found` |
 
 ## Known gaps

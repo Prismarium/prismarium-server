@@ -1505,3 +1505,52 @@ def test_respond_ai_inference_claim_never_triggers_verification():
     assert isinstance(reply.claims[0], InferenceNode)  # structurally has no faithfulness_checked to verify
     toolbox.get_node_text.assert_not_called()
     assert llm.complete.call_count == 1
+
+
+def test_only_the_first_marker_in_a_reply_is_acted_on():
+    llm = MagicMock()
+    llm.model = "test-model"
+    llm.context_window = 1_000_000
+    llm.complete.side_effect = [
+        "SEARCH_VAULT: first query\nGRAPH_CONTEXT: second query",
+        "Final answer.",
+    ]
+    toolbox = MagicMock()
+    toolbox.call.return_value = ToolResult(text="found", raw=[])
+    toolbox.get_node_text.return_value = None
+    agent = _agent(llm=llm, toolbox=toolbox)
+
+    reply = agent.respond(history=[], user_text="q")
+
+    assert toolbox.call.call_count == 1
+    assert toolbox.call.call_args.args[:2] == ("SEARCH_VAULT", "first query")
+    assert [t.tool for t in reply.tool_calls] == ["search_vault"]
+
+
+def test_a_claim_with_two_sources_becomes_relational_whatever_the_model_says():
+    llm = MagicMock()
+    llm.model = "test-model"
+    llm.context_window = 1_000_000
+    llm.complete.side_effect = [
+        'Both papers agree[^1].\n'
+        'FOOTNOTES_JSON: [{"index": 1, "relation": "citation", "sources": ["paper-a", "paper-b"]}]',
+        "YES citation",
+    ]
+    toolbox = MagicMock()
+    toolbox.get_node_text.return_value = "text of a source"
+    agent = _agent(llm=llm, toolbox=toolbox)
+
+    claim = agent.respond(history=[], user_text="q").claims[0]
+
+    assert claim.relation == "relational"      # not "citation", as the model said or as the checker suggested
+    assert claim.faithfulness_checked is True
+
+
+def test_the_history_budget_defaults_to_half_the_models_context_window():
+    llm = MagicMock()
+    llm.model = "test-model"
+    llm.context_window = 8000
+    llm.has_native_reasoning = True
+    toolbox = MagicMock()
+    agent = ChatAgent(llm=llm, toolbox=toolbox, system_prompt="s", max_history_tokens=None)
+    assert agent._orchestrator.max_history_tokens == 4000

@@ -1,6 +1,7 @@
 # Access control
 
 - **Status:** implemented (password mode only)
+- **Modules:** `server/auth.py`, `server/cors.py`
 - **Verified against code:** `main` at `d16891d`; read `server/auth.py`, `server/cors.py`, the `/auth/*` and
   `/ws` routes in `server/app.py`, `AuthConfig` and `ServerConfig` in `utils/config.py`, and checked against
   `tests/unit/server/test_auth.py`
@@ -73,16 +74,16 @@ and the `oidc` mode.
 | R1 | `test_classify_zone_loopback`, `_lan`, `_wan` |
 | R2 | `test_classify_zone_trusts_forwarded_for_only_from_trusted_proxy` |
 | R3 | `test_wan_zone_always_rejected`, `test_login_rejected_from_wan_zone`, `test_health_always_reachable_regardless_of_zone` |
-| R4 | **untested**: no test sets an invalid mode or `oidc` |
+| R4 | `test_server_auth_mode_oidc_is_refused_with_a_message_that_says_it_is_not_implemented`, `test_server_auth_mode_none_and_password_are_accepted`, `test_server_auth_mode_must_be_one_of_the_three_names` (`test_config_loading.py`) |
 | R5 | `test_mode_none_bypasses_auth_from_any_zone` (tests a `lan` address only; the name overstates it) |
 | R6 | `test_local_zone_bypasses_auth_even_in_password_mode`, `test_lan_zone_requires_token_in_password_mode`, `test_lan_zone_passes_with_valid_token` |
 | R7 | `test_health_always_reachable_regardless_of_zone` |
 | R8 | `test_login_rejects_wrong_password`, `test_verify_password_empty_hash_always_fails`, `test_hash_and_verify_password_roundtrip` |
-| R9 | `test_login_rejected_from_wan_zone`; the 404 for a non-password mode is **untested** |
+| R9 | `test_login_rejected_from_wan_zone`, `test_login_is_404_when_the_mode_is_not_password` |
 | R10 | `test_issue_and_decode_token_roundtrip`, `test_decode_token_rejects_wrong_password_hash`, `_expired_token`, `_garbage` |
 | R11 | `test_ws_lan_zone_rejected_without_token`, `test_ws_lan_zone_accepted_with_valid_subprotocol_token`, `test_ws_local_zone_accepted_without_token_even_in_password_mode` |
 | R12 | `test_refresh_slides_a_valid_session_forward`, `test_refresh_rejects_a_dead_token`, `test_refresh_rejects_with_no_token` |
-| R13 | **untested** |
+| R13 | `test_the_desktop_shell_and_localhost_pages_are_allowed`, `test_other_pages_are_not_allowed`, `test_extra_origins_come_from_a_comma_separated_variable`, `test_there_are_no_extra_origins_by_default`, `test_a_listed_extra_origin_is_allowed_by_an_app_built_with_it` (`test_cors.py`) |
 
 ## Known gaps
 

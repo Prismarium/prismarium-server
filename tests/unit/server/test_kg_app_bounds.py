@@ -60,3 +60,62 @@ def test_top_entities_limit_is_bound_by_the_cache_size():
     # The cache holds exactly TOP_ENTITIES_CACHE_SIZE rows, so asking for
     # more is a client error rather than a silently-clamped request.
     assert client.get("/top_entities", params={"limit": TOP_ENTITIES_CACHE_SIZE + 1}).status_code == 422
+
+
+# ── the process's own routes call the service and need no /admin prefix ──────
+
+import pytest
+from unittest.mock import MagicMock
+
+from prismarium.storage.models.kg_models import DeadLetterEntry, EntitiesForFileResponse, KGStatus
+
+
+@pytest.fixture
+def service(monkeypatch):
+    s = MagicMock()
+    s.status.return_value = KGStatus(
+        state="stale", sync_total=0, sync_done=0, current_file_chunks_done=0, current_file_chunks_total=0,
+        chunk_duration_samples=0, dropped_chunks_total=0, dropped_chunks_recent=[],
+    )
+    monkeypatch.setattr(kg_app, "_kg", s)
+    return s
+
+
+def test_the_health_route_answers_ok():
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_mark_stale_passes_the_path_and_answers_with_the_resulting_state(service):
+    r = client.post("/mark_stale", params={"path": "notes/a.md"})
+    service.mark_stale.assert_called_once_with("notes/a.md")
+    assert r.json() == {"status": "stale"}
+
+
+def test_mark_stale_without_a_path_marks_the_whole_index(service):
+    client.post("/mark_stale")
+    service.mark_stale.assert_called_once_with(None)
+
+
+def test_drop_index_drops_it(service):
+    assert client.post("/drop_index").json() == {"status": "dropped"}
+    service.drop_index.assert_called_once_with()
+
+
+def test_taint_file_needs_a_path_and_reports_whether_the_file_was_known(service):
+    assert client.post("/taint_file").status_code == 422
+    service.taint_file.return_value = True
+    assert client.post("/taint_file", params={"rel": "notes/a.md"}).json() == {"tainted": True}
+    service.taint_file.assert_called_once_with("notes/a.md")
+
+
+def test_dead_letters_are_listed_and_cleared_through_the_service(service):
+    service.list_dead_letters.return_value = [DeadLetterEntry(file="f.txt", source_file="notes/a.md", reason="invalid")]
+    assert client.get("/list_dead_letters").json()[0]["source_file"] == "notes/a.md"
+    service.clear_dead_letters.return_value = 4
+    assert client.post("/clear_dead_letters").json() == {"removed": 4}
+
+
+def test_entities_for_file_asks_the_service_about_that_path(service):
+    service.entities_for_file.return_value = EntitiesForFileResponse(source_file="notes/a.md", entities=[], edges=[])
+    assert client.get("/entities_for_file", params={"rel": "notes/a.md"}).status_code == 200
+    service.entities_for_file.assert_called_once_with("notes/a.md")

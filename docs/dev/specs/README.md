@@ -34,9 +34,15 @@ not argue for a decision (that is an ADR). It links to both.
 | [Status, logs and the home page](operations.md) | implemented |
 | [Process supervision and reload](supervision-and-reload.md) | implemented |
 | [Compute pools](compute-pools.md) | implemented |
+| [The `prismarium` command](cli.md) | implemented |
+| [Configuration loading](configuration.md) | implemented |
+| [Persisted formats and their schemas](persisted-formats.md) | implemented |
+| [Source adapters](source-adapters.md) | implemented |
+| [Text helpers and indexed paths](text-and-paths.md) | implemented |
+| [Zotero agent (review pipeline)](zotero-agent.md) | partly implemented: the criteria, filters and exports work, but the agent cannot |
 | [Research streams](research-streams.md) | implemented, verified |
-| [Chat](chat.md) | implemented, not yet verified against the code |
-| [Chat session graph](chat-session-graph.md) | implemented; node and edge tables verified, the rest not |
+| [Chat](chat.md) | implemented; read, with tests |
+| [Chat session graph](chat-session-graph.md) | implemented; tables, graph and schema versions verified, the UI not |
 
 How much of the code the specs cover is measured in [Specification coverage](../spec-coverage.md).
 

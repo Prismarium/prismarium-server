@@ -46,6 +46,8 @@ the code was read, **run** means the behavior was reproduced.
   (`output.directory` is used, by `POST /review`.)
 - **`sources.zotero.library_path` and `data_directory`:** defined on `ZoteroConfig`, never
   used; local Zotero Desktop integration was removed.
+- **`sources.zotero.default_collections`, `include_notes` and `include_attachments`, and `chat.max_tokens`:** defined
+  on their models; no code outside `utils/config.py` reads them.
 - **Verification:** read (searched the package for consumers).
 - **Decision needed:** remove the fields, or wire them up.
 
@@ -305,4 +307,61 @@ axiom.
   `..`, as every other file route does.
 - **Impact:** the read is limited to files named `*.log`, but those include other applications' logs. Anyone who
   can reach the API can do it, which is anyone on the private network in the default mode.
+- **Verification:** run.
+
+## `ZoteroAgent` cannot run: its client is never set
+
+- **Where:** `prismarium/agents/zotero_agent.py` (`ZoteroAgent.__init__`) and `prismarium/coordinator.py`.
+- **Behavior:** the constructor sets `self.client = None` with the comment "will be initialized when needed", and
+  nothing ever sets it. Every method that reads Zotero (`search_papers`, `get_collections`, `get_library_summary`,
+  `test_connection`) then fails on `None`. The methods also convert the client's replies with
+  `ZoteroItem.from_zotero_data` and `ZoteroCollection.from_zotero_data`, although `ZoteroClient` already returns
+  those model objects. The coordinator builds the agent from `config.get('sources.zotero', {})`, a dictionary, while
+  the constructor expects a `ZoteroConfig`.
+- **Run:** `ZoteroAgent(ZoteroConfig(api_key="k", library_id="1")).search_papers(ZoteroSearchCriteria(query="x"))`
+  raises `AttributeError: 'NoneType' object has no attribute 'search_items'`.
+- **Expected:** the agent builds a `ZoteroClient` from its configuration and uses its results as they are.
+- **Impact:** the Zotero steps of a literature review (the duplicate check and saving) can never work. The
+  coordinator hides this: it catches the error and treats every paper as new. Combined with the unreachable
+  auto-save configuration (see above), a review never reads or writes Zotero.
+- **Verification:** run.
+
+## Removing a compute pool by reload breaks `/supervisor/status`
+
+- **Where:** `prismarium/server/supervisor.py` — `ResourceManager.status` and `reload_config`.
+- **Behavior:** `reload_config` keeps the lease table of a pool that was removed from the configuration, so its
+  leases can still be released, but replaces the capacity table. `status` walks the lease table and reads
+  `self._capacity[name]` for each entry.
+- **Run:** `rm = ResourceManager({"old": 1, "keep": 1}); rm.reload_config({"keep": 1}); rm.status()` raises
+  `KeyError: 'old'`.
+- **Expected:** a removed pool is reported as draining, or left out, and the status answers.
+- **Impact:** after a reload that drops a pool, `GET /supervisor/status` fails, and with it the `resources` and
+  `processes` parts of `GET /status`, until the supervisor restarts.
+- **Verification:** run.
+
+## Citations written as `[[@citekey]]` are rendered as wikilinks
+
+- **Where:** `prismarium/services/renderer.py` — `render`, `_WIKILINK_RE` and `_resolve_citations`.
+- **Behavior:** `render` resolves transclusions, then wikilinks, then citations. The wikilink pattern
+  `\[\[([^\]#]+?)(?:#([^\]]+))?\]\]` also matches `[[@smith2024]]`, so every citation is consumed as a wikilink
+  before the citation step runs. `_resolve_citations` itself works when called alone.
+- **Run:** with a source whose citekey is `smith2024`, `render("As shown [[@smith2024]].", vault)` returns
+  `<a class="wikilink" href="#note:@smith2024">@smith2024</a>` and no broken citations. An unknown key such as
+  `[[@nobody1999]]` becomes a broken wikilink and is then matched again by the citation step inside that marker, so it
+  is reported in both `broken_links` and `broken_citations`.
+- **Expected:** `[[@citekey]]` is a citation (link `#source:<slug>`, `data-citekey`, `broken-citation` marker),
+  as the concept and agent-skill documents say.
+- **Impact:** a known citation is never shown as one, and an unknown one is reported twice; a citation link
+  points at `#note:` instead of `#source:`.
+- **Verification:** run.
+
+## A folder created with `POST /dirs` does not appear in the tree
+
+- **Where:** `prismarium/services/vault.py` — `_tree_children`, and `POST /dirs` in `prismarium/server/app.py`.
+- **Behavior:** the tree leaves out every folder that has no files in it (`# omit empty dirs`). `POST /dirs` creates
+  an empty folder.
+- **Run:** `POST /dirs {"path": "brand-new"}` answers `{"ok": true}`, and `GET /tree` does not list `brand-new`
+  until a file is put in it.
+- **Expected:** a folder the user just made shows up so that something can be put in it.
+- **Impact:** the sidebar cannot show a new folder as a move target before it has content.
 - **Verification:** run.

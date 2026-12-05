@@ -163,3 +163,78 @@ class TestParseConfidence(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+# ── the batch relevance check streams use (docs/dev/specs/research-streams.md, R13) ──
+
+import pytest as _pytest
+from unittest.mock import patch as _patch
+
+
+def _batch_agent():
+    from prismarium.agents.analysis_agent import AnalysisAgent
+
+    return AnalysisAgent()
+
+
+def _cands(n):
+    return [(f"K{i}", f"Title {i}", f"abstract {i}" if i % 2 else None) for i in range(1, n + 1)]
+
+
+def test_the_batch_check_of_no_candidates_is_empty_and_makes_no_call():
+    agent = _batch_agent()
+    with _patch.object(agent, "_call_llm") as call:
+        assert agent.batch_relevance_check("q", []) == []
+    call.assert_not_called()
+
+
+@_pytest.mark.parametrize("reply,expected", [
+    ("1, 3", [True, False, True, False]),
+    ("2", [False, True, False, False]),
+    ("none", [False, False, False, False]),
+    ("None are relevant", [False, False, False, False]),
+    ("1, 3, 9, 0", [True, False, True, False]),                 # numbers outside 1..4 are ignored
+    ("Items 2 and 4.", [False, True, False, True]),
+])
+def test_the_batch_check_reads_the_numbers_of_the_relevant_items(reply, expected):
+    agent = _batch_agent()
+    with _patch.object(agent, "_call_llm", return_value=reply):
+        assert agent.batch_relevance_check("q", _cands(4)) == expected
+
+
+def test_a_model_that_gives_no_answer_accepts_the_whole_batch():
+    agent = _batch_agent()
+    with _patch.object(agent, "_call_llm", return_value=None):
+        assert agent.batch_relevance_check("q", _cands(3)) == [True, True, True]
+
+
+def test_a_call_that_raises_accepts_the_whole_batch():
+    agent = _batch_agent()
+    with _patch.object(agent, "_call_llm", side_effect=RuntimeError("down")):
+        assert agent.batch_relevance_check("q", _cands(3)) == [True, True, True]
+
+
+def test_candidates_are_judged_in_batches_with_one_call_each_and_a_failed_batch_accepts_only_itself():
+    agent = _batch_agent()
+    size = agent._RELEVANCE_BATCH_SIZE
+    replies = iter(["none", RuntimeError("down")])
+
+    def call(prompt, **kw):
+        r = next(replies)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    with _patch.object(agent, "_call_llm", side_effect=call) as llm:
+        result = agent.batch_relevance_check("q", _cands(size + 2))
+    assert llm.call_count == 2
+    assert result == [False] * size + [True, True]
+
+
+def test_the_batch_prompt_names_the_topic_and_numbers_each_title_with_its_abstract_when_it_has_one():
+    agent = _batch_agent()
+    with _patch.object(agent, "_call_llm", return_value="1") as llm:
+        agent.batch_relevance_check("graph neural nets", _cands(2))
+    prompt = llm.call_args.args[0]
+    assert 'Topic: "graph neural nets"' in prompt
+    assert "1. Title 1\nabstract 1" in prompt and "2. Title 2" in prompt and "abstract 2" not in prompt

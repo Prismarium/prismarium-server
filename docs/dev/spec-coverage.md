@@ -9,35 +9,48 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | Measure | Covered |
 |---|---|
 | Routes (by path) | 94/94 (100%) |
-| Configuration keys | 31/56 (55%) |
-| Modules | 52/79 (65%) |
-| Acceptance rows with a test (fully) | 138/210 (65%) |
-| Acceptance rows with a test (partly) | 48/210 (22%) |
-| Acceptance rows with no test | 24/210 (11%) |
+| Configuration keys | 56/56 (100%) |
+| Modules | 85/85 (100%) |
+| Acceptance rows with a test (fully) | 284/284 (100%) |
+| Acceptance rows with a test (partly) | 0/284 (0%) |
+| Acceptance rows with no test | 0/284 (0%) |
+| Requirements with an Acceptance row | 293/293 (100%) |
 
 ## Requirements and their tests, by specification
 
 | Spec | Rows | Tested | Partly | Untested |
 |---|---|---|---|---|
-| [access-control](specs/access-control.md) | 13 | 10 | 2 | 1 |
-| [chat](specs/chat.md) | 22 | 14 | 4 | 4 |
-| [compute-pools](specs/compute-pools.md) | 15 | 11 | 3 | 1 |
-| [deduplication](specs/deduplication.md) | 11 | 8 | 2 | 1 |
-| [knowledge-graph-api](specs/knowledge-graph-api.md) | 14 | 13 | 1 | 0 |
-| [knowledge-graph-indexer](specs/knowledge-graph-indexer.md) | 15 | 10 | 4 | 1 |
-| [literature-review](specs/literature-review.md) | 11 | 6 | 2 | 3 |
-| [offline-mode](specs/offline-mode.md) | 8 | 4 | 4 | 0 |
-| [operations](specs/operations.md) | 8 | 2 | 2 | 4 |
-| [rendering-and-safety](specs/rendering-and-safety.md) | 12 | 8 | 2 | 2 |
-| [research-streams](specs/research-streams.md) | 12 | 12 | 0 | 0 |
-| [search](specs/search.md) | 11 | 7 | 2 | 2 |
-| [source-discovery](specs/source-discovery.md) | 9 | 3 | 4 | 2 |
-| [supervision-and-reload](specs/supervision-and-reload.md) | 11 | 6 | 3 | 2 |
-| [sync](specs/sync.md) | 10 | 8 | 2 | 0 |
-| [vault-and-nodes](specs/vault-and-nodes.md) | 15 | 8 | 7 | 0 |
-| [zotero-import](specs/zotero-import.md) | 13 | 8 | 4 | 1 |
+| [access-control](specs/access-control.md) | 13 | 13 | 0 | 0 |
+| [chat](specs/chat.md) | 22 | 22 | 0 | 0 |
+| [cli](specs/cli.md) | 11 | 11 | 0 | 0 |
+| [compute-pools](specs/compute-pools.md) | 15 | 15 | 0 | 0 |
+| [configuration](specs/configuration.md) | 9 | 9 | 0 | 0 |
+| [deduplication](specs/deduplication.md) | 11 | 11 | 0 | 0 |
+| [knowledge-graph-api](specs/knowledge-graph-api.md) | 14 | 14 | 0 | 0 |
+| [knowledge-graph-indexer](specs/knowledge-graph-indexer.md) | 15 | 15 | 0 | 0 |
+| [literature-review](specs/literature-review.md) | 12 | 12 | 0 | 0 |
+| [offline-mode](specs/offline-mode.md) | 8 | 8 | 0 | 0 |
+| [operations](specs/operations.md) | 11 | 11 | 0 | 0 |
+| [persisted-formats](specs/persisted-formats.md) | 10 | 10 | 0 | 0 |
+| [rendering-and-safety](specs/rendering-and-safety.md) | 12 | 12 | 0 | 0 |
+| [research-streams](specs/research-streams.md) | 15 | 15 | 0 | 0 |
+| [search](specs/search.md) | 15 | 15 | 0 | 0 |
+| [source-adapters](specs/source-adapters.md) | 14 | 14 | 0 | 0 |
+| [source-discovery](specs/source-discovery.md) | 12 | 12 | 0 | 0 |
+| [supervision-and-reload](specs/supervision-and-reload.md) | 13 | 13 | 0 | 0 |
+| [sync](specs/sync.md) | 12 | 12 | 0 | 0 |
+| [text-and-paths](specs/text-and-paths.md) | 5 | 5 | 0 | 0 |
+| [vault-and-nodes](specs/vault-and-nodes.md) | 15 | 15 | 0 | 0 |
+| [zotero-agent](specs/zotero-agent.md) | 7 | 7 | 0 | 0 |
+| [zotero-import](specs/zotero-import.md) | 13 | 13 | 0 | 0 |
 
 A row groups related requirements, so these are rows of the Acceptance tables, not individual requirements. Specs written before the Acceptance format (chat, chat session graph) are not included.
+
+## Requirements with no Acceptance row
+
+Each numbered requirement needs a row that names its test or says it has none.
+
+None.
 
 ## Routes no spec mentions
 
@@ -49,58 +62,8 @@ None.
 
 The [configuration reference](../wiki/reference/configuration.md) documents every key for users; this lists keys no behavior spec relies on.
 
-- `sources.zotero.api_key`
-- `sources.zotero.api_key_env`
-- `sources.zotero.library_id`
-- `sources.zotero.library_id_env`
-- `sources.zotero.library_type`
-- `sources.zotero.default_collections`
-- `sources.zotero.include_notes`
-- `sources.zotero.include_attachments`
-- `sources.zotero.library_path`
-- `sources.zotero.data_directory`
-- `llm.provider`
-- `llm.max_concurrent_inferences`
-- `llm.api_key_env`
-- `llm.base_url_override`
-- `llm.context_window`
-- `llm.pool`
-- `chat.max_tokens`
-- `output.format`
-- `analysis.summary_length`
-- `logging.level`
-- `logging.file`
-- `retrieval.provider`
-- `retrieval.embedding_model`
-- `retrieval.ollama_base_url`
-- `retrieval.chroma_port`
+None.
 
 ## Modules no spec mentions
 
-- `agents/zotero_agent.py`
-- `cli/commands/schema.py`
-- `cli/prismarium_cli.py`
-- `integrations/sources/arxiv.py`
-- `integrations/sources/googlebooks.py`
-- `integrations/sources/ieee_xplore.py`
-- `integrations/sources/openlibrary.py`
-- `integrations/sources/pubmed.py`
-- `integrations/sources/semantic_scholar.py`
-- `schema_gov/export.py`
-- `schema_gov/registry.py`
-- `schema_gov/versioning.py`
-- `server/static.py`
-- `server/upload_utils.py`
-- `services/chat_migration.py`
-- `services/source_backfill.py`
-- `services/source_reader.py`
-- `storage/models/agent_models.py`
-- `storage/models/api_response_models.py`
-- `storage/models/chroma_models.py`
-- `storage/models/kg_models.py`
-- `storage/models/search_models.py`
-- `storage/models/zotero_models.py`
-- `storage/schema_export.py`
-- `storage/type_registry.py`
-- `utils/text.py`
-- `utils/vault_paths.py`
+None.

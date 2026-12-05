@@ -7,12 +7,13 @@ Surface coverage (what the specs mention):
   routes      a route's path appears in a code span of some spec
   config keys a configuration field's dotted name appears in a code span of some spec, or its field name
               appears in a spec that also names its section
-  modules     a module's path or file name appears in a code span of some spec
+  modules     a spec lists the module on its `Modules:` line (a spec says which files it describes; a
+              module no spec claims is uncovered, and a claimed module that does not exist is an error)
 
 Requirement coverage (what the specs' own Acceptance tables say):
   tested      the row names a test and does not say "untested"
   partial     the row names a test and also says part of it is untested
-  untested    the row says "untested" and names no test
+  untested    the row says "untested" (or "none found") and names no test
 
 A name appearing in a spec shows the spec talks about it, not that the spec describes it well.
 """
@@ -74,8 +75,16 @@ def config_fields() -> list[tuple[str, str]]:
 def modules() -> list[str]:
     root = REPO / "prismarium"
     return sorted(
-        str(p.relative_to(root)) for p in root.rglob("*.py") if p.name != "__init__.py" and "schemas" not in p.parts
+        str(p.relative_to(root))
+        for p in root.rglob("*.py")
+        if "schemas" not in p.parts and (p.name != "__init__.py" or p.stat().st_size > 0)
     )
+
+
+def claimed_modules(spec_text: str) -> list[str]:
+    """The modules named on a spec's `- **Modules:**` line (which may continue on indented lines)."""
+    m = re.search(r"^- \*\*Modules:\*\*(.*?)(?=^- \*\*|^## |\Z)", spec_text, re.S | re.M)
+    return CODE_SPAN.findall(m.group(1)) if m else []
 
 
 def acceptance_rows(path: Path) -> list[str]:
@@ -94,7 +103,7 @@ def classify(row: str) -> str:
     cells = [c.strip() for c in row.strip().strip("|").split("|", 1)]
     result = cells[1] if len(cells) > 1 else ""
     has_test = "`" in re.sub(r"\*\*untested\*\*", "", result)
-    says_untested = "untested" in result.lower()
+    says_untested = "untested" in result.lower() or "none found" in result.lower()
     if says_untested and has_test:
         return "partial"
     if says_untested:
@@ -133,13 +142,17 @@ def build() -> str:
 
     # modules
     mods = modules()
-    covered_mods, missing_mods = [], []
-    for rel in mods:
-        base = Path(rel).name
-        if any(rel in s or base in s for s in all_spans):
-            covered_mods.append(rel)
-        else:
-            missing_mods.append(rel)
+    claimed: dict[str, list[str]] = {}
+    unknown: list[tuple[str, str]] = []
+    for p in specs:
+        for rel in claimed_modules(text[p]):
+            claimed.setdefault(rel, []).append(p.stem)
+            if rel not in mods:
+                unknown.append((p.stem, rel))
+    covered_mods = [m for m in mods if m in claimed]
+    missing_mods = [m for m in mods if m not in claimed]
+    if unknown:
+        raise SystemExit("specs claim modules that do not exist: " + ", ".join(f"{a}: {b}" for a, b in unknown))
 
     # requirements
     per_spec = []
@@ -153,6 +166,20 @@ def build() -> str:
             per_spec.append((p.stem, n, counts))
             for k in totals:
                 totals[k] += counts[k]
+
+    # requirements: every numbered requirement must appear in an Acceptance row
+    no_row: list[str] = []
+    n_requirements = 0
+    for p in specs:
+        defined = re.findall(r"^- \*\*(R\d+)\.\*\*", text[p], re.M)
+        if not defined:
+            continue
+        in_rows = set()
+        for row in acceptance_rows(p):
+            first = row.strip().strip("|").split("|", 1)[0]
+            in_rows.update(re.findall(r"R\d+", first))
+        n_requirements += len(defined)
+        no_row += [f"{p.stem} {r}" for r in defined if r not in in_rows]
 
     def pct(a: int, b: int) -> str:
         return f"{a}/{b} ({100 * a // b if b else 0}%)"
@@ -178,6 +205,7 @@ def build() -> str:
     out.append(f"| Acceptance rows with a test (fully) | {pct(totals['tested'], n_req)} |")
     out.append(f"| Acceptance rows with a test (partly) | {pct(totals['partial'], n_req)} |")
     out.append(f"| Acceptance rows with no test | {pct(totals['untested'], n_req)} |")
+    out.append(f"| Requirements with an Acceptance row | {pct(n_requirements - len(no_row), n_requirements)} |")
     out.append("")
     out.append("## Requirements and their tests, by specification\n")
     out.append("| Spec | Rows | Tested | Partly | Untested |")
@@ -202,6 +230,7 @@ def build() -> str:
         out.append("")
 
     route_lines = [f"{'/'.join(by_path[p])} {p}" for p in missing_paths]
+    section("Requirements with no Acceptance row", no_row, "Each numbered requirement needs a row that names its test or says it has none.")
     section("Routes no spec mentions", route_lines, "Method-agnostic: a route counts as covered when its path appears in a spec.")
     section("Configuration keys no spec mentions", missing_keys, "The [configuration reference](../wiki/reference/configuration.md) documents every key for users; this lists keys no behavior spec relies on.")
     section("Modules no spec mentions", missing_mods)

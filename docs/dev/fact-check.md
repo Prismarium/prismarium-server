@@ -13,7 +13,7 @@ The method is one of these, strongest first:
 - **Stated.** Said by the maintainer, with no measurement behind it.
 - **Not checked.**
 
-Checked against `main` at `0447989`; the specifications added later were checked against `main` at `d16891d`. Guarded by tests: every route (`test_docs_routes.py`), every
+Checked against `main` at `0447989`; the specifications added later were checked against `main` at `d16891d` and `76aa6fd`. Guarded by tests: every route (`test_docs_routes.py`), every
 `prismarium` command and option (`test_docs_cli.py`), every TOML example (`test_docs_toml.py`), every
 concept field table (`test_concept_fields.py`), and that every code-style name in the docs exists in the code
 (`test_docs_identifiers.py`). A name existing does not prove the sentence around it is true.
@@ -104,8 +104,10 @@ concept field table (`test_concept_fields.py`), and that every code-style name i
 - **specs/ (all of them):** each spec names the commit it was read against and, row by row in its Acceptance
   table, which requirement is covered by a named test and which is not. Every claim in a spec was read in the code
   it describes; behavior that was only read, not run, is not marked as run. These were also **run**: the stream run
-  (`research-streams`), the knowledge-graph re-extraction behavior (`knowledge-graph-indexer`), and the legacy chat
-  transcript conversion. **Not checked:**
+  (`research-streams`), the knowledge-graph re-extraction behavior (`knowledge-graph-indexer`), the legacy chat
+  transcript conversion, the citation rendering, the `/logs` file path, the pool reload, and the Zotero agent's
+  missing client. Every requirement is tied to a test or marked as covered only by a test that records a known gap,
+  and each new test was checked by changing the code it covers and confirming it fails. **Not checked:**
   `knowledge-graph-indexer` covers the query and cache methods only in outline (`kg_queries.py`); `sync` was checked
   on the server side only (the desktop client's side was not read); no spec was checked against a running model,
   Zotero, ChromaDB or a container.

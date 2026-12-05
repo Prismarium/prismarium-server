@@ -207,3 +207,9 @@ def test_mode_none_bypasses_auth_from_any_zone(monkeypatch, tmp_path):
     monkeypatch.setenv("PRISMARIUM_CONFIG", str(tmp_path / "does-not-exist.toml"))
     r = _client_from("192.168.1.50").get("/status")
     assert r.status_code == 200
+
+
+def test_login_is_404_when_the_mode_is_not_password(monkeypatch, tmp_path):
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(tmp_path / "does-not-exist.toml"))
+    r = _client_from("127.0.0.1").post("/auth/login", json={"password": "anything"})
+    assert r.status_code == 404

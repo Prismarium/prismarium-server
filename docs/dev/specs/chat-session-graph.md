@@ -1,6 +1,7 @@
 # Chat session graph
 
 - **Status:** implemented, with the parts listed under [Status](#status) not built
+- **Modules:** `agents/session_graph.py`
 - **Verified against code:** `main` at `d16891d`; the node and edge tables, the graph construction, the claim
   validation, the attachment routes, `RECALL`'s constants and the schema migrations were compared with
   `agents/session_graph.py`, `agents/chat_agent.py`, `services/chat_tools.py`, `server/app.py` and

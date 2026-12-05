@@ -1,6 +1,7 @@
 # Rendering, citations and untrusted content
 
 - **Status:** implemented
+- **Modules:** `services/renderer.py`, `services/html_sanitize.py`, `services/asset_rewrite.py`, `services/injection_defense.py`, `services/citation_format.py`, `services/chat_render.py`
 - **Verified against code:** `main` at `d16891d`; read `services/renderer.py`, `html_sanitize.py`,
   `asset_rewrite.py`, `injection_defense.py`, `citation_format.py`, `chat_render.py` and `GET /notes/apa`, and
   checked against the files `test_renderer.py`, `test_html_sanitize.py`, `test_asset_rewrite.py`,
@@ -26,8 +27,10 @@ page or a model run script in the reader's browser or give instructions to the m
   heading matches (case-insensitive), inside a `div.transclusion` carrying the slug. A missing target becomes a
   `broken-transclusion` marker and is added to `broken_links`. Transclusions inside transclusions are resolved to a
   depth of five and left as they are beyond that.
-- **R4.** `[[@citekey]]` becomes a link `#source:<slug>` to the node whose front-matter `citekey` matches, and a
-  `broken-citation` marker, listed in `broken_citations`, when none does.
+- **R4.** The citation step turns `[[@citekey]]` into a link `#source:<slug>` to the node whose front-matter
+  `citekey` matches, and into a `broken-citation` marker, listed in `broken_citations`, when none does. In `render`
+  the wikilink step runs first and also matches `[[@citekey]]`, so a citation in a note never reaches this step; see
+  Known gaps.
 
 **Sanitizing**
 
@@ -91,10 +94,10 @@ substitute for escaping where the UI shows model text (see [Chat](chat.md), R22)
 | Requirement | Test |
 |---|---|
 | R1 | `test_render_basic_markdown_to_html`, `test_render_tables_and_fenced_code` |
-| R2 | `test_render_resolves_existing_wikilink`, `test_render_reports_broken_wikilink`, `test_render_resolves_a_vault_uri_wikilink`; the section anchor is **untested** |
-| R3 | **untested**: no renderer test covers a transclusion |
-| R4 | **untested** here |
-| R5 | `test_strips_script_tags`, `test_strips_event_handler_attributes`, `test_strips_javascript_href_but_keeps_link_text`, `test_preserves_*` (four), `test_allows_plain_http_links`, `test_render_strips_a_script_tag_embedded_in_note_body`, `test_render_strips_event_handler_attribute_embedded_in_note_body`; the `rel` attribute is **untested** |
+| R2 | `test_render_resolves_existing_wikilink`, `test_render_reports_broken_wikilink`, `test_render_resolves_a_vault_uri_wikilink`, `test_a_wikilink_with_a_section_links_to_that_section` |
+| R3 | `test_a_transclusion_inlines_the_target_body_in_a_marked_div`, `test_a_transclusion_with_a_section_inlines_only_that_section_up_to_the_next_heading_of_the_same_level`, `test_a_transclusion_of_a_missing_section_falls_back_to_the_whole_note`, `test_a_transclusion_of_a_missing_note_is_marked_and_reported`, `test_transclusions_inside_transclusions_are_resolved`, `test_transclusion_stops_at_depth_five_so_a_loop_cannot_run_forever` |
+| R4 | `test_the_citation_resolver_links_a_known_citekey_to_its_source`, `test_the_citation_resolver_marks_and_reports_an_unknown_citekey`, `test_the_citation_index_maps_each_front_matter_citekey_to_its_files_name`, `test_a_citation_in_a_note_is_currently_rendered_as_a_wikilink_and_never_as_a_citation` (which records a known gap) |
+| R5 | `test_strips_script_tags`, `test_strips_event_handler_attributes`, `test_strips_javascript_href_but_keeps_link_text`, `test_preserves_*` (four), `test_allows_plain_http_links`, `test_render_strips_a_script_tag_embedded_in_note_body`, `test_render_strips_event_handler_attribute_embedded_in_note_body`; `test_every_link_opens_without_giving_the_page_to_the_target` |
 | R6 | `test_footnote_marker_becomes_a_span_with_data_index`, `test_multiple_footnote_markers_each_get_their_own_index`, `test_strips_a_script_tag_the_model_echoed_from_tool_results` |
 | R7 | `TestAssetPrefix`, `TestRewriteHtmlMarkdownMode`, `TestRewriteHtmlFragmentMode` and `TestRewriteHtmlFullMode` in `test_asset_rewrite.py` |
 | R8 | `test_neutralise_defangs_forged_closing_tag`, `test_neutralise_defangs_chat_template_tokens`, `test_wrap_untrusted_includes_path_and_hash` |
@@ -105,6 +108,8 @@ substitute for escaping where the UI shows model text (see [Chat](chat.md), R22)
 
 ## Known gaps
 
+- Citations written as `[[@citekey]]` are rendered as wikilinks; see
+  [suspected bugs](../suspected-bugs.md#citations-written-as-citekey-are-rendered-as-wikilinks).
 - The theme `prisma` belongs to `docu-craft`; the product's own name is not yet a theme there.
 - `POST /render` and the view routes accept whatever Markdown they are given; only the sanitizer stands between a
   note's raw HTML and the page, which is why R5 is an allow-list.

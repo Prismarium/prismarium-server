@@ -1,6 +1,7 @@
 # Duplicate detection
 
 - **Status:** implemented
+- **Modules:** `services/dedup.py`
 - **Verified against code:** `main` at `d16891d`; read `services/dedup.py` and the maintenance routes and
   `_run_deduplicate` in `server/app.py`, and checked against `tests/unit/services/test_dedup_logic.py` and
   `tests/unit/server/test_maintenance_routes.py`
@@ -72,9 +73,9 @@ Merging the fields of duplicates, undoing a deletion, and finding duplicates bet
 | R5 | `test_find_all_duplicates_doi_group`, `_title_group`, `_year_author_match`, `_stem_certain_group`, `_max_level_1_skips_title`, `_max_level_3_skips_stem_matching`, `_max_level_4_skips_llm_entirely`, `_empty_input` |
 | R6 | `test_find_all_duplicates_year_mismatch_no_group`, `test_authors_match_*` |
 | R7 | `test_find_all_duplicates_llm_exception_skips_group_not_whole_run` |
-| R8 | `test_unknown_job_id_returns_404`, `test_review_job_id_returns_404_not_500`, `test_real_dedup_job_returns_its_state`; the 503, the 422 and the default `sensitivity` path are **untested** |
-| R9 | **untested** |
-| R10 | `test_run_deduplicate_does_not_count_failed_deletes_as_successful`; the dry run is **untested** |
+| R8 | `test_unknown_job_id_returns_404`, `test_review_job_id_returns_404_not_500`, `test_real_dedup_job_returns_its_state`, `test_deduplicate_is_503_when_zotero_is_not_configured`, `test_deduplicate_rejects_a_sensitivity_outside_the_three_names`, `test_deduplicate_max_level_must_be_between_1_and_5`, `test_deduplicate_starts_a_background_job_with_the_given_options`, `test_deduplicate_defaults_to_level_3_and_a_real_run`, `test_deduplicate_without_a_sensitivity_currently_fails_on_a_missing_configuration_method` (which records a known gap) |
+| R9 | `test_the_kept_duplicate_has_an_abstract_then_a_doi_then_the_most_authors_then_the_highest_version` |
+| R10 | `test_run_deduplicate_does_not_count_failed_deletes_as_successful`, `test_a_dry_run_deletes_nothing_and_lists_what_it_would_delete_and_keep`, `test_a_failure_fetching_the_library_ends_the_job_with_an_error` |
 | R11 | `test_real_dedup_job_returns_its_state` |
 
 ## Known gaps

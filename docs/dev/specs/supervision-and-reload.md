@@ -1,6 +1,7 @@
 # Process supervision and configuration reload
 
 - **Status:** implemented
+- **Modules:** `server/supervisor.py`, `services/config_reload.py`, `utils/config.py`
 - **Verified against code:** `main` at `d16891d`; read `server/supervisor.py` (workers, monitor loop, control API,
   `main`), `/reload*` and `/supervisor/restart/{name}` in `server/app.py`, `services/config_reload.py` and the
   client helpers in `services/resource_lock.py`, and checked against `tests/unit/server/test_supervisor_monitor.py`,
@@ -77,22 +78,28 @@ options of the command and need a restart).
 
 ## Acceptance
 
+Tests are in `tests/unit/server/test_supervisor_processes.py` unless another file is named.
+
 | Requirement | Test |
 |---|---|
-| R1, R2, R3, R4, R5 | **untested**: nothing starts the real workers |
-| R6 | `test_monitor_loop_does_not_pile_on_a_restart_already_in_progress`, `test_monitor_loop_releases_the_lock_during_its_backoff_wait`; the doubling and the 30 s cap are **untested** |
-| R7 | `test_monitor_loop_gives_up_after_repeated_fast_deaths`, `test_monitor_loop_does_not_give_up_on_slow_deaths`, `test_manual_restart_reset_prevents_immediate_re_give_up` |
-| R8 | `test_release_all_held_by_clears_only_that_holder` for the release itself; its trigger on a restart is **untested** |
-| R9 | `test_process_status_returns_worker_and_system_fields` (the client side); the handler is **untested** |
-| R10 | `test_restart_api_worker_responds_before_restarting`, `test_restart_non_api_worker_is_synchronous`, `test_restart_worker_returns_*` |
-| R12 | `test_reload_invalid_config_returns_422_and_leaves_active_config` |
-| R13 | `test_reload_single_section_change_calls_only_that_helper`, `test_reload_no_changes_reports_empty`, `test_reload_chat_rebuilds_chat_agent`, `test_config_reload.py` (eight tests) |
-| R14 | `test_reload_supervisor_unreachable_reports_false` |
-| R15 | **untested** |
+| R1, R2, R3, R5 | `test_main_starts_the_four_workers_with_their_hosts_ports_and_environment` |
+| R4 | `test_a_worker_starts_in_its_own_session_and_dies_with_its_parent`, `test_stopping_a_worker_terminates_it_and_kills_it_only_after_the_timeout`, `test_stopping_a_worker_that_is_not_running_does_nothing`, and the stop timeouts in the `main` test |
+| R6 | `test_the_restart_delay_doubles_after_each_restart_up_to_30_seconds`, `test_monitor_loop_does_not_pile_on_a_restart_already_in_progress`, `test_monitor_loop_releases_the_lock_during_its_backoff_wait` (`test_supervisor_monitor.py`) |
+| R7 | `test_monitor_loop_gives_up_after_repeated_fast_deaths`, `test_monitor_loop_does_not_give_up_on_slow_deaths`, `test_manual_restart_reset_prevents_immediate_re_give_up` (`test_supervisor_monitor.py`) |
+| R8 | `test_a_crash_restart_releases_the_dead_workers_leases`, `test_restart_restarts_releases_leases_and_clears_the_give_up_state` |
+| R9 | `test_status_lists_each_worker_the_pools_and_the_system`, `test_an_unknown_path_is_404_for_get_and_post` |
+| R10 | `test_restart_of_an_unknown_worker_is_404`, `test_restart_restarts_releases_leases_and_clears_the_give_up_state`, `test_restart_api_worker_responds_before_restarting`, `test_restart_non_api_worker_is_synchronous` (`test_supervisor_restart_route.py`) |
+| R11 | see [Compute pools](compute-pools.md) |
+| R12 | `test_reload_invalid_config_returns_422_and_leaves_active_config` (`test_reload_routes.py`) |
+| R13 | `test_reload_single_section_change_calls_only_that_helper`, `test_reload_no_changes_reports_empty`, `test_reload_chat_rebuilds_chat_agent` (`test_reload_routes.py`), `test_config_reload.py` (eight tests) |
+| R14 | `test_reload_supervisor_unreachable_reports_false` (`test_reload_routes.py`) |
+| R15 | `test_reload_vault_points_the_server_at_the_configured_vault`, `test_reload_zotero_rebuilds_the_client_and_reports_its_state`, `test_reload_indexer_stops_the_old_client_and_starts_a_new_one`, `test_reload_chroma_stops_the_old_indexer_and_starts_a_new_one`, `test_reload_chat_rebuilds_chat_agent` (`test_reload_routes.py`), `test_reload_ui_mounts_the_built_ui_when_it_exists` (`test_operations_routes.py`) |
 | R16 | `test_read_raw_config_*` in `test_supervisor_resources.py` |
 
 ## Known gaps
 
+- After a reload removes a pool, the supervisor's status answers with an error; see
+  [suspected bugs](../suspected-bugs.md#removing-a-compute-pool-by-reload-breaks-supervisorstatus).
 - At startup an invalid configuration file silently becomes the defaults, unlike `POST /reload`; see
   [suspected bugs](../suspected-bugs.md#an-invalid-config-file-silently-resets-every-setting).
 - A malformed `[[compute_pools]]` is replaced by a single default pool; see

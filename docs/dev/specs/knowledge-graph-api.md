@@ -1,6 +1,7 @@
 # Knowledge-graph views and diagnostics
 
 - **Status:** implemented
+- **Modules:** `server/graph_routes.py`, `server/admin_routes.py`, `services/kg_queries.py`, `storage/models/search_models.py`, `storage/models/chroma_models.py`
 - **Verified against code:** `main` at `d16891d`; read `server/graph_routes.py`, `server/admin_routes.py` and the
   docstrings and limits of `services/kg_queries.py`; the Cypher of each query was not re-derived. Checked against
   `tests/unit/server/test_graph_routes.py`, `test_admin_routes.py` and `tests/unit/services/test_kg_queries.py`.
@@ -79,7 +80,7 @@ Editing entities or relationships, answering free-text questions (that is [Searc
 | R11 | `test_list_dead_letters`, `test_clear_dead_letters_returns_removed_count` |
 | R12 | `test_entities_for_file`, `test_entities_requires_path_param` |
 | R13 | `test_search_passes_query_and_top_k`, `test_search_requires_nonempty_q` |
-| R14 | **untested** here; the process's own routes are covered by `test_kg_app_bounds.py` for their bounds only |
+| R14 | `test_the_health_route_answers_ok`, `test_mark_stale_passes_the_path_and_answers_with_the_resulting_state`, `test_mark_stale_without_a_path_marks_the_whole_index`, `test_drop_index_drops_it`, `test_taint_file_needs_a_path_and_reports_whether_the_file_was_known`, `test_dead_letters_are_listed_and_cleared_through_the_service`, `test_entities_for_file_asks_the_service_about_that_path`, and the bounds tests in `test_kg_app_bounds.py` |
 
 ## Known gaps
 

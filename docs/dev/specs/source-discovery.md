@@ -1,6 +1,7 @@
 # Source discovery and validation
 
 - **Status:** implemented
+- **Modules:** `agents/search_agent.py`, `storage/models/source_quality.py`, `services/rate_limiter.py`
 - **Verified against code:** `main` at `d16891d`; read `agents/search_agent.py`, `integrations/sources/base.py` and
   `__init__.py`, `storage/models/source_quality.py` and `services/rate_limiter.py`; the individual source modules
   were not read beyond their tests. Checked against `tests/unit/agents/test_search_agent.py`,
@@ -70,17 +71,22 @@ the topic.
 
 ## Acceptance
 
+Tests are in `tests/unit/agents/test_search_agent_contract.py` unless another file is named.
+
 | Requirement | Test |
 |---|---|
-| R1 | `test_every_built_source_name_matches_its_registry_key`, `test_every_built_source_has_real_quality_metadata`, `test_every_built_source_name_is_config_valid` |
-| R2 | `test_search_returns_empty_on_http_error` and its counterparts in each source's test file; `probe` is **untested** |
-| R3 | `test_smooths_to_configured_rate`, `test_timeout_denies_when_bucket_empty`, `test_daily_cap_denies_immediately_without_waiting`, `test_daily_cap_not_double_consumed_by_retry_loop`, `test_thread_safe_under_concurrent_callers`, `test_rate_limiter_denial_skips_the_call`; the override and key handling are **untested** |
-| R4 | `test_rejects_non_positive_rate` |
-| R5 | `test_search_success`, `test_search_unsupported_source`; the quality ordering is **untested** |
-| R6 | **untested** |
-| R7, R8, R9 | **untested**: nothing tests `validate_academic_content` or `get_academic_confidence_score` |
-| R10 | `test_deduplicate_papers`; only part of the order is covered |
-| R11, R12 | **untested** |
+| R1 | `test_every_built_source_name_matches_its_registry_key` (`test_registry.py`) |
+| R2 | `test_probe_*` and `test_search_returns_nothing_*` in `test_source_contract.py` (see [Source adapters](source-adapters.md)) |
+| R3 | `test_smooths_to_configured_rate`, `test_timeout_denies_when_bucket_empty`, `test_daily_cap_denies_immediately_without_waiting`, `test_daily_cap_not_double_consumed_by_retry_loop`, `test_thread_safe_under_concurrent_callers` (`test_rate_limiter.py`), `test_defaults_without_overrides`, `test_pubmed_runs_ten_times_a_second_with_a_key_and_google_books_gets_its_daily_cap_with_a_key`, `test_an_override_sets_the_rate_and_the_daily_cap`, `test_a_key_named_by_an_unset_variable_stops_the_build_with_a_message_naming_the_source`, `test_a_literal_key_is_used_when_no_variable_is_named` |
+| R4 | `test_rejects_non_positive_rate` (`test_rate_limiter.py`) |
+| R5 | `test_sources_are_searched_best_rated_first_when_quality_is_preferred`, `test_the_given_order_is_kept_when_quality_is_not_preferred`, `test_an_unbuilt_source_name_and_zotero_are_skipped_without_a_search_or_an_error`, `test_the_search_uses_the_default_sources_when_none_are_named`, `test_an_unknown_source_counts_as_one_star` |
+| R6 | `test_preflight_keeps_only_the_sources_that_answer`, `test_preflight_passes_its_timeout_to_each_probe` |
+| R7 | `test_invalid_and_low_confidence_papers_are_dropped_and_books_are_never_validated`, `test_validation_can_be_switched_off`, `test_each_star_is_worth_six_hundredths` |
+| R8 | `test_a_complete_paper_is_valid`, `test_each_missing_part_gives_its_own_reason`, `test_a_title_of_exactly_ten_characters_and_an_abstract_of_exactly_fifty_pass`, `test_each_excluded_word_in_the_title_abstract_or_venue_rejects_the_paper`, `test_the_publication_year_limits_exist_but_only_apply_when_a_year_is_given` |
+| R9 | `test_confidence_adds_stars_title_authors_venue_venue_words_and_abstract`, `test_venue_words_add_five_hundredths_each_up_to_twenty_hundredths`, `test_a_paper_missing_its_parts_scores_lower_by_exactly_their_weights`, `test_a_paper_under_the_minimum_confidence_is_dropped` |
+| R10 | `test_the_same_arxiv_id_is_one_paper_and_the_first_is_kept`, `test_the_same_doi_ignoring_case_and_spaces_is_one_paper`, `test_the_same_title_ignoring_case_is_one_paper`, `test_five_shared_word_stems_make_two_titles_one_paper_and_four_do_not`, `test_books_are_deduplicated_apart_from_papers`, `test_deduplicate_papers` (`test_search_agent.py`) |
+| R11 | `test_the_limit_applies_to_the_whole_result_and_total_found_counts_before_the_cut` |
+| R12 | `test_published_after_is_passed_to_every_source` |
 
 ## Known gaps
 

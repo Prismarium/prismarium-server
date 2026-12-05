@@ -1,6 +1,7 @@
 # Knowledge-graph indexer
 
 - **Status:** implemented
+- **Modules:** `services/knowledge_graph_service.py`, `services/knowledge_graph_client.py`, `server/kg_app.py`, `storage/models/kg_models.py`
 - **Verified against code:** `main` at `d16891d`; read `services/knowledge_graph_service.py` (indexing, state and
   tracking; the query and cache methods only in outline) and `server/kg_app.py`, ran one probe for R7, and checked
   against `tests/unit/services/test_knowledge_graph_service.py`
@@ -79,26 +80,27 @@ hand, and sharing the database between processes.
   `/god_nodes`, `/surprising_connections`, `/authors`, `/suggest_questions`, `/graph_relevance`, `/vault_health`,
   `/timeline`, `/ollama_ready`.
 - Configuration: `[kg]` (`max_output_fraction`, `max_entities`, `max_relationships`, `index_extensions`,
-  `extraction_concurrency`, `token_budget`), the extraction model settings.
+  `extraction_concurrency`, `token_budget`), the extraction model settings (`[llm]`, including
+  `llm.base_url_override`, which replaces the address built from the provider and host).
 - Storage: Kùzu tables `Entity`, `RelatesTo`, `IndexedFile`; see [data models](../data-models.md).
 
 ## Acceptance
 
 | Requirement | Test in `test_knowledge_graph_service.py` |
 |---|---|
-| R1 | `test_is_relevant_path_matches_watcher_exclusions`; running in a separate process is **untested** |
+| R1 | `test_is_relevant_path_matches_watcher_exclusions`, `test_only_the_kg_process_imports_the_service_that_opens_the_database`, `test_the_kg_process_is_the_only_one_that_imports_the_database_driver` (`test_knowledge_graph_indexer_gaps.py`; both are scans of the source) |
 | R2 | `test_trust_tier_for_maps_node_type`, `test_trust_tier_defaults_to_note_when_unreadable` |
 | R3 | `test_sanitize_escape_sequences_*`, `test_strip_*_paragraphs_*`, `test_extract_file_strips_*_before_chunking`, `test_extract_file_sanitizes_escape_sequences_before_calling_model` |
-| R4 | `test_extraction_system_prompt_*`, `test_service_uses_configured_caps_in_its_system_prompt`; the untrusted wrapper and the concurrency limit are **untested** here |
+| R4 | `test_extraction_system_prompt_*`, `test_service_uses_configured_caps_in_its_system_prompt`, `test_a_section_is_sent_wrapped_as_untrusted_content_with_forged_tags_defanged`, `test_no_more_than_the_configured_number_of_extraction_calls_run_at_once` (`test_knowledge_graph_indexer_gaps.py`) |
 | R5 | `test_extract_file_upserts_nodes`, `test_extract_file_upserts_edges`, `test_upsert_preserves_a_genuine_zero_*`, `test_upsert_still_defaults_*` |
 | R6 | `test_extract_file_stops_remaining_sections_after_one_chunk_fails`, `test_extract_file_survives_extraction_call_raising` |
 | R7 | `test_extract_file_skips_unchanged_content`, `test_extract_file_does_not_advance_manifest_when_lease_denied`, `test_extract_file_retries_after_connection_error_on_next_call`, `test_extract_file_advances_manifest_when_section_legitimately_finds_nothing` |
-| R8 | `test_extract_file_reextracts_on_content_change` shows re-extraction only; that old entities survive is **untested** |
+| R8 | `test_extract_file_reextracts_on_content_change`, `test_a_reextracted_file_currently_keeps_the_entities_of_its_old_text` (which records a known gap) |
 | R9 | `test_delete_file_removes_nodes`, `test_rename_file_*`, `test_process_pending_refreshes_caches_on_deletion_only_batch` |
 | R10 | `test_loop_survives_a_failing_drain_cycle`, `test_drain_once_requeues_the_batch_when_processing_fails` |
 | R11 | `test_mark_stale_*`, `test_process_pending_clears_stale_even_with_no_real_change` |
-| R12 | `test_drop_index_clears_*`; `taint_file` is **untested** here |
-| R13 | **untested** in this file |
+| R12 | `test_drop_index_clears_*`, `test_taint_forgets_the_files_hash_and_queues_it_so_it_is_extracted_again`, `test_taint_of_a_file_that_does_not_exist_is_false_and_queues_nothing` |
+| R13 | `test_a_failed_chunk_is_written_to_a_dead_letter_file_and_counted`, `test_dead_letters_can_be_listed_without_being_removed`, `test_clearing_dead_letters_removes_the_files_and_resets_the_counters`, `test_listing_or_clearing_with_no_dead_letters_is_empty_and_zero`, `test_a_chunk_that_fails_all_its_retries_becomes_a_dead_letter` (`test_knowledge_graph_indexer_gaps.py`) |
 | R14 | `test_search_excludes_chat_trust_tier`, `test_compute_top_entities_excludes_chat_trust_tier_on_either_endpoint`, `test_top_entities_returns_cached_slice_without_querying_kuzu`, `test_god_nodes_authors_vault_health_are_cache_only_reads` |
 | R15 | `test_status_starts_stale`, `test_full_index_sets_idle_and_last_indexed`, `test_full_index_resets_sync_progress_when_done`, `test_extract_file_sets_activity_during_extraction` |
 

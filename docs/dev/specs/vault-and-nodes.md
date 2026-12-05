@@ -1,6 +1,7 @@
 # Vault and nodes
 
 - **Status:** implemented
+- **Modules:** `services/vault.py`, `server/notes_routes.py`, `services/source_reader.py`, `server/upload_utils.py`
 - **Verified against code:** `main` at `d16891d`; read `services/vault.py` (identity, resolution, create, save,
   move, rename, delete, path safety, locking), `server/notes_routes.py` and the `/tree`, `/nodes/*`, `/dirs` and
   `/vault/assets` routes in `server/app.py`, and checked against `tests/unit/services/test_vault_public_surface.py`
@@ -42,7 +43,7 @@ the clients one consistent way to address, read and change those files without l
   `PATCH /notes/{slug}/type` changes a node's type in place.
 - **R9.** A Source can have one companion file stored next to its `.md`, with the extension `.pdf`, `.html`, `.htm`,
   `.svg`, `.epub`, `.docx`, `.tex`, `.drawio`, `.jpg` or `.jpeg`. `POST /notes/{slug}/companion` replaces the previous
-  companion, answers 400 for another extension, for a node that is not a Source, or for a file over 50 MiB, and keeps
+  companion, answers 400 for another extension or for a node that is not a Source, 413 for a file over 50 MiB, and keeps
   the old companion if the new write fails.
 
 **Moving, renaming, deleting**
@@ -84,26 +85,30 @@ inside the vault are followed when walking).
 
 ## Acceptance
 
+Tests are in `tests/unit/server/test_vault_routes_gaps.py` unless another file is named.
+
 | Requirement | Test |
 |---|---|
-| R1, R2 | `test_list_notes_empty`, `test_create_note_then_list`, `TestNodeTypeFromFrontmatter`; that chat and stream files are not listed as notes is **untested** |
+| R1, R2 | `test_list_notes_empty`, `test_create_note_then_list` (`test_notes_routes.py`), `TestNodeTypeFromFrontmatter`, `test_a_markdown_file_typed_chat_or_stream_is_not_listed_as_a_note`, `test_a_missing_or_unknown_type_is_a_note`, `test_new_nodes_are_created_in_the_default_folders` |
 | R3 | `test_finds_md_file_by_slug`, `test_finds_html_file_by_slug`, `test_finds_md_file_by_serialized_dir_slug`, `test_slug_for_relpath_round_trips_*`, `test_compound_slug_*` |
-| R4 | `test_bare_slug_still_resolves_when_a_dir_slug_also_exists`; first-match order is **untested** |
-| R5 | **untested** as a rule; `test_cannot_escape_the_vault_root` covers the escape check |
+| R4 | `test_bare_slug_still_resolves_when_a_dir_slug_also_exists`, `test_a_bare_slug_finds_the_first_of_two_files_with_the_same_name_and_the_compound_slug_finds_either` |
+| R5 | `test_files_in_version_control_build_and_hidden_folders_are_never_found`, `test_nothing_can_be_written_into_a_reserved_or_hidden_folder`, `test_cannot_escape_the_vault_root` |
 | R6 | `test_slugifies_title`, `test_slug_disambiguated_on_citekey_collision`, `test_two_long_titles_sharing_a_slugified_prefix_dont_collide` |
-| R7 | `test_create_note_then_list`, `test_save_note_updates_body`, `test_save_note_not_found`; the temp-file write is **untested** for notes |
-| R8 | `test_concurrent_creates_with_the_same_citekey_lock_out_one_of_them`, `test_finds_citekey_even_with_a_huge_frontmatter_block`; the 409 on `POST /notes/sources` (`test_notes_routes.py`, status 409 assertion) |
+| R7 | `test_create_note_then_list`, `test_save_note_updates_body`, `test_save_note_not_found` (`test_notes_routes.py`), `test_saving_a_note_keeps_the_old_text_when_the_write_fails` |
+| R8 | `test_concurrent_creates_with_the_same_citekey_lock_out_one_of_them`, `test_finds_citekey_even_with_a_huge_frontmatter_block`, the 409 on `POST /notes/sources` (`test_notes_routes.py`) |
 | R9 | `test_upload_companion_rejects_bad_extension`, `_rejects_an_oversized_file`, `_rejects_non_source_slug`, `_attaches_svg`, `test_replacing_extension_removes_stale_companion`, `test_*_reupload_preserves_old_companion_if_write_fails` |
-| R10 | `test_absolute_dest_dir_is_rejected`, `test_dotdot_dest_dir_is_still_rejected`, `test_move_node_*`, `test_rename_node_*companion*`, `test_*_rolls_back_the_primary_if_the_companion_rename_fails` |
-| R11 | `test_rename_node_*`; links not being rewritten is **untested** |
-| R12 | `test_deletes_a_source_companion_too`; the 404 for a missing slug is **untested** |
-| R13 | `/dirs`, `/tree` and `/vault/assets` are **untested** here |
+| R10 | `test_absolute_dest_dir_is_rejected`, `test_dotdot_dest_dir_is_still_rejected`, `test_move_node_*`, `test_rename_node_*companion*`, `test_*_rolls_back_the_primary_if_the_companion_rename_fails`, `test_moving_a_node_onto_an_existing_file_is_409_and_nothing_moves`, `test_renaming_onto_an_existing_name_is_409`, `test_renaming_or_moving_a_node_that_does_not_exist_is_404` |
+| R11 | `test_rename_node_*`, `test_renaming_a_note_leaves_links_to_the_old_name_unchanged_and_broken` |
+| R12 | `test_deletes_a_source_companion_too`, `test_deleting_a_node_that_does_not_exist_is_404` |
+| R13 | `test_creating_a_folder_makes_it_inside_the_vault`, `test_creating_a_folder_outside_the_vault_or_in_a_reserved_place_is_400`, `test_the_tree_lists_folders_and_files_and_leaves_out_chats_streams_hidden_and_empty_folders`, `test_assets_of_an_allowed_type_are_served`, `test_an_asset_of_another_type_is_403_and_a_missing_one_is_404`, `test_an_asset_path_that_leaves_the_vault_or_enters_a_reserved_folder_is_403` |
 | R14 | `test_*_holds_its_file_lock_for_its_whole_duration`, `test_resolves_the_companion_again_after_acquiring_its_lock`, `test_*_reresolves_the_chat_path_after_acquiring_the_lock`, `test_edit_source_returns_404_not_500_on_concurrent_delete` |
-| R15 | `test_replacing_extension_preserves_old_companion_if_write_fails`, `test_temp_file_is_removed_when_docu_craft_render_raises` |
-| R16 | `tests/unit/server/test_sync_ws_messages.py` for the message shape; marking stale is covered by the knowledge-graph tests |
+| R15 | `test_replacing_extension_preserves_old_companion_if_write_fails`, `test_temp_file_is_removed_when_docu_craft_render_raises`, `test_saving_a_note_keeps_the_old_text_when_the_write_fails` |
+| R16 | `test_sync_ws_messages.py` for the message shape, `test_put_new_file_creates_and_broadcasts` (`test_sync_routes.py`); marking stale is covered by the knowledge-graph tests |
 
 ## Known gaps
 
+- A folder made with `POST /dirs` is not shown in the tree until it holds a file; see
+  [suspected bugs](../suspected-bugs.md#a-folder-created-with-post-dirs-does-not-appear-in-the-tree).
 - Two nodes with the same stem in different folders are reachable by the bare slug only as whichever the directory
   walk meets first (R4).
 - Renaming or moving a node leaves `[[old-name]]` links in other notes broken; the renderer reports them as broken

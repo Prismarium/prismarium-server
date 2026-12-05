@@ -57,3 +57,27 @@ def test_make_citekey_does_not_raise_on_whitespace_only_title_with_no_authors():
 
 def test_make_citekey_ignores_blank_author_strings():
     assert make_citekey(["", "  ", "Smith J"], 2024) == "j2024"
+
+
+def test_significant_words_stems_and_drops_stop_words_and_short_words():
+    from prismarium.utils.text import significant_words
+
+    stems = significant_words("The Quantization of an Ox and Quantize Networks")
+    assert "quantiz" in stems          # both "Quantization" and "Quantize" reduce to one stem
+    assert "network" in stems
+    assert "the" not in stems and "of" not in stems and "and" not in stems   # stop words
+    assert "ox" not in stems           # two letters or fewer
+    assert len([s for s in stems if s.startswith("quantiz")]) == 1
+
+
+def test_significant_words_ignores_non_alphabetic_tokens():
+    from prismarium.utils.text import significant_words
+
+    assert significant_words("GPT-4: 2024 results, v2.0!") == significant_words("results")
+
+
+def test_stem_overlap_counts_shared_stems():
+    from prismarium.utils.text import stem_overlap
+
+    assert stem_overlap("Training neural networks", "Neural network training methods") == 3
+    assert stem_overlap("alpha beta", "gamma delta") == 0

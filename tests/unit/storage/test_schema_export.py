@@ -46,3 +46,10 @@ def test_path_is_not_required_in_node_schemas():
     for key in ("NodeType.note", "NodeType.source", "NodeType.chat", "NodeType.stream"):
         required = schemas[key].get("required", [])
         assert "path" not in required, f"{key}: path should not be required"
+
+
+def test_schema_filename_uses_the_part_after_the_last_dot():
+    from prismarium.storage.schema_export import schema_filename
+
+    assert schema_filename("NodeType.note") == "note.schema.json"
+    assert schema_filename("rich-content") == "rich-content.schema.json"

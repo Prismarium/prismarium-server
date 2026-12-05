@@ -161,3 +161,32 @@ class TestLazyMonitor(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_reachability_is_checked_against_one_one_one_one_port_53_with_a_three_second_timeout():
+    from unittest.mock import MagicMock, patch
+
+    from prismarium import connectivity
+
+    with patch.object(connectivity.socket, "create_connection", return_value=MagicMock()) as connect:
+        assert connectivity._is_reachable() is True
+    assert connect.call_args.args[0] == ("1.1.1.1", 53) and connect.call_args.kwargs["timeout"] == 3.0
+
+
+def test_the_monitor_checks_again_every_thirty_seconds():
+    from unittest.mock import patch
+
+    from prismarium import connectivity
+
+    waits = []
+
+    class _Stop:
+        def wait(self, timeout):
+            waits.append(timeout)
+            return len(waits) > 2
+
+    monitor = connectivity.ConnectivityMonitor()
+    monitor._stop = _Stop()
+    with patch.object(connectivity, "_is_reachable", return_value=True):
+        monitor._loop()
+    assert waits[:2] == [30, 30]

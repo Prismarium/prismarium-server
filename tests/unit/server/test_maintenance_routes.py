@@ -5,6 +5,8 @@ must 404, not raise AttributeError from job.model_dump() on a dict.
 """
 from unittest.mock import MagicMock
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from prismarium.server.app import DedupJobState, _run_deduplicate, app
@@ -68,3 +70,111 @@ def test_run_deduplicate_does_not_count_failed_deletes_as_successful(monkeypatch
     assert job.duplicates_found == 1
     assert job.items_deleted == 0
     assert job.errors and "delete_item returned False" in job.errors[0]
+
+
+# ── POST /maintenance/deduplicate ────────────────────────────────────────────
+
+def _rich(key, doi=None, abstract=None, authors=0, version=0):
+    return ZoteroItem(
+        key=key, item_type="journalArticle", title="Same Title", abstract_note=abstract,
+        creators=[ZoteroCreator(creator_type="author", name=f"A{i}") for i in range(authors)],
+        doi=doi, tags=[], collections=[], version=version,
+    )
+
+
+@pytest.fixture
+def submitted(monkeypatch):
+    """Zotero configured; the background job is recorded instead of run."""
+    import prismarium.server.app as app_mod
+
+    zotero = MagicMock()
+    zotero.is_available.return_value = True
+    monkeypatch.setattr(app_mod, "_zotero", zotero)
+    calls = []
+    monkeypatch.setattr(app_mod._executor, "submit", lambda fn, *args: calls.append(args))
+    return calls
+
+
+def test_deduplicate_is_503_when_zotero_is_not_configured(monkeypatch):
+    import prismarium.server.app as app_mod
+
+    zotero = MagicMock()
+    zotero.is_available.return_value = False
+    monkeypatch.setattr(app_mod, "_zotero", zotero)
+    assert client.post("/maintenance/deduplicate", params={"sensitivity": "low"}).status_code == 503
+
+
+def test_deduplicate_rejects_a_sensitivity_outside_the_three_names(submitted):
+    r = client.post("/maintenance/deduplicate", params={"sensitivity": "extreme"})
+    assert r.status_code == 422 and "low, medium, or high" in r.json()["detail"]
+    assert submitted == []
+
+
+@pytest.mark.parametrize("level", [0, 6])
+def test_deduplicate_max_level_must_be_between_1_and_5(submitted, level):
+    assert client.post("/maintenance/deduplicate", params={"max_level": level, "sensitivity": "low"}).status_code == 422
+
+
+def test_deduplicate_starts_a_background_job_with_the_given_options(submitted):
+    r = client.post("/maintenance/deduplicate", params={"dry_run": "true", "max_level": 4, "sensitivity": "high"})
+    assert r.status_code == 202
+    assert r.json()["status"] == "running" and r.json()["job_id"]
+    assert submitted == [(r.json()["job_id"], True, 4, "high")]
+
+
+def test_deduplicate_defaults_to_level_3_and_a_real_run(submitted):
+    client.post("/maintenance/deduplicate", params={"sensitivity": "medium"})
+    assert submitted[0][1:] == (False, 3, "medium")
+
+
+def test_deduplicate_without_a_sensitivity_currently_fails_on_a_missing_configuration_method(submitted):
+    """Characterizes the bug in docs/dev/suspected-bugs.md; change this test when it is fixed."""
+    r = TestClient(app, client=("127.0.0.1", 1), raise_server_exceptions=False).post("/maintenance/deduplicate")
+    assert r.status_code == 500
+    assert submitted == []
+
+
+# ── which duplicate is kept ──────────────────────────────────────────────────
+
+def _run(monkeypatch, items, *, dry_run):
+    import prismarium.server.app as app_mod
+
+    zotero = MagicMock()
+    zotero.get_all_items.return_value = items
+    zotero.delete_item.return_value = True
+    monkeypatch.setattr(app_mod, "_zotero", zotero)
+    _run_deduplicate("job-keep", dry_run=dry_run, max_level=2, sensitivity="medium")
+    return zotero, app_mod._jobs["job-keep"]
+
+
+@pytest.mark.parametrize("items,kept", [
+    ([_rich("bare"), _rich("with-abstract", abstract="x")], "with-abstract"),
+    ([_rich("no-doi", abstract="x"), _rich("has-doi", abstract="x", doi="10.1/a")], "has-doi"),
+    ([_rich("one-author", abstract="x", authors=1), _rich("three-authors", abstract="x", authors=3)], "three-authors"),
+    ([_rich("v1", abstract="x", authors=1, version=1), _rich("v9", abstract="x", authors=1, version=9)], "v9"),
+    ([_rich("abstract-only", abstract="x"), _rich("doi-and-authors", doi="10.1/a", authors=5, version=9)], "abstract-only"),
+    ([_rich("many-authors", abstract="x", authors=3, version=1), _rich("new-version", abstract="x", authors=1, version=9)], "many-authors"),
+])
+def test_the_kept_duplicate_has_an_abstract_then_a_doi_then_the_most_authors_then_the_highest_version(monkeypatch, items, kept):
+    zotero, job = _run(monkeypatch, items, dry_run=False)
+    deleted = {c.args[0] for c in zotero.delete_item.call_args_list}
+    assert deleted == {i.key for i in items} - {kept}
+    assert job.items_deleted == 1
+
+
+def test_a_dry_run_deletes_nothing_and_lists_what_it_would_delete_and_keep(monkeypatch):
+    zotero, job = _run(monkeypatch, [_rich("drop"), _rich("keep", abstract="x")], dry_run=True)
+    zotero.delete_item.assert_not_called()
+    assert job.status == "done" and job.items_deleted == 0 and job.duplicates_found == 1
+    entry = job.would_delete[0]
+    assert (entry.key, entry.keep_key) == ("drop", "keep")
+
+
+def test_a_failure_fetching_the_library_ends_the_job_with_an_error(monkeypatch):
+    import prismarium.server.app as app_mod
+
+    zotero = MagicMock()
+    zotero.get_all_items.side_effect = RuntimeError("zotero down")
+    monkeypatch.setattr(app_mod, "_zotero", zotero)
+    _run_deduplicate("job-err", dry_run=False, max_level=3, sensitivity="medium")
+    assert app_mod._jobs["job-err"].status == "error" and "zotero down" in app_mod._jobs["job-err"].errors[0]

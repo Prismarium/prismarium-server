@@ -1,6 +1,7 @@
 # Chat
 
 - **Status:** implemented
+- **Modules:** `agents/chat_agent.py`, `agents/session_orchestrator.py`, `services/chat_tools.py`, `services/chat_llm.py`, `services/chat_prompts.py`, `agents/__init__.py`
 - **Verified against code:** `main` at `d16891d`; read `agents/chat_agent.py`, `agents/session_orchestrator.py`,
   the tool definitions in `services/chat_tools.py`, `services/chat_prompts.py`, `services/chat_render.py`, the chat
   routes in `server/app.py`, and `ClaimNode` in `storage/models/vault_models.py`; checked against
@@ -80,7 +81,8 @@ reasoning.
   chat's Excerpt note from the pinned turns. The Excerpt is verbatim only when the model's context window is at least
   200,000 tokens and the pinned text is at most 15 % of it; otherwise it is a model-written summary using
   `~/.config/prismarium/excerpt_summary_prompt.md` or the built-in prompt. A bad index is 400.
-- **R17.** `DELETE /chats/{slug}/messages/{index}` removes one turn; a bad index is 400.
+- **R17.** `DELETE /chats/{slug}/messages/{index}` removes one turn; a bad index is 400, an unknown chat 404. A pin on
+  the removed turn is dropped, pins after it move up by one, and the Excerpt is rewritten.
 
 **Models**
 
@@ -122,9 +124,9 @@ LaTeX or draw.io attachments as diagrams (they show as code), and a model choice
 | Requirement | Test |
 |---|---|
 | R1 | `test_chat_route_returns_claims_from_assistant_message`, `test_chat_route_claims_default_to_empty_list`, `test_chat_route_returns_recalls_from_assistant_message`, `test_chat_route_passes_chat_slug_to_respond`, `test_chat_route_passes_attachments_and_attached_slugs_to_user_turn`, `test_chat_route_404_when_chat_not_found` |
-| R2 | **untested** |
+| R2 | `test_the_chats_excerpt_note_is_given_to_the_agent`, `test_a_missing_excerpt_note_is_skipped_and_the_turn_still_works` (`test_chat_turn_routes.py`) |
 | R3 | `test_respond_includes_blocked_reason_when_provided`, `test_respond_returns_overflow_message_without_calling_llm_when_assembly_exceeds_context_window`, `test_respond_preserves_thoughts_when_max_tool_iterations_exhausted` |
-| R4 | `test_respond_calls_tool_then_returns_final_answer`; that only the first marker counts is **untested** |
+| R4 | `test_respond_calls_tool_then_returns_final_answer`, `test_only_the_first_marker_in_a_reply_is_acted_on` |
 | R5 | `test_system_prompt_tool_section_hides_zotero_search_by_default`, `_shows_zotero_search_when_available`, `test_respond_records_a_think_step_without_a_tool_calls_entry`, the `test_toolbox_*` tests in `test_chat_tools.py` |
 | R6 | `test_respond_calls_tool_then_returns_final_answer`, `test_toolbox_search_vault_returns_wrapped_text_and_raw`, `test_toolbox_graph_context_returns_wrapped_text`, `test_recall_wraps_result_as_untrusted_content`, `test_toolbox_read_source_returns_wrapped_excerpt` |
 | R7 | `test_turn_had_no_grounding_true_when_grounding_tool_returned_nothing`, `_false_when_no_grounding_tool_was_called`, `test_kg_graph_tools_are_grounding` |
@@ -132,17 +134,17 @@ LaTeX or draw.io attachments as diagrams (they show as code), and a model choice
 | R9 | `test_extract_claims_*` and the model validation tests in `test_vault_models_chat.py` |
 | R10 | `test_respond_drops_claim_citing_an_unresolvable_slug`, `_drops_claim_with_an_unresolvable_warrant_backing_slug`, `_drops_a_claim_rebutting_another_dropped_for_bad_sources`, `test_extract_claims_drops_claim_whose_rebuts_index_has_no_match`, `_drops_a_claim_that_rebuts_an_already_dropped_claim`, `_drops_a_claim_rebutting_a_duplicate_index` |
 | R11 | `test_respond_overrides_self_report_when_grounding_tool_returns_nothing`, `_no_grounding_override_drops_warrant_backing_when_collapsing_a_cited_claim`, `_does_not_override_when_grounding_tool_returns_content` |
-| R12 | `test_respond_faithfulness_checked_true_when_verifier_says_yes`, `_false_when_verifier_says_no`, `_none_when_verifier_unreachable`, `test_respond_leaves_relation_unchanged_when_verifier_reply_has_no_relation_token`; the forced `relational` is **untested** |
-| R13 | `test_respond_keeps_all_history_within_budget`, `test_respond_includes_prior_history_in_messages`, `test_max_history_tokens_explicit_value_is_not_overridden`; the default of half the window is **untested** |
+| R12 | `test_respond_faithfulness_checked_true_when_verifier_says_yes`, `_false_when_verifier_says_no`, `_none_when_verifier_unreachable`, `test_respond_leaves_relation_unchanged_when_verifier_reply_has_no_relation_token`, `test_respond_corrects_relation_when_verifier_suggests_a_different_one`, `test_a_claim_with_two_sources_becomes_relational_whatever_the_model_says` |
+| R13 | `test_respond_keeps_all_history_within_budget`, `test_respond_includes_prior_history_in_messages`, `test_max_history_tokens_explicit_value_is_not_overridden`, `test_the_history_budget_defaults_to_half_the_models_context_window` |
 | R14 | `test_chat_prompts.py`, `test_respond_sends_vault_overview_in_the_system_prompt_when_provided`, `test_respond_with_no_excerpt_notes_has_no_established_block` |
 | R15 | `test_respond_returns_overflow_message_without_calling_llm_when_assembly_exceeds_context_window` |
-| R16 | `test_excerpt_mode_always_compressed_on_a_small_context_window_regardless_of_size`, `test_excerpt_mode_verbatim_on_a_large_context_window_with_small_pinned_set`; the pin route and the summary prompt files are **untested** here |
-| R17 | **untested** here |
+| R16 | `test_excerpt_mode_always_compressed_on_a_small_context_window_regardless_of_size`, `test_excerpt_mode_verbatim_on_a_large_context_window_with_small_pinned_set`, `test_pinning_a_turn_records_it_and_writes_a_summary_excerpt`, `test_unpinning_the_last_turn_says_nothing_is_pinned`, `test_a_verbatim_excerpt_has_no_summary_and_calls_no_model`, `test_a_summary_the_model_could_not_write_is_replaced_by_a_notice`, `test_the_summary_prompt_comes_from_the_users_file_when_there_is_one`, `test_pinning_a_turn_that_does_not_exist_is_400`, `test_pinning_in_an_unknown_chat_is_404` |
+| R17 | `test_deleting_a_turn_removes_only_that_turn`, `test_deleting_a_turn_moves_the_pins_after_it_and_drops_the_one_on_it`, `test_deleting_a_turn_that_does_not_exist_is_400`, `test_deleting_from_an_unknown_chat_is_404` |
 | R18 | `test_list_models_returns_ollama_tags`, `_returns_llama_swap_openai_models`, `_degrades_to_current_only_when_ollama_unreachable`, `_degrades_to_current_only_when_llama_swap_unreachable` |
-| R19 | **untested** |
+| R19 | `test_regenerating_replaces_the_answer_and_keeps_the_old_one_as_an_alternate`, `test_regenerating_with_another_model_does_not_change_the_chats_own_model`, `test_only_an_assistant_turn_that_exists_can_be_regenerated`, `test_a_turn_with_no_user_turn_before_it_cannot_be_regenerated`, `test_a_turn_whose_previous_turn_is_not_the_users_cannot_be_regenerated`, `test_regenerating_in_an_unknown_chat_is_404` |
 | R20 | `test_chat_session_persistence.py`, `test_vault_chat.py` |
 | R21 | `test_chat_route_returns_sanitized_html_with_footnote_marker_span`, `test_get_chat_route_populates_html_on_historical_assistant_messages`, `test_chat_render.py` |
-| R22, R23 | **untested**: the UI has no tests |
+| R22, R23 | `test_the_ui_inserts_html_from_exactly_the_known_sources`, `test_a_chat_message_is_shown_through_the_segment_splitter_not_as_html`, `test_the_segment_splitter_produces_only_text_and_marker_segments` (`tests/unit/ui/`): a scan of the UI source that fails when a new place inserts HTML, not a browser test |
 
 ## Known gaps
 

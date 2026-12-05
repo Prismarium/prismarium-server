@@ -1,6 +1,7 @@
 # Status, logs and the home page
 
 - **Status:** implemented
+- **Modules:** `server/log_setup.py`, `server/access_log.py`, `server/static.py`, `server/web_app.py`, `server/app.py`
 - **Verified against code:** `main` at `d16891d`; read `/status`, `/logs`, `/home`, `/render` and `/chats` in
   `server/app.py`, `server/log_setup.py`, `server/access_log.py`, the supervisor's logging setup and the web
   process's UI-development routes. Ran `GET /logs` once to check the file it reads (see Known gaps). Checked against
@@ -51,6 +52,11 @@ part is healthy, what it logged, and a first page that is useful when the vault 
 - **R10.** When the web process runs with UI development enabled, it rebuilds the UI when files under `ui/src`
   change, and `GET /ui/dev/version` returns `{version, building}` so an open page can reload itself.
 
+- **R11.** The web process serves the built UI under `/app`. A path with no extension that is not a file is served
+  from the built file of the same name with `.html` (`/foo` from `foo.html`), as a static host would; a missing file
+  that has an extension is a 404. `POST /reload/ui` mounts the built UI again, so a new build is served without
+  restarting the process.
+
 ## Non-goals
 
 Metrics, alerts, log shipping, and log levels per request.
@@ -64,16 +70,21 @@ Metrics, alerts, log shipping, and log levels per request.
 
 ## Acceptance
 
+All tests are in `tests/unit/server/test_operations_routes.py` unless another file is named.
+
 | Requirement | Test |
 |---|---|
-| R1 | **untested**: no test calls `GET /status` |
-| R2, R3 | **untested** |
-| R4 | `test_health_always_reachable_regardless_of_zone` for the API's route |
-| R5, R6 | **untested** |
-| R7 | **untested** |
-| R8 | **untested** |
-| R9 | `test_create_chat_falls_back_to_auto_title_for_whitespace_only_title`; `POST /render` is **untested** |
-| R10 | `test_src_hash_*`, `test_watcher_increments_version_on_change`, `test_watcher_no_build_when_unchanged`, `test_dev_version_endpoint_initial`, `test_dev_version_endpoint_reflects_state` |
+| R1 | `test_status_reports_every_part`, `test_status_counts_only_pending_and_running_jobs` |
+| R2 | `test_status_survives_a_vault_that_cannot_be_listed`, `test_status_survives_zotero_that_cannot_be_probed`, `test_status_gives_empty_resources_when_the_supervisor_cannot_be_reached` |
+| R3 | `test_status_reports_every_part`, `test_status_reports_an_unreachable_local_backend_when_the_probe_raises`, `test_status_has_no_backend_entry_for_a_cloud_provider` |
+| R4 | `test_health_reports_ok_and_the_online_flag`, `test_the_web_process_answers_health_without_the_online_flag`, `test_health_always_reachable_regardless_of_zone` (`test_auth.py`) |
+| R5 | `test_configure_creates_the_log_files_and_keeps_the_access_log_separate`, `test_a_stream_logger_writes_to_its_own_rotating_file` |
+| R6 | `test_the_access_log_records_method_path_status_and_milliseconds` |
+| R7 | `test_logs_reads_the_file_for_each_concern`, `test_logs_defaults_to_the_server_log_and_the_last_200_lines`, `test_logs_returns_the_last_n_lines`, `test_logs_n_must_be_between_1_and_5000`, `test_logs_for_a_file_that_does_not_exist_yet_is_empty`, `test_logs_rejects_an_unknown_concern`, `test_logs_for_a_stream_needs_its_slug`, `test_logs_reads_one_streams_log` |
+| R8 | `test_home_renders_the_users_own_home_note_when_there_is_one`, `test_home_for_a_new_vault_invites_creating_a_note`, `test_home_counts_and_lists_recent_notes_and_sources` |
+| R9 | `test_render_turns_markdown_into_sanitized_html_and_changes_nothing`, `test_create_chat_titles_an_untitled_chat_with_the_date_and_time`, `test_create_chat_falls_back_to_auto_title_for_whitespace_only_title` (`test_chat_route.py`) |
+| R10 | `test_src_hash_*`, `test_watcher_increments_version_on_change`, `test_watcher_no_build_when_unchanged`, `test_dev_version_endpoint_initial`, `test_dev_version_endpoint_reflects_state` (`test_ui_watcher_logic.py`), `test_reload_ui_mounts_the_built_ui_when_it_exists` |
+| R11 | `test_an_extension_less_url_serves_the_built_html_file`, `test_a_real_file_and_the_index_are_served_as_they_are`, `test_a_missing_path_is_a_404_and_a_missing_file_with_an_extension_is_not_retried_as_html` |
 
 ## Known gaps
 
