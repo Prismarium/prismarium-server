@@ -1,6 +1,7 @@
 # Research streams
 
 - **Status:** implemented
+- **Modules:** `services/stream_runner.py`, `server/streams_routes.py`
 - **Verified against code:** `main` at `0447989`; read `stream_runner.py`, `streams_routes.py`,
   `search_agent.py` and `analysis_agent.py`, and checked against the tests listed below
 
@@ -92,16 +93,19 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
 
 | Requirement | Test |
 |---|---|
+| R1 | `test_returns_stream_with_correct_fields`, `test_yaml_file_written`, `test_optional_fields` (`TestCreateStream`, `test_vault_streams.py`) |
 | R2, R4 | `tests/unit/server/test_streams_routes.py` — create, list, get, patch, delete, not found |
-| R3 | none found |
+| R3 | `test_slug_collision_generates_unique_slug`, `test_slug_collision_increments` (`test_vault_streams.py`) |
 | R5 | `tests/unit/services/test_stream_scheduler_and_run.py` — skips paused, archived, manual and not-yet-due; runs overdue and never-run; mixed; continues after an error |
 | R6 | `test_not_due_skips_without_force`, `test_force_bypasses_not_due` |
 | R7 | `test_all_sources_fail_preflight`, `test_reports_skipped_sources` |
-| R8 | `tests/unit/agents/test_search_agent.py::test_deduplicate_papers`; confidence: `tests-sets/e2e/test_stream_flow.py` |
+| R8 | `test_deduplicate_papers` (`test_search_agent.py`), `test_the_same_arxiv_id_is_one_paper_and_the_first_is_kept`, `test_the_same_doi_ignoring_case_and_spaces_is_one_paper`, `test_five_shared_word_stems_make_two_titles_one_paper_and_four_do_not` and the confidence and validation tests (`test_search_agent_contract.py`) |
 | R9, R10 | `test_library_search_source_saves_relevant_existing_item` |
 | R11 | `test_dedup_skips_paper_already_in_collection`, `test_saves_relevant_new_paper_via_zotero_online` |
 | R12 | `test_stream_scheduler_and_run.py` |
-| R13 | `test_llm_relevance_check_rejects_paper`; failing LLM accepts the batch: none found |
+| R13 | `test_llm_relevance_check_rejects_paper`, `test_the_batch_check_reads_the_numbers_of_the_relevant_items`, `test_the_batch_check_of_no_candidates_is_empty_and_makes_no_call`, `test_a_model_that_gives_no_answer_accepts_the_whole_batch`, `test_a_call_that_raises_accepts_the_whole_batch`, `test_candidates_are_judged_in_batches_with_one_call_each_and_a_failed_batch_accepts_only_itself`, `test_the_batch_prompt_names_the_topic_and_numbers_each_title_with_its_abstract_when_it_has_one` (`test_analysis_agent.py`) |
+| R14 | `test_the_same_library_item_is_judged_for_each_stream_and_added_to_each_collection`, `test_library_search_source_saves_relevant_existing_item` |
+| R15 | `test_a_run_never_removes_an_item_from_a_collection`, `test_a_library_item_already_in_the_collection_is_neither_judged_nor_added_again` |
 | R16, R17 | `test_updates_stream_metadata_after_run` |
 | R18 | `test_zotero_offline_finds_but_does_not_save` |
 

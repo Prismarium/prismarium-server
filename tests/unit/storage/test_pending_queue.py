@@ -263,3 +263,18 @@ class TestLoadCorruptFile(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_enqueue_writes_the_file_at_once_and_a_new_queue_reads_it_back(tmp_path):
+    import json
+
+    from prismarium.storage.pending_queue import PendingWriteQueue
+
+    path = tmp_path / "data" / "pending_writes.json"
+    first = PendingWriteQueue(queue_file=path)
+    action_id = first.enqueue("save_paper", {"title": "A"}, collection_key="COL")
+    stored = json.loads(path.read_text())
+    assert stored["version"] == 1 and [a["id"] for a in stored["actions"]] == [action_id]
+    assert stored["actions"][0]["attempts"] == 0 and stored["actions"][0]["collection_key"] == "COL"
+    again = PendingWriteQueue(queue_file=path)
+    assert again.pending_count == 1 and again._actions[0].data == {"title": "A"}

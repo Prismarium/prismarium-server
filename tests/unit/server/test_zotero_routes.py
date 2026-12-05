@@ -356,3 +356,111 @@ def test_zotero_items_relevance_zotero_failure_returns_503(isolated_client, zote
     zotero.get_all_items.side_effect = RuntimeError("network down")
     r = isolated_client.get("/zotero/items/relevance")
     assert r.status_code == 503
+
+
+# ── where an imported source's text comes from ───────────────────────────────
+
+class _Response:
+    def __init__(self, data):
+        self._data = data
+
+    def read(self):
+        return self._data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def _fetch(monkeypatch, responses, url=None, doi=None):
+    """Run _fetch_pdf_from_url with urlopen answering from `responses`, {pdf_url: bytes | Exception}."""
+    import urllib.request
+
+    from prismarium.server import zotero_routes
+
+    asked = []
+
+    def fake_urlopen(req, timeout=None):
+        asked.append(req.full_url)
+        answer = responses[req.full_url]
+        if isinstance(answer, Exception):
+            raise answer
+        return _Response(answer)
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    return zotero_routes._fetch_pdf_from_url(url, doi), asked
+
+
+def test_an_arxiv_abstract_page_url_becomes_the_arxiv_pdf_url(monkeypatch):
+    result, asked = _fetch(monkeypatch, {"https://arxiv.org/pdf/2401.12345": b"%PDF-1.7 data"},
+                           url="https://arxiv.org/abs/2401.12345?context=cs")
+    assert result == b"%PDF-1.7 data" and asked == ["https://arxiv.org/pdf/2401.12345"]
+
+
+def test_a_url_ending_in_pdf_is_fetched_as_it_is(monkeypatch):
+    result, asked = _fetch(monkeypatch, {"https://host/paper.PDF": b"%PDF-x"}, url="https://host/paper.PDF")
+    assert result == b"%PDF-x" and asked == ["https://host/paper.PDF"]
+
+
+def test_an_arxiv_doi_gives_the_arxiv_pdf_url(monkeypatch):
+    result, asked = _fetch(monkeypatch, {"https://arxiv.org/pdf/2401.99999": b"%PDF-y"}, doi="10.48550/arXiv.2401.99999")
+    assert result == b"%PDF-y" and asked == ["https://arxiv.org/pdf/2401.99999"]
+
+
+def test_a_download_that_is_not_a_pdf_is_ignored_and_the_next_candidate_is_tried(monkeypatch):
+    result, asked = _fetch(
+        monkeypatch,
+        {"https://arxiv.org/pdf/2401.1": b"<html>login wall</html>", "https://arxiv.org/pdf/2401.7": b"%PDF-real"},
+        url="https://arxiv.org/abs/2401.1", doi="arxiv/2401.7",
+    )
+    assert result == b"%PDF-real" and len(asked) == 2
+
+
+def test_a_failed_download_is_skipped_and_nothing_found_is_none(monkeypatch):
+    result, _ = _fetch(monkeypatch, {"https://host/p.pdf": OSError("down")}, url="https://host/p.pdf")
+    assert result is None
+    assert _fetch(monkeypatch, {}, url="https://example.com/landing", doi="10.1/not-arxiv")[0] is None
+
+
+def test_with_a_pdf_the_source_body_is_the_pdf_converted_to_markdown(isolated_client, vault, zotero, monkeypatch):
+    zotero.get_item.return_value = _zotero_item(key="P1")
+    zotero.get_pdf_bytes.return_value = b"%PDF-bytes"
+    monkeypatch.setattr("prismarium.server.zotero_routes.pdf_bytes_to_md", lambda data: f"CONVERTED {len(data)} bytes")
+    r = isolated_client.post("/zotero/import/P1")
+    assert r.status_code == 201
+    assert "CONVERTED 10 bytes" in vault.get_source(r.json()["slug"]).body
+
+
+def test_a_pdf_found_by_url_is_used_when_zotero_has_none(isolated_client, vault, zotero, monkeypatch):
+    zotero.get_item.return_value = _zotero_item(key="P2", url="https://arxiv.org/abs/2401.5")
+    zotero.get_pdf_bytes.return_value = None
+    monkeypatch.setattr("prismarium.server.zotero_routes._fetch_pdf_from_url", lambda url, doi: b"%PDF-from-url")
+    monkeypatch.setattr("prismarium.server.zotero_routes.pdf_bytes_to_md", lambda data: "FROM URL")
+    r = isolated_client.post("/zotero/import/P2")
+    assert "FROM URL" in vault.get_source(r.json()["slug"]).body
+
+
+def test_without_a_pdf_the_body_is_the_abstract_then_publication_authors_doi_and_url(isolated_client, vault, zotero, monkeypatch):
+    zotero.get_item.return_value = _zotero_item(key="P3")
+    zotero.get_pdf_bytes.return_value = None
+    monkeypatch.setattr("prismarium.server.zotero_routes._fetch_pdf_from_url", lambda url, doi: None)
+    r = isolated_client.post("/zotero/import/P3")
+    body = vault.get_source(r.json()["slug"]).body
+    assert body.splitlines() == [
+        "an abstract", "", "**Journal of Things**", "Jane Smith", "DOI: 10.1/xyz", "URL: https://example.com/paper",
+    ]
+
+
+def test_a_missing_part_of_the_fallback_body_is_left_out(isolated_client, vault, zotero, monkeypatch):
+    zotero.get_item.return_value = _zotero_item(key="P4", abstract_note=None, doi=None, publication_title=None, url=None)
+    zotero.get_pdf_bytes.return_value = None
+    monkeypatch.setattr("prismarium.server.zotero_routes._fetch_pdf_from_url", lambda url, doi: None)
+    r = isolated_client.post("/zotero/import/P4")
+    assert vault.get_source(r.json()["slug"]).body.strip() == "Jane Smith"
+
+
+def test_a_lookup_that_fails_inside_the_client_is_404_not_500(isolated_client, zotero):
+    zotero.get_item.return_value = None          # what ZoteroClient.get_item returns when pyzotero raises
+    assert isolated_client.post("/zotero/import/BROKEN").status_code == 404

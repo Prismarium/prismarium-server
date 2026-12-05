@@ -227,3 +227,64 @@ def test_library_search_source_saves_relevant_existing_item(vault):
 
     assert result.papers_saved == 1
     zotero.add_item_to_collection.assert_called_once_with("LIB1", "COLLECTION1")
+
+
+def _run_with(vault, stream, zotero, relevant=True):
+    mock_search_agent = MagicMock()
+    mock_search_agent.preflight.return_value = ["arxiv"]
+    mock_search_agent.search.return_value = MagicMock(papers=[])
+    mock_analysis_agent = MagicMock()
+    mock_analysis_agent.batch_relevance_check.side_effect = lambda q, cands: [relevant] * len(cands)
+    with patch("prismarium.agents.search_agent.SearchAgent", return_value=mock_search_agent), \
+         patch("prismarium.utils.config.ConfigLoader") as MockConfigLoader, \
+         patch("prismarium.agents.analysis_agent.AnalysisAgent", return_value=mock_analysis_agent):
+        MockConfigLoader.return_value.get_search_config.return_value = _search_config()
+        result = run_stream(stream.slug, vault, zotero, force=True)
+    return result, mock_analysis_agent
+
+
+def test_the_same_library_item_is_judged_for_each_stream_and_added_to_each_collection(vault):
+    first = vault.create_stream(title="First Stream", query="alpha")
+    second = vault.create_stream(title="Second Stream", query="beta")
+    item = _zotero_item("LIB1", "Shared Paper", collections=["SOMEONE-ELSES"])
+    zotero = MagicMock()
+    zotero.is_available.return_value = True
+    zotero.get_collection_items.return_value = []
+    zotero.search_items.return_value = [item]
+    zotero.ensure_collection.side_effect = [MagicMock(key="COL-FIRST"), MagicMock(key="COL-SECOND")]
+
+    r1, judge1 = _run_with(vault, first, zotero)
+    r2, judge2 = _run_with(vault, second, zotero)
+
+    assert r1.papers_saved == 1 and r2.papers_saved == 1
+    assert [c.args for c in zotero.add_item_to_collection.call_args_list] == [("LIB1", "COL-FIRST"), ("LIB1", "COL-SECOND")]
+    assert judge1.batch_relevance_check.call_args.args[0] == "alpha"
+    assert judge2.batch_relevance_check.call_args.args[0] == "beta"
+
+
+def test_a_library_item_already_in_the_collection_is_neither_judged_nor_added_again(vault):
+    stream = vault.create_stream(title="Dedup Lib", query="topic")
+    present = _zotero_item("IN1", "Already There", collections=["COL"])
+    zotero = MagicMock()
+    zotero.is_available.return_value = True
+    zotero.ensure_collection.return_value = MagicMock(key="COL")
+    zotero.get_collection_items.return_value = [present]
+    zotero.search_items.return_value = [present]
+    result, judge = _run_with(vault, stream, zotero)
+    judge.batch_relevance_check.assert_not_called()
+    zotero.add_item_to_collection.assert_not_called()
+    assert result.papers_saved == 0
+
+
+def test_a_run_never_removes_an_item_from_a_collection(vault):
+    stream = vault.create_stream(title="Keeper", query="topic")
+    already = _zotero_item("OLD1", "Already Collected", collections=["COL"])
+    zotero = MagicMock()
+    zotero.is_available.return_value = True
+    zotero.ensure_collection.return_value = MagicMock(key="COL")
+    zotero.get_collection_items.return_value = [already]
+    zotero.search_items.return_value = [_zotero_item("NEW1", "New And Relevant")]
+    result, _ = _run_with(vault, stream, zotero, relevant=True)
+    assert result.papers_saved == 1 and zotero.add_item_to_collection.called       # the run did add something
+    removing = [c for c in zotero.method_calls if any(w in c[0] for w in ("delete", "remove", "trash"))]
+    assert removing == []

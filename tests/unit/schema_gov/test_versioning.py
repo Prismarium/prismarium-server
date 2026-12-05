@@ -51,3 +51,20 @@ def test_missing_migration_step_raises():
 
     with pytest.raises(ValueError, match="no migration registered"):
         NoMigrations.model_validate({"schema_version": 1})
+
+
+def test_migrated_document_is_stamped_with_the_current_version():
+    w = WidgetV2.model_validate({"schema_version": 1, "name": "gadget"})
+    assert w.schema_version == 2
+
+
+def test_a_model_instance_is_passed_through_untouched():
+    original = WidgetV2(label="gadget", schema_version=2)
+    assert WidgetV2.model_validate(original) is original
+
+
+def test_a_non_dictionary_is_left_to_pydantic_to_reject():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        WidgetV2.model_validate(["not", "a", "dict"])

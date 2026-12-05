@@ -110,3 +110,60 @@ def test_reload_supervisor_unreachable_reports_false(monkeypatch):
     r = client.post("/reload")
     assert r.status_code == 200
     assert r.json()["compute_pools_reloaded"] is False
+
+
+def test_reload_vault_points_the_server_at_the_configured_vault(monkeypatch, tmp_path):
+    from prismarium.server import app as app_module
+
+    new_root = tmp_path / "other-vault"
+    monkeypatch.setattr(app_module, "_resolve_vault_root", lambda: new_root)
+    monkeypatch.setattr(app_module, "_vault", app_module._vault)    # restored afterwards
+    r = client.post("/reload/vault")
+    assert r.status_code == 200
+    assert r.json() == {"status": "reloaded", "vault_root": str(new_root.resolve())}
+    assert app_module._vault.root == new_root.resolve()
+
+
+def test_reload_zotero_rebuilds_the_client_and_reports_its_state(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from prismarium.integrations.zotero.client import ZoteroStatus
+    from prismarium.server import app as app_module
+
+    fresh = MagicMock()
+    fresh.status.return_value = ZoteroStatus(mode="web-api", available=True, reachable=False)
+    monkeypatch.setattr(app_module, "_build_zotero", lambda: fresh)
+    monkeypatch.setattr(app_module, "_zotero", app_module._zotero)
+    r = client.post("/reload/zotero")
+    assert r.json() == {"status": "reloaded", "mode": "web-api", "available": True, "reachable": False}
+    assert app_module._zotero is fresh
+
+
+def test_reload_indexer_stops_the_old_client_and_starts_a_new_one(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from prismarium.server import app as app_module
+
+    old, new = MagicMock(), MagicMock()
+    monkeypatch.setattr(app_module, "_indexer", old)
+    monkeypatch.setattr(app_module, "KnowledgeGraphClient", lambda port=None: new)
+    r = client.post("/reload/indexer")
+    assert r.json() == {"status": "reloaded"}
+    old.stop.assert_called_once_with()
+    new.start.assert_called_once_with()
+    assert app_module._indexer is new
+
+
+def test_reload_chroma_stops_the_old_indexer_and_starts_a_new_one(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from prismarium.server import app as app_module
+
+    old, new = MagicMock(), MagicMock()
+    monkeypatch.setattr(app_module, "_chroma", old)
+    monkeypatch.setattr(app_module, "_build_chroma", lambda vault: new)
+    r = client.post("/reload/chroma")
+    assert r.json() == {"status": "reloaded"}
+    old.stop.assert_called_once_with()
+    new.start.assert_called_once_with()
+    assert app_module._chroma is new

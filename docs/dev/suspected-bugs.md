@@ -46,6 +46,8 @@ the code was read, **run** means the behavior was reproduced.
   (`output.directory` is used, by `POST /review`.)
 - **`sources.zotero.library_path` and `data_directory`:** defined on `ZoteroConfig`, never
   used; local Zotero Desktop integration was removed.
+- **`sources.zotero.default_collections`, `include_notes` and `include_attachments`, and `chat.max_tokens`:** defined
+  on their models; no code outside `utils/config.py` reads them.
 - **Verification:** read (searched the package for consumers).
 - **Decision needed:** remove the fields, or wire them up.
 
@@ -205,7 +207,9 @@ axiom.
 - **Behavior:** ChromaDB is started with `--host 127.0.0.1`, and the supervisor's control API binds
   `127.0.0.1`, but the knowledge-graph worker is started with `--host <the serve host>`. With the image's
   default `prismarium serve --host 0.0.0.0` it listens on all interfaces, and `kg_app.py` adds no
-  authentication or zone check. `architecture.md` described it as "loopback only".
+  authentication or zone check. `architecture.md` described it as "loopback only". The web process
+  (`web_app.py`) has the same lack of a check; it serves the built UI and a `POST /reload/ui` that remounts
+  the static files.
 - **Impact:** harmless while the port is not published, as in the documented container command. Anything
   that publishes it, such as host networking, exposes the process without a password.
 - **Verification:** read.
@@ -226,3 +230,138 @@ axiom.
   uses the `_if_free` variant). Two imports with the same first author and year share a citekey, and the index
   maps a citekey to the last file the vault walk reaches, so `[[@citekey]]` silently points at one of them.
 - **Verification:** read.
+
+## A shortened file keeps its old chunks in the semantic index
+
+- **Where:** `prismarium/services/chroma_service.py`, `ChromaIndexer._upsert_file`.
+- **Behavior:** chunks are stored with ids `<path>#<n>` and written with `upsert`. When an edit makes a file
+  shorter, the new, smaller set of ids replaces the first chunks only; the chunks with higher numbers stay.
+  Chunks are removed only when the whole file is deleted (`_delete_file`).
+- **Expected:** after an edit the index holds exactly the file's current chunks.
+- **Impact:** search can match text that is no longer in the note, and can score a file by a chunk it no longer
+  contains.
+- **Verification:** read.
+
+## Edited files keep the entities extracted from their old text
+
+- **Where:** `prismarium/services/knowledge_graph_service.py`, `_extract_file` and `_upsert`.
+- **Behavior:** when a file changes, its new text is extracted and upserted, but nothing removes the entities and
+  relationships found in the earlier text. Only deleting the file (`_delete_file`) or dropping the whole index
+  removes them. `taint_file` re-extracts a file the same way.
+- **Expected:** after an edit the graph holds what the file says now.
+- **Run:** a probe extracted a file that yielded entity `A`, rewrote the file so the next extraction yielded only
+  `B`, and the graph held both `A` and `B`.
+- **Impact:** entities a note no longer mentions keep ranking in search and keep appearing in the derived lists,
+  until the index is dropped and rebuilt.
+- **Verification:** run.
+
+## Import and promotion do not notify connected clients
+
+- **Where:** `prismarium/server/zotero_routes.py` (`zotero_import`) and `prismarium/server/app.py`
+  (`promote_attachment_to_vault`).
+- **Behavior:** `POST /notes`, `PUT /notes/{slug}`, `POST /notes/sources` and the sync routes broadcast a
+  `vault_change` message after writing. Zotero import and attachment promotion write a new file and only mark the
+  index stale. `build_zotero_router` is not given a broadcast function at all.
+- **Expected:** every route that creates a synced file tells connected clients, as the others do.
+- **Impact:** a desktop client that is connected does not see an imported source or a promoted note until its next
+  manifest exchange.
+- **Verification:** read.
+
+## A language model outage during a review reads as "no relevant papers"
+
+- **Where:** `prismarium/agents/analysis_agent.py` (`assess_relevance`) and `prismarium/coordinator.py`.
+- **Behavior:** `assess_relevance` catches every error and returns a result with `is_relevant=False`, also when the
+  model gives no answer. The coordinator keeps a paper only when the call raises, which it never does.
+- **Expected:** the coordinator was written to keep a paper when the assessment fails, and a stream run keeps a
+  batch the model could not judge. A review should report the outage, not an empty result.
+- **Impact:** with the model unreachable, a review discards every paper and ends with `No relevant papers found for
+  topic ... after relevance assessment`.
+- **Verification:** read.
+
+## The forwarded header lets any client choose its own access zone
+
+- **Where:** `prismarium/server/supervisor.py` (`main`, `_proxy_header_flags`) and `prismarium/server/auth.py`
+  (`classify_zone`).
+- **Behavior:** the `api` and `web` workers are started with `--proxy-headers --forwarded-allow-ips "*"`. Uvicorn
+  then sets the request's client address from `X-Forwarded-For`, trusting every sender. `AuthMiddleware` and
+  `/auth/login` classify the address uvicorn hands them, so `server.trusted_proxies` is never consulted for the
+  real sender.
+- **Run:** with uvicorn 0.51's `ProxyHeadersMiddleware(trusted_hosts="*")`, a request from the public address
+  `203.0.113.9` carrying `X-Forwarded-For: 127.0.0.1` reaches the application as client `127.0.0.1`, which
+  `classify_zone` returns as `local`.
+- **Expected:** the address the application classifies is the real TCP peer, so `trusted_proxies` decides which
+  peers may speak for a client. The forwarded-headers flag should trust only the proxy addresses, not `*`.
+- **Impact:** anyone who can reach the API port can skip the password and the `wan` refusal by adding one header,
+  also behind a proxy that appends to a client-supplied header. The deployment guide already warns about this and
+  says to block direct access to the listeners.
+- **Verification:** run.
+
+## `GET /logs` reads any log file through the stream slug
+
+- **Where:** `prismarium/server/app.py` — `get_logs`, branch `concern == "stream"`.
+- **Behavior:** the file read is `<log dir>/streams/<slug>.log`, with `slug` taken from the query string unchanged.
+  A slug such as `../../../../tmp/other` resolves outside the log directory.
+- **Run:** with a throwaway home directory and a file `outside/other.log` elsewhere on disk, a request with
+  `concern=stream` and a slug of `../` segments followed by that path returned the file's contents.
+- **Expected:** a slug is checked against the existing stream logs, or refused when it holds a path separator or
+  `..`, as every other file route does.
+- **Impact:** the read is limited to files named `*.log`, but those include other applications' logs. Anyone who
+  can reach the API can do it, which is anyone on the private network in the default mode.
+- **Verification:** run.
+
+## `ZoteroAgent` cannot run: its client is never set
+
+- **Where:** `prismarium/agents/zotero_agent.py` (`ZoteroAgent.__init__`) and `prismarium/coordinator.py`.
+- **Behavior:** the constructor sets `self.client = None` with the comment "will be initialized when needed", and
+  nothing ever sets it. Every method that reads Zotero (`search_papers`, `get_collections`, `get_library_summary`,
+  `test_connection`) then fails on `None`. The methods also convert the client's replies with
+  `ZoteroItem.from_zotero_data` and `ZoteroCollection.from_zotero_data`, although `ZoteroClient` already returns
+  those model objects. The coordinator builds the agent from `config.get('sources.zotero', {})`, a dictionary, while
+  the constructor expects a `ZoteroConfig`.
+- **Run:** `ZoteroAgent(ZoteroConfig(api_key="k", library_id="1")).search_papers(ZoteroSearchCriteria(query="x"))`
+  raises `AttributeError: 'NoneType' object has no attribute 'search_items'`.
+- **Expected:** the agent builds a `ZoteroClient` from its configuration and uses its results as they are.
+- **Impact:** the Zotero steps of a literature review (the duplicate check and saving) can never work. The
+  coordinator hides this: it catches the error and treats every paper as new. Combined with the unreachable
+  auto-save configuration (see above), a review never reads or writes Zotero.
+- **Verification:** run.
+
+## Removing a compute pool by reload breaks `/supervisor/status`
+
+- **Where:** `prismarium/server/supervisor.py` — `ResourceManager.status` and `reload_config`.
+- **Behavior:** `reload_config` keeps the lease table of a pool that was removed from the configuration, so its
+  leases can still be released, but replaces the capacity table. `status` walks the lease table and reads
+  `self._capacity[name]` for each entry.
+- **Run:** `rm = ResourceManager({"old": 1, "keep": 1}); rm.reload_config({"keep": 1}); rm.status()` raises
+  `KeyError: 'old'`.
+- **Expected:** a removed pool is reported as draining, or left out, and the status answers.
+- **Impact:** after a reload that drops a pool, `GET /supervisor/status` fails, and with it the `resources` and
+  `processes` parts of `GET /status`, until the supervisor restarts.
+- **Verification:** run.
+
+## Citations written as `[[@citekey]]` are rendered as wikilinks
+
+- **Where:** `prismarium/services/renderer.py` — `render`, `_WIKILINK_RE` and `_resolve_citations`.
+- **Behavior:** `render` resolves transclusions, then wikilinks, then citations. The wikilink pattern
+  `\[\[([^\]#]+?)(?:#([^\]]+))?\]\]` also matches `[[@smith2024]]`, so every citation is consumed as a wikilink
+  before the citation step runs. `_resolve_citations` itself works when called alone.
+- **Run:** with a source whose citekey is `smith2024`, `render("As shown [[@smith2024]].", vault)` returns
+  `<a class="wikilink" href="#note:@smith2024">@smith2024</a>` and no broken citations. An unknown key such as
+  `[[@nobody1999]]` becomes a broken wikilink and is then matched again by the citation step inside that marker, so it
+  is reported in both `broken_links` and `broken_citations`.
+- **Expected:** `[[@citekey]]` is a citation (link `#source:<slug>`, `data-citekey`, `broken-citation` marker),
+  as the concept and agent-skill documents say.
+- **Impact:** a known citation is never shown as one, and an unknown one is reported twice; a citation link
+  points at `#note:` instead of `#source:`.
+- **Verification:** run.
+
+## A folder created with `POST /dirs` does not appear in the tree
+
+- **Where:** `prismarium/services/vault.py` — `_tree_children`, and `POST /dirs` in `prismarium/server/app.py`.
+- **Behavior:** the tree leaves out every folder that has no files in it (`# omit empty dirs`). `POST /dirs` creates
+  an empty folder.
+- **Run:** `POST /dirs {"path": "brand-new"}` answers `{"ok": true}`, and `GET /tree` does not list `brand-new`
+  until a file is put in it.
+- **Expected:** a folder the user just made shows up so that something can be put in it.
+- **Impact:** the sidebar cannot show a new folder as a move target before it has content.
+- **Verification:** run.
