@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from prismarium.utils.config import (
-    AnalysisConfig, ChatConfig, ConfigLoader, LoggingConfig, OutputConfig, PrismariumConfig,
+    AnalysisConfig, ChatConfig, ConfigLoader, PrismariumConfig,
     RetrievalConfig, SearchConfig, ServerConfig, SourceQuotaConfig,
 )
 
@@ -97,10 +97,8 @@ def test_server_defaults_trust_only_loopback_proxies_and_a_thirty_day_session():
 
 
 @pytest.mark.parametrize("model,field,bad", [
-    (OutputConfig, "format", "pdf"),
     (AnalysisConfig, "summary_length", "huge"),
     (AnalysisConfig, "nltk_dedup_sensitivity", "extreme"),
-    (LoggingConfig, "level", "LOUD"),
     (RetrievalConfig, "provider", "openrouter"),
     (ChatConfig, "provider", "bard"),
 ])
@@ -110,7 +108,6 @@ def test_each_section_rejects_a_value_outside_its_list(model, field, bad):
 
 
 @pytest.mark.parametrize("model,field,good", [
-    (OutputConfig, "format", "json"),
     (AnalysisConfig, "summary_length", "detailed"),
     (AnalysisConfig, "nltk_dedup_sensitivity", "high"),
     (RetrievalConfig, "provider", "llama_cpp"),
@@ -119,8 +116,23 @@ def test_each_section_accepts_its_listed_values(model, field, good):
     assert getattr(model(**{field: good}), field) == good
 
 
-def test_the_log_level_is_accepted_in_any_case_and_stored_in_upper_case():
-    assert LoggingConfig(level="debug").level == "DEBUG"
+def test_settings_that_nothing_reads_are_no_longer_part_of_the_model(tmp_path):
+    from prismarium.utils.config import OutputConfig, ZoteroConfig
+
+    assert not hasattr(PrismariumConfig(), "logging")
+    assert not hasattr(OutputConfig(), "format")
+    for gone in ("library_path", "data_directory", "default_collections", "include_notes", "include_attachments"):
+        assert not hasattr(ZoteroConfig(), gone), gone
+
+
+def test_a_file_that_still_has_the_removed_settings_loads_and_ignores_them(isolated, tmp_path):
+    old = tmp_path / "old.toml"
+    old.write_text(
+        'vault_root = "/my/vault"\n[logging]\nlevel = "DEBUG"\n[output]\nformat = "json"\ndirectory = "reports"\n'
+        '[sources.zotero]\nlibrary_path = "/x"\ninclude_notes = true\n'
+    )
+    loaded = ConfigLoader(old).config
+    assert loaded.vault_root == "/my/vault" and loaded.output.directory == "reports"
 
 
 def test_search_limits_are_bounded():
@@ -154,7 +166,7 @@ def test_unknown_keys_in_the_search_and_source_sections_are_ignored():
 
 def test_an_invalid_value_currently_resets_every_setting_to_its_default(isolated, tmp_path):
     bad = tmp_path / "bad.toml"
-    bad.write_text('vault_root = "/my/vault"\n[output]\nformat = "pdf"\n')       # one bad value, one good one
+    bad.write_text('vault_root = "/my/vault"\n[analysis]\nsummary_length = "huge"\n')       # one bad value, one good one
     loaded = ConfigLoader(bad).config
     assert loaded == PrismariumConfig()            # the good vault_root was lost too
 

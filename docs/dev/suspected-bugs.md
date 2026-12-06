@@ -38,19 +38,6 @@ the code was read, **run** means the behavior was reproduced.
   interactive chat.
 - **Verification:** read.
 
-## Configuration that nothing reads
-
-- **`[logging]`** (`level`, `file`): no code consumes these settings. The server's log is
-  written to `~/.local/share/prismarium/logs/server.log` regardless.
-- **`output.format`**: validated (`markdown`, `json`, `yaml`, `txt`) and never read; reports are always Markdown.
-  (`output.directory` is used, by `POST /review`.)
-- **`sources.zotero.library_path` and `data_directory`:** defined on `ZoteroConfig`, never
-  used; local Zotero Desktop integration was removed.
-- **`sources.zotero.default_collections`, `include_notes` and `include_attachments`, and `chat.max_tokens`:** defined
-  on their models; no code outside `utils/config.py` reads them.
-- **Verification:** read (searched the package for consumers).
-- **Decision needed:** remove the fields, or wire them up.
-
 ## Stale comment about a `--config` flag
 
 - **Where:** `prismarium/utils/config.py` — `ConfigLoader.__init__` mentions "the CLI's --config

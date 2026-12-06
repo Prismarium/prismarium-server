@@ -37,20 +37,6 @@ class ZoteroConfig(BaseModel):
         ),
     )
     library_type: str = Field("user", description="Library type: 'user' or 'group'")
-    default_collections: List[str] = Field(default_factory=list, description="Default collections to search")
-    include_notes: bool = Field(False, description="Include notes in results")
-    include_attachments: bool = Field(False, description="Include attachments in results")
-
-    # Legacy local database support
-    library_path: str = Field(
-        default_factory=lambda: str(Path.home() / "Zotero" / "zotero.sqlite"),
-        description="Path to local Zotero database"
-    )
-    data_directory: str = Field(
-        default_factory=lambda: str(Path.home() / "Zotero"),
-        description="Path to Zotero data directory"
-    )
-
     @field_validator('library_type')
     @classmethod
     def validate_library_type(cls, v):
@@ -218,15 +204,6 @@ class ChatConfig(BaseModel):
 class OutputConfig(BaseModel):
     """Output configuration"""
     directory: str = Field("./outputs", description="Output directory")
-    format: str = Field("markdown", description="Output format")
-    
-    @field_validator('format')
-    @classmethod
-    def validate_format(cls, v):
-        valid_formats = ['markdown', 'json', 'yaml', 'txt']
-        if v not in valid_formats:
-            raise ValueError(f'format must be one of {valid_formats}')
-        return v
 
 
 class SourceQuotaConfig(BaseModel):
@@ -336,20 +313,6 @@ class AnalysisConfig(BaseModel):
         return v
 
 
-class LoggingConfig(BaseModel):
-    """Logging configuration"""
-    level: str = Field("INFO", description="Log level")
-    file: str = Field("./logs/prismarium.log", description="Log file path")
-    
-    @field_validator('level')
-    @classmethod
-    def validate_level(cls, v):
-        valid_levels = ['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL']
-        if v.upper() not in valid_levels:
-            raise ValueError(f'level must be one of {valid_levels}')
-        return v.upper()
-
-
 class SourcesConfig(BaseModel):
     """Sources configuration"""
     zotero: ZoteroConfig = Field(default_factory=lambda: ZoteroConfig())
@@ -436,7 +399,6 @@ class PrismariumConfig(BaseModel):
     output: OutputConfig = Field(default_factory=lambda: OutputConfig())
     search: SearchConfig = Field(default_factory=lambda: SearchConfig())
     analysis: AnalysisConfig = Field(default_factory=lambda: AnalysisConfig())
-    logging: LoggingConfig = Field(default_factory=lambda: LoggingConfig())
     retrieval: RetrievalConfig = Field(default_factory=lambda: RetrievalConfig())
     server: ServerConfig = Field(default_factory=lambda: ServerConfig())
 
@@ -529,7 +491,7 @@ class ConfigLoader:
         Get configuration value using dot notation.
         
         Args:
-            key_path: Dot-separated path like 'llm.model' or 'sources.zotero.library_path'
+            key_path: Dot-separated path like 'llm.model' or 'sources.zotero.library_type'
             default: Default value if key not found
             
         Returns:
