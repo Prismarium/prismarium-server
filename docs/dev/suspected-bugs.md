@@ -152,13 +152,6 @@ the code was read, **run** means the behavior was reproduced.
   `{vault_root}/chromadb/`. `vault.py` states that internal state lives under `.vault-files/`.
 - **Verification:** read.
 
-## Renaming a node leaves links to its old slug broken
-
-- **Where:** `prismarium/services/vault.py` — `rename_node`; `POST /nodes/{slug}/rename`.
-- **Behavior:** the route derives a new slug from the new title and renames the file. No code rewrites `[[old-slug]]`
-  or `![[old-slug]]` in other files, so those links render as broken. This is the one place the code does not follow
-  Axiom 9 of the ontology ("a node's slug never changes, so all DSL links remain valid").
-- **Verification:** read (`vault.rename_node`, the route); links to a renamed node were not exercised.
 ## `sources.zotero.enabled` has no effect
 
 - **Where:** `prismarium/utils/config.py` — `ZoteroConfig.enabled`, `ConfigLoader.has_zotero_credentials`.

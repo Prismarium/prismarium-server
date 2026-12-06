@@ -94,14 +94,14 @@ def test_saving_a_note_keeps_the_old_text_when_the_write_fails(vault, monkeypatc
 
 # ── renaming and deleting ────────────────────────────────────────────────────
 
-def test_renaming_a_note_leaves_links_to_the_old_name_unchanged_and_broken(vault):
+def test_renaming_a_note_points_links_to_it_at_the_new_name(vault):
     vault.create_note("Old Name", "target")
     linker = vault.create_note("Linker", "see [[old-name]]")
     client.post("/nodes/old-name/rename", json={"title": "New Name"})
-    assert "[[old-name]]" in linker.path.read_text()
+    assert "[[new-name]]" in linker.path.read_text() and "old-name" not in linker.path.read_text()
     from prismarium.services.renderer import render
     _, broken, _ = render(vault.get_note("linker").body, vault)
-    assert broken == ["old-name"]
+    assert broken == []
 
 
 def test_deleting_a_node_that_does_not_exist_is_404(vault):

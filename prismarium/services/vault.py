@@ -15,7 +15,7 @@ import yaml
 from prismarium.schema_gov import ContentFormat, RichContent
 from prismarium.storage.models.vault_models import (
     Chat, ChatRole, Note, NodeType, Source, SourceKind, SourceOrigin, Stream, StreamStatus,
-    RefreshFrequency, TurnNode, VaultListing, VaultNodeMeta, VaultTreeNode,
+    RefreshFrequency, TurnNode, VaultListing, VaultNodeMeta, VaultRef, VaultTreeNode,
     _migrate_message_v1_to_v2,
 )
 
@@ -69,6 +69,10 @@ def _slugify(name: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", slug)
     slug = slug.strip("-") or "untitled"
     return slug[:_MAX_SLUG_LENGTH].rstrip("-") or "untitled"
+
+
+# `[[target]]`, `[[target#section]]` and `![[target]]`: group 2 is the target, as the renderer reads it.
+_LINK_TARGET_RE = re.compile(r"(!?\[\[)([^\]#]+?)((?:#[^\]]+)?\]\])")
 
 
 def _file_slug(stem: str) -> str:
@@ -1975,6 +1979,48 @@ class VaultService:
                 new_path.rename(path)
                 raise
             return _file_slug(new_stem), old_rel, str(new_path.relative_to(self.root))
+
+    def rewrite_links_to(self, old_slug: str, new_slug: str) -> list[str]:
+        """After a node was renamed, point every `[[old]]`, `[[old#section]]`, `![[old]]` and `vault:/dir/old`
+        link in the vault at the new name, keeping the form each link was written in (bare, `dir--name`
+        or `vault:/dir/name`). `new_slug` is the bare slug rename_node() returned; the node keeps its folder.
+        Returns the vault-relative paths of the files that were changed. Each file is read and written under its
+        own lock, the write atomically (tmp-file+replace), so a concurrent edit is not lost."""
+        old_ref = VaultRef.parse(old_slug)
+        new_ref = VaultRef(dir=old_ref.dir, name=new_slug)
+        old = old_ref.compound_slug
+
+        def replace(m: re.Match) -> str:
+            raw = m.group(2).strip()
+            if VaultRef.parse(raw).compound_slug != old:
+                return m.group(0)
+            if raw.startswith("vault:/"):
+                target = new_ref.uri
+            elif "--" in raw:
+                target = new_ref.compound_slug
+            else:
+                target = new_ref.name
+            return f"{m.group(1)}{target}{m.group(3)}"
+
+        changed: list[str] = []
+        for path in list(self.iter_files()):
+            with self._get_lock(self._key_for(path)):
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except OSError:
+                    continue
+                rewritten = _LINK_TARGET_RE.sub(replace, text)
+                if rewritten == text:
+                    continue
+                tmp_path = path.with_name(f"{path.name}.{uuid.uuid4().hex}.links.tmp")
+                try:
+                    tmp_path.write_text(rewritten, encoding="utf-8")
+                    tmp_path.replace(path)
+                except BaseException:
+                    tmp_path.unlink(missing_ok=True)
+                    raise
+                changed.append(str(path.relative_to(self.root)))
+        return changed
 
     def delete_node(self, slug: str) -> str | None:
         """Returns the deleted file's vault-relative path, or None for a
