@@ -21,7 +21,8 @@ Markdown report the researcher can read and keep. A review is a one-off job; the
   `running`, `done`, `error`), `papers_analyzed`, `authors_found`, `output_file`, `content_html` and `errors`; an
   unknown job is 404. Jobs are kept in memory and are lost on restart.
 - **R2.** `sources` and `limit` default to `search.sources` and `search.default_limit`. The report is written to
-  `<output.directory>/literature_review_<topic>.md`, the topic with spaces and slashes replaced by `_`.
+  `<output.directory>/literature_review_<topic>.md`, the topic with spaces and slashes replaced by `_`; the directory is
+  created when it does not exist.
 - **R3.** When the review succeeds, the report is also rendered to HTML in `content_html`. A failure to render is
   logged and leaves `content_html` empty; the job is still `done`.
 
@@ -67,7 +68,7 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 | Requirement | Test |
 |---|---|
 | R1 | `test_starting_a_review_answers_202_with_a_pending_job_that_can_be_polled`, `test_polling_an_unknown_job_is_404`, `test_review_route_threads_include_authors_true_into_review_config`, `test_review_route_include_authors_defaults_to_false` (`test_review_job.py`, `test_review_route.py`) |
-| R2 | `test_sources_and_limit_default_to_the_search_configuration`, `test_a_request_can_name_its_own_sources_and_limit`, `test_the_report_file_is_named_from_the_topic_inside_the_output_directory` |
+| R2 | `test_sources_and_limit_default_to_the_search_configuration`, `test_a_request_can_name_its_own_sources_and_limit`, `test_the_report_file_is_named_from_the_topic_inside_the_output_directory`, `test_the_report_is_written_into_a_directory_that_does_not_exist_yet`, `test_the_report_is_written_into_a_directory_that_exists` (`test_workflow.py`) |
 | R3 | `test_a_successful_review_is_done_with_its_counts_and_the_report_as_html`, `test_a_report_that_cannot_be_rendered_leaves_the_html_empty_and_the_job_done` |
 | R4 | `test_offline_arxiv_fails`, `_semanticscholar_`, `_mixed_sources_`, `_openlibrary_`, `_googlebooks_fails`, `test_offline_zotero_only_does_not_fail_early`, `test_online_arxiv_not_blocked` |
 | R5 | `test_run_review_no_papers_found` |
@@ -86,8 +87,6 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 - The agent that does the Zotero steps cannot reach Zotero at all; see [Zotero agent](zotero-agent.md) and
   [suspected bugs](../suspected-bugs.md#zoteroagent-cannot-run-its-client-is-never-set).
 - `ReviewRequest.zotero_only` is ignored; see [suspected bugs](../suspected-bugs.md#reviewrequestzotero_only-is-ignored).
-- A review fails at its last step when the output directory does not exist; see
-  [suspected bugs](../suspected-bugs.md#a-literature-review-fails-at-its-last-step-when-the-output-directory-is-missing).
 - When the language model is unreachable, every paper is discarded and the review reports "no relevant papers"
   instead of an LLM error (R7); see
   [suspected bugs](../suspected-bugs.md#a-language-model-outage-during-a-review-reads-as-no-relevant-papers).
