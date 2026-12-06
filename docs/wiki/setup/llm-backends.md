@@ -53,10 +53,9 @@ pool so cloud calls are not counted against local hardware. A complete example i
 
 Chat and extraction talk to their backend with the `openai` client, so any OpenAI-compatible
 endpoint can be used by setting `chat.base_url` or `llm.base_url_override` to its complete base
-URL, the one the client expects, ending in `/v1`. `[llm]`
-only sends the key from `api_key_env` when `provider = "openrouter"`, so use that value for a
-cloud endpoint there. `provider = "anthropic"` is accepted by the config but has no
-implementation.
+URL, the one the client expects, ending in `/v1`. When `api_key_env` is set, `[llm]` sends that key
+whatever the provider is, so a keyed OpenAI-compatible endpoint works with `provider = "ollama"` or
+`"llama_cpp"` plus `base_url_override`.
 
 Embeddings cannot use a cloud provider: `[retrieval]` accepts only `ollama` and `llama_cpp`, so a
 deployment with no GPU still needs a local CPU-capable embedding backend.

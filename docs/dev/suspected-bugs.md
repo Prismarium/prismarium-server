@@ -67,16 +67,6 @@ the code was read, **run** means the behavior was reproduced.
 - **Expected:** reject the value at load time, or build the adapter.
 - **Verification:** read.
 
-## `[llm]` ignores `api_key_env` unless the provider is `openrouter`
-
-- **Where:** `prismarium/utils/config.py` — `LLMConfig.resolve_api_key`.
-- **Behavior:** for `ollama` and `llama_cpp` the key is a placeholder and `api_key_env` is not
-  looked at, so a keyed OpenAI-compatible endpoint other than OpenRouter only works by setting
-  `provider = "openrouter"` together with `base_url_override`.
-- **Expected:** a provider name for generic OpenAI-compatible endpoints, or `api_key_env`
-  honoured for every provider (`ChatConfig` already does this).
-- **Verification:** read.
-
 ## The academic validator rejects legitimate papers on keyword substrings
 
 - **Where:** `prismarium/storage/models/source_quality.py` — `validate_academic_content`,

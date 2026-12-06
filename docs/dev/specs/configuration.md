@@ -47,7 +47,8 @@ secrets out of the file by letting a setting name an environment variable instea
 - **R8.** For Zotero, for a source override, and for the `llm` and `chat` backends, a setting `*_env` names an
   environment variable that holds the secret. When it is set it wins over the literal value. A named variable that
   is not set is an error that names the setting and the variable, not a silent fall back to the literal or to none.
-  The one exception is the local `llm` providers, which need no key and get a placeholder without looking.
+  This holds for every provider of `llm` and `chat`. With no `api_key_env`, `openrouter` is an error and the local
+  providers (`ollama`, `llama_cpp`) get a placeholder key.
 - **R9.** `has_zotero_credentials` is true only when Zotero is enabled and both the key and the library resolve; an
   unresolvable variable makes it false.
 
@@ -82,8 +83,6 @@ Writing the file, environment variables that override single settings, and reloa
   [suspected bugs](../suspected-bugs.md#an-invalid-config-file-silently-resets-every-setting).
 - `chat.provider = "anthropic"` passes the check and is not implemented; see
   [suspected bugs](../suspected-bugs.md#chatprovider--anthropic-is-accepted-but-not-implemented).
-- `[llm]` ignores `api_key_env` unless the provider is `openrouter`; see
-  [suspected bugs](../suspected-bugs.md#llm-ignores-api_key_env-unless-the-provider-is-openrouter).
 - These settings exist in the models and nothing reads them: `sources.zotero.default_collections`,
   `sources.zotero.include_notes`, `sources.zotero.include_attachments`, `sources.zotero.library_path`,
   `sources.zotero.data_directory`, `chat.max_tokens` and `logging.file`; see

@@ -97,7 +97,7 @@ class LLMConfig(BaseModel):
     host: str = Field("localhost:11434", description="Host and port — ignored for openrouter")
     max_concurrent_inferences: int = Field(1, ge=1, le=16, description="Max simultaneous requests")
     api_key_env: Optional[str] = Field(
-        None, description="Env var holding the API key — only used/required when provider=openrouter"
+        None, description="Env var holding the API key — required when provider=openrouter, used for any provider when set"
     )
     base_url_override: Optional[str] = Field(
         None, description="Override the provider's default base_url; None derives it from provider"
@@ -140,25 +140,21 @@ class LLMConfig(BaseModel):
         return f"http://{self.host}"
 
     def resolve_api_key(self) -> str:
-        """Effective API key for this LLM backend. Only meaningful for
-        provider="openrouter" -- ollama/llama_cpp's local OpenAI-compat
-        servers don't check the key at all, so those get the placeholder
-        "ollama" (kept non-empty for the openai SDK's requirement) without
-        even looking at api_key_env. For openrouter, raises if
-        api_key_env isn't set or the named env var is empty -- fail loud
-        on a misconfigured indirection, same contract as
-        ZoteroConfig.resolve_api_key/SourceQuotaConfig.resolve_api_key.
-        Callers that need to degrade instead of crash (kg_app.py, which
-        must still start with a partially-broken LLM config) catch this
-        themselves."""
-        if self.provider != "openrouter":
-            return "ollama"
-        if not self.api_key_env:
+        """Effective API key for this LLM backend. When api_key_env is set, the key is that variable, for
+        every provider (a keyed OpenAI-compatible endpoint behind ollama or llama_cpp works the same as
+        openrouter), and it raises if the variable is not set or empty: fail loud on a misconfigured
+        indirection, same contract as ZoteroConfig.resolve_api_key/SourceQuotaConfig.resolve_api_key. With no
+        api_key_env, openrouter raises (it needs a key) and ollama/llama_cpp get the placeholder "ollama",
+        kept non-empty for the openai SDK. Callers that need to degrade instead of crash (kg_app.py, which must
+        still start with a partially-broken LLM config) catch this themselves."""
+        if self.api_key_env:
+            key = os.environ.get(self.api_key_env)
+            if not key:
+                raise RuntimeError(f"llm.api_key_env={self.api_key_env!r} is not set in the environment")
+            return key
+        if self.provider == "openrouter":
             raise RuntimeError("llm.provider is 'openrouter' but llm.api_key_env is not set")
-        key = os.environ.get(self.api_key_env)
-        if not key:
-            raise RuntimeError(f"llm.api_key_env={self.api_key_env!r} is not set in the environment")
-        return key
+        return "ollama"
 
 
 class ChatConfig(BaseModel):
