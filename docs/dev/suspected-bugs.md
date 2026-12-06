@@ -5,19 +5,6 @@ while fact-checking the docs. The docs describe the intended behavior; each entr
 candidate fix on the code side. Verification states which checks were done: **read** means
 the code was read, **run** means the behavior was reproduced.
 
-## prismarium status probes Ollama regardless of provider
-
-- **Where:** `prismarium/cli/prismarium_cli.py` — the "LLM" check in `status`.
-- **Behavior:** always requests `http://{llm.host}/api/tags` (Ollama's API) and marks the
-  whole run failed (`exit 1`) when it does not answer.
-- **Expected:** the check follows `llm.provider`. With `openrouter` the `host` setting is
-  ignored (see `LLMConfig`), so a correct cloud setup would report an Ollama failure. With
-  `llama_cpp` the `/api/tags` endpoint does not exist. `[chat]` and `[retrieval]` backends are
-  not checked at all.
-- **Verification:** read.
-- **Related:** the same function carries WSL-specific hints, a platform that is no longer
-  supported.
-
 ## An invalid config file silently resets every setting
 
 - **Where:** `prismarium/utils/config.py` — `ConfigLoader._load_config`.
