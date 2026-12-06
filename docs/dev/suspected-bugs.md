@@ -296,19 +296,6 @@ axiom.
   says to block direct access to the listeners.
 - **Verification:** run.
 
-## `GET /logs` reads any log file through the stream slug
-
-- **Where:** `prismarium/server/app.py` — `get_logs`, branch `concern == "stream"`.
-- **Behavior:** the file read is `<log dir>/streams/<slug>.log`, with `slug` taken from the query string unchanged.
-  A slug such as `../../../../tmp/other` resolves outside the log directory.
-- **Run:** with a throwaway home directory and a file `outside/other.log` elsewhere on disk, a request with
-  `concern=stream` and a slug of `../` segments followed by that path returned the file's contents.
-- **Expected:** a slug is checked against the existing stream logs, or refused when it holds a path separator or
-  `..`, as every other file route does.
-- **Impact:** the read is limited to files named `*.log`, but those include other applications' logs. Anyone who
-  can reach the API can do it, which is anyone on the private network in the default mode.
-- **Verification:** run.
-
 ## `ZoteroAgent` cannot run: its client is never set
 
 - **Where:** `prismarium/agents/zotero_agent.py` (`ZoteroAgent.__init__`) and `prismarium/coordinator.py`.

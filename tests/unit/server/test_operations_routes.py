@@ -303,3 +303,17 @@ def test_reload_ui_mounts_the_built_ui_when_it_exists(tmp_path, monkeypatch):
     assert "fresh build" in c.get("/app/").text
     (tmp_path / "index.html").write_text("<p>newer build</p>")
     assert "newer build" in c.get("/app/").text
+
+
+@pytest.mark.parametrize("slug", ["../../outside", "../x", "sub/dir", "..", ".", "back\\slash", "/etc/passwd", "a\x00b"])
+def test_logs_for_a_stream_refuses_a_slug_that_is_a_path(logs, tmp_path, slug):
+    (tmp_path / "outside.log").write_text("private\n")
+    (logs.streams_dir / "x.log").write_text("x\n")
+    r = client.get("/logs", params={"concern": "stream", "slug": slug})
+    assert r.status_code == 400 and "private" not in r.text
+
+
+def test_a_slug_that_climbs_out_of_the_log_directory_does_not_read_another_log_file(logs, tmp_path):
+    (tmp_path / "outside.log").write_text("private\n")
+    r = client.get("/logs", params={"concern": "stream", "slug": "../../outside"})
+    assert r.status_code == 400 and r.json()["detail"] == "invalid stream slug"

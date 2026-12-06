@@ -38,8 +38,8 @@ part is healthy, what it logged, and a first page that is useful when the vault 
 - **R6.** The access log records one line per request: method, path, status and milliseconds.
 - **R7.** `GET /logs?concern=&slug=&n=` returns `{path, lines, total}`: the last `n` lines (default 200, 1 to 5000)
   of the log named by `concern` (`server`, `access`, `maintenance`, `ollama`, `activity`, `chroma`, `kg`,
-  `supervisor`, or `stream`). An unknown concern is 400; `stream` without a `slug` is 400; a log that does not exist
-  yet gives no lines.
+  `supervisor`, or `stream`). An unknown concern is 400; `stream` without a `slug`, or with a slug that is a path (a separator, `..` or a NUL), is 400; a log that
+  does not exist yet gives no lines.
 
 **Home and small routes**
 
@@ -80,7 +80,7 @@ All tests are in `tests/unit/server/test_operations_routes.py` unless another fi
 | R4 | `test_health_reports_ok_and_the_online_flag`, `test_the_web_process_answers_health_without_the_online_flag`, `test_health_always_reachable_regardless_of_zone` (`test_auth.py`) |
 | R5 | `test_configure_creates_the_log_files_and_keeps_the_access_log_separate`, `test_a_stream_logger_writes_to_its_own_rotating_file` |
 | R6 | `test_the_access_log_records_method_path_status_and_milliseconds` |
-| R7 | `test_logs_reads_the_file_for_each_concern`, `test_logs_defaults_to_the_server_log_and_the_last_200_lines`, `test_logs_returns_the_last_n_lines`, `test_logs_n_must_be_between_1_and_5000`, `test_logs_for_a_file_that_does_not_exist_yet_is_empty`, `test_logs_rejects_an_unknown_concern`, `test_logs_for_a_stream_needs_its_slug`, `test_logs_reads_one_streams_log` |
+| R7 | `test_logs_reads_the_file_for_each_concern`, `test_logs_defaults_to_the_server_log_and_the_last_200_lines`, `test_logs_returns_the_last_n_lines`, `test_logs_n_must_be_between_1_and_5000`, `test_logs_for_a_file_that_does_not_exist_yet_is_empty`, `test_logs_rejects_an_unknown_concern`, `test_logs_for_a_stream_needs_its_slug`, `test_logs_reads_one_streams_log`, `test_logs_for_a_stream_refuses_a_slug_that_is_a_path`, `test_a_slug_that_climbs_out_of_the_log_directory_does_not_read_another_log_file` |
 | R8 | `test_home_renders_the_users_own_home_note_when_there_is_one`, `test_home_for_a_new_vault_invites_creating_a_note`, `test_home_counts_and_lists_recent_notes_and_sources` |
 | R9 | `test_render_turns_markdown_into_sanitized_html_and_changes_nothing`, `test_create_chat_titles_an_untitled_chat_with_the_date_and_time`, `test_create_chat_falls_back_to_auto_title_for_whitespace_only_title` (`test_chat_route.py`) |
 | R10 | `test_src_hash_*`, `test_watcher_increments_version_on_change`, `test_watcher_no_build_when_unchanged`, `test_dev_version_endpoint_initial`, `test_dev_version_endpoint_reflects_state` (`test_ui_watcher_logic.py`), `test_reload_ui_mounts_the_built_ui_when_it_exists` |
@@ -88,9 +88,6 @@ All tests are in `tests/unit/server/test_operations_routes.py` unless another fi
 
 ## Known gaps
 
-- `GET /logs` with `concern=stream` builds the file name from `slug` without checking it, so a slug containing `../`
-  reads any file whose name ends in `.log` on the host; see
-  [suspected bugs](../suspected-bugs.md#get-logs-reads-any-log-file-through-the-stream-slug).
 - `config.ok` in `/status` is almost always true: loading an invalid configuration file falls back to the defaults
   without raising; see [suspected bugs](../suspected-bugs.md#an-invalid-config-file-silently-resets-every-setting).
 
