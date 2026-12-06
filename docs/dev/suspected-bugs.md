@@ -267,17 +267,6 @@ axiom.
   manifest exchange.
 - **Verification:** read.
 
-## A language model outage during a review reads as "no relevant papers"
-
-- **Where:** `prismarium/agents/analysis_agent.py` (`assess_relevance`) and `prismarium/coordinator.py`.
-- **Behavior:** `assess_relevance` catches every error and returns a result with `is_relevant=False`, also when the
-  model gives no answer. The coordinator keeps a paper only when the call raises, which it never does.
-- **Expected:** the coordinator was written to keep a paper when the assessment fails, and a stream run keeps a
-  batch the model could not judge. A review should report the outage, not an empty result.
-- **Impact:** with the model unreachable, a review discards every paper and ends with `No relevant papers found for
-  topic ... after relevance assessment`.
-- **Verification:** read.
-
 ## The forwarded header lets any client choose its own access zone
 
 - **Where:** `prismarium/server/supervisor.py` (`main`, `_proxy_header_flags`) and `prismarium/server/auth.py`
