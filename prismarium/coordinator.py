@@ -32,7 +32,7 @@ class PrismariumCoordinator:
 
         # Initialize Zotero agent for saving papers
         self.zotero_agent = None
-        if config.get('sources.zotero.enabled', False) and config.get('sources.zotero.auto_save_papers', False):
+        if config.get('sources.zotero.auto_save_papers', False):
             try:
                 zotero_config = config.get('sources.zotero', {})
                 self.zotero_agent = ZoteroAgent(zotero_config)

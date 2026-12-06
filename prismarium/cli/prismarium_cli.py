@@ -111,7 +111,7 @@ def status(verbose: bool):
             if verbose:
                 click.echo(f"     LLM:    {config.get('llm.provider', 'ollama')} / {config.get('llm.model', 'qwen2.5:7b-32k')}")
                 click.echo(f"     Output: {config.get('output.directory', './outputs')}")
-                click.echo(f"     Zotero: enabled={config.get('sources.zotero.enabled', False)}")
+                click.echo(f"     Zotero: {'credentials set' if config.has_zotero_credentials() else 'no credentials'}")
         except Exception as exc:
             click.echo(f"  ❌ Config error: {exc}")
             all_good = False

@@ -64,13 +64,14 @@ def test_status_reports_an_unreachable_language_model_backend_and_exits_one(home
 
 
 def test_status_exits_zero_when_every_check_passes(home, monkeypatch):
-    _write_config(home, '[sources.zotero]\nenabled = true\napi_key = "k"\nlibrary_id = "1"\n')
+    _write_config(home, '[sources.zotero]\napi_key = "k"\nlibrary_id = "1"\n')
     with patch("requests.get", return_value=MagicMock(status_code=200, json=lambda: {"models": [{}, {}]})), \
          patch("prismarium.integrations.zotero.client.check_web_api_reachable", return_value=True):
         result = CliRunner().invoke(cli, ["status", "--verbose"])
     assert result.exit_code == 0, result.output
     assert "Prismarium is ready" in result.output
     assert "Models available: 2" in result.output
+    assert "Zotero: credentials set" in result.output
 
 
 def test_status_reports_missing_zotero_credentials(home):

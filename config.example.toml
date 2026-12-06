@@ -16,9 +16,8 @@ max_output_fraction = 0.25           # fraction of the model's context window re
 
 # Data Sources Configuration
 [sources.zotero]
-# Enable Zotero integration. Prismarium only talks to Zotero via its Web
+# Prismarium uses Zotero whenever both an API key and a library ID resolve. It only talks to Zotero via its Web
 # API — there is no local Zotero Desktop integration.
-enabled = true
 
 # Web API — required for both reads and writes
 api_key = ""            # Your Zotero API key (get from zotero.org/settings/keys)

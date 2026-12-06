@@ -48,8 +48,8 @@ secrets out of the file by letting a setting name an environment variable instea
   environment variable that holds the secret. When it is set it wins over the literal value. A named variable that
   is not set is an error that names the setting and the variable, not a silent fall back to the literal or to none.
   The one exception is the local `llm` providers, which need no key and get a placeholder without looking.
-- **R9.** `has_zotero_credentials` is true only when Zotero is enabled and both the key and the library resolve; an
-  unresolvable variable makes it false.
+- **R9.** `has_zotero_credentials` is true only when both the key and the library resolve; an unresolvable variable
+  makes it false. There is no `enabled` setting: the credentials decide, and an old `enabled` line is ignored.
 
 ## Non-goals
 
@@ -74,7 +74,7 @@ Writing the file, environment variables that override single settings, and reloa
 | R6 | `test_server_auth_mode_oidc_is_refused_with_a_message_that_says_it_is_not_implemented`, `test_server_auth_mode_none_and_password_are_accepted`, `test_server_auth_mode_must_be_one_of_the_three_names`, `test_each_section_rejects_a_value_outside_its_list`, `test_each_section_accepts_its_listed_values`, `test_the_log_level_is_accepted_in_any_case_and_stored_in_upper_case`, `test_search_limits_are_bounded`, `test_a_source_override_needs_a_positive_rate_and_a_cap_of_at_least_one`, `test_unknown_keys_in_the_search_and_source_sections_are_ignored`, `test_search_config_accepts_real_discovery_sources`, `test_search_config_accepts_zotero_as_a_special_case`, `test_search_config_rejects_google_scholar`, `test_search_config_rejects_unknown_source`, `test_llm_config_invalid_provider_still_rejected` |
 | R7 | `test_server_defaults_trust_only_loopback_proxies_and_a_thirty_day_session` |
 | R8 | `test_zotero_resolve_api_key_*`, `test_zotero_resolve_library_id_*`, `test_llm_resolve_api_key_*`, `test_a_source_key_comes_from_the_named_variable_and_a_missing_variable_names_the_source` |
-| R9 | `test_zotero_credentials_check`, `test_has_zotero_credentials_false_when_api_key_env_missing`, `test_has_zotero_credentials_false_when_library_id_env_missing` |
+| R9 | `test_zotero_credentials_check`, `test_zotero_has_no_enabled_switch_and_a_file_that_sets_one_still_loads` (`test_config_loading.py`), `test_has_zotero_credentials_false_when_api_key_env_missing`, `test_has_zotero_credentials_false_when_library_id_env_missing` |
 
 ## Known gaps
 

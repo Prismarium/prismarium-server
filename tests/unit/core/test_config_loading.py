@@ -163,3 +163,14 @@ def test_a_file_that_is_not_valid_toml_currently_gives_the_defaults(isolated, tm
     bad = tmp_path / "broken.toml"
     bad.write_text("this is = = not toml [")
     assert ConfigLoader(bad).config == PrismariumConfig()
+
+
+def test_zotero_has_no_enabled_switch_and_a_file_that_sets_one_still_loads(isolated, tmp_path):
+    from prismarium.utils.config import ZoteroConfig
+
+    assert not hasattr(ZoteroConfig(), "enabled")
+    old = tmp_path / "old.toml"
+    old.write_text('[sources.zotero]\nenabled = false\napi_key = "k"\nlibrary_id = "1"\n')
+    loader = ConfigLoader(old)
+    assert loader.config.sources.zotero.api_key == "k"
+    assert loader.has_zotero_credentials() is True        # the credentials decide, whatever `enabled` said
