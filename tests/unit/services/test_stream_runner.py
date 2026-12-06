@@ -288,3 +288,65 @@ def test_a_run_never_removes_an_item_from_a_collection(vault):
     assert result.papers_saved == 1 and zotero.add_item_to_collection.called       # the run did add something
     removing = [c for c in zotero.method_calls if any(w in c[0] for w in ("delete", "remove", "trash"))]
     assert removing == []
+
+
+# ── when nothing could be saved the stream is tried again soon, not after its whole period ──
+
+def _run_stream_with(vault, stream, zotero, *, force=True):
+    agent = MagicMock()
+    agent.preflight.return_value = ["arxiv"]
+    agent.search.return_value = MagicMock(papers=[_paper("Paper One"), _paper("Paper Two")])
+    with patch("prismarium.agents.search_agent.SearchAgent", return_value=agent), \
+         patch("prismarium.utils.config.ConfigLoader") as loader, \
+         patch("prismarium.agents.analysis_agent.AnalysisAgent"):
+        loader.return_value.get_search_config.return_value = _search_config()
+        return run_stream(stream.slug, vault, zotero, force=force)
+
+
+def test_a_run_with_zotero_unreachable_retries_in_an_hour_and_records_no_update(vault):
+    from datetime import datetime, timedelta
+
+    stream = vault.create_stream(title="Test Stream", query="short", refresh_frequency="weekly")
+    zotero = MagicMock()
+    zotero.is_available.return_value = False
+    before = datetime.now()
+    result = _run_stream_with(vault, stream, zotero)
+    after = vault.get_stream(stream.slug)
+    assert result.papers_saved == 0 and result.papers_found == 2
+    assert before + timedelta(minutes=59) < after.next_update < datetime.now() + timedelta(minutes=61)
+    assert after.last_updated is None and after.total_papers == 0
+
+
+def test_a_run_whose_collection_could_not_be_made_retries_in_an_hour(vault):
+    from datetime import datetime, timedelta
+
+    stream = vault.create_stream(title="Test Stream", query="short", refresh_frequency="daily")
+    zotero = MagicMock()
+    zotero.is_available.return_value = True
+    zotero.ensure_collection.side_effect = RuntimeError("403 forbidden")
+    _run_stream_with(vault, stream, zotero)
+    after = vault.get_stream(stream.slug)
+    assert datetime.now() < after.next_update < datetime.now() + timedelta(minutes=61)
+    assert after.last_updated is None
+
+
+def test_a_manual_stream_stays_without_a_next_update_when_nothing_could_be_saved(vault):
+    stream = vault.create_stream(title="Test Stream", query="short", refresh_frequency="manual")
+    zotero = MagicMock()
+    zotero.is_available.return_value = False
+    _run_stream_with(vault, stream, zotero)
+    assert vault.get_stream(stream.slug).next_update is None
+
+
+def test_a_run_that_could_save_still_waits_the_whole_period(vault):
+    from datetime import datetime, timedelta
+
+    stream = vault.create_stream(title="Test Stream", query="short", refresh_frequency="weekly")
+    zotero = MagicMock()
+    zotero.is_available.return_value = True
+    zotero.ensure_collection.return_value = MagicMock(key="C1")
+    zotero.get_collection_items.return_value = []
+    _run_stream_with(vault, stream, zotero)
+    after = vault.get_stream(stream.slug)
+    assert datetime.now() + timedelta(days=6, hours=23) < after.next_update < datetime.now() + timedelta(days=7, minutes=1)
+    assert after.last_updated is not None
