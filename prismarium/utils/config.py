@@ -61,8 +61,10 @@ class ZoteroConfig(BaseModel):
     def resolve_api_key(self) -> Optional[str]:
         """Effective API key: api_key_env (if set) takes priority over the
         literal api_key field. Raises if api_key_env is set but the env var
-        isn't — fail loud on a misconfigured indirection rather than silently
-        falling back to a (possibly stale) literal value or None."""
+        isn't, rather than silently falling back to a (possibly stale) literal
+        value or None. The server's startup catches this on purpose and runs
+        with Zotero not configured, since a deployment may omit the optional
+        secret (see app.py's _build_zotero); `prismarium status` reports it."""
         if self.api_key_env:
             key = os.environ.get(self.api_key_env)
             if not key:

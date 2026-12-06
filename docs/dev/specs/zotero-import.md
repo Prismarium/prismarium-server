@@ -17,7 +17,10 @@ let them keep a file a chat produced or received as a permanent note.
 **Reading Zotero**
 
 - **R1.** Zotero counts as available when an API key and a library are configured, and `GET /zotero/status` reports
-  `{mode: "web-api", available, reachable}`; `reachable` is a live check made only when available.
+  `{mode: "web-api", available, reachable}`; `reachable` is a live check made only when available. A key or library
+  named through `api_key_env` or `library_id_env` whose variable is not set makes the configuration unresolvable: the
+  server still starts, logs a warning and runs with Zotero not configured (Zotero is optional, and a deployment may
+  leave the secret out), while `prismarium status` names the missing variable.
 - **R2.** `GET /zotero/collections` returns the library's collections, at most 100 and without trashed ones. A
   failure is 503.
 - **R3.** `GET /zotero/items` returns every item of the library, or of `collection`, or the items matching `q`; with
@@ -76,7 +79,7 @@ importing a whole collection in one call, and syncing Zotero notes or annotation
 
 | Requirement | Test |
 |---|---|
-| R1 | `test_zotero_status` |
+| R1 | `test_zotero_status`, `test_a_missing_zotero_variable_starts_the_server_with_zotero_not_configured`, `test_the_resolver_raises_for_a_missing_variable_which_is_what_status_reports` |
 | R2 | `test_zotero_collections_success`, `test_zotero_collections_failure_returns_503`, `test_collections_are_requested_with_a_limit_of_100`, `test_trashed_collections_are_left_out`, `test_a_failure_listing_collections_is_a_zotero_client_error` (`test_zotero_client_reads.py`) |
 | R3 | `test_zotero_items_passes_query_through_when_scoped_to_collection`, `test_zotero_items_response_includes_authors_and_year` |
 | R4 | `test_zotero_items_relevance_*` (five tests) |
@@ -92,8 +95,6 @@ importing a whole collection in one call, and syncing Zotero notes or annotation
 
 ## Known gaps
 
-- A missing Zotero environment variable is swallowed at startup, and `sources.zotero.enabled` has no effect; see
-  [suspected bugs](../suspected-bugs.md#a-missing-zotero-environment-variable-is-swallowed-at-startup).
 - Citekeys are not unique on import; see [suspected bugs](../suspected-bugs.md#citekeys-are-not-unique-on-import).
 - Neither import nor promotion sends a `vault_change` message, so a connected desktop client learns of the new file
   only at its next manifest exchange; see [suspected bugs](../suspected-bugs.md#import-and-promotion-do-not-notify-connected-clients).

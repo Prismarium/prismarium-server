@@ -184,14 +184,6 @@ axiom.
   the review auto-save in `coordinator.py` reads it behind a flag that cannot be set (see above).
 - **Verification:** read; searched the package for every caller.
 
-## A missing Zotero environment variable is swallowed at startup
-
-- **Where:** `prismarium/server/app.py` — the Zotero client factory.
-- **Behavior:** `ZoteroConfig.resolve_api_key()` raises when `api_key_env` names an unset variable, but
-  the factory catches every exception, logs a warning and carries on with an unconfigured client. The
-  fail-loud contract documented on `resolve_api_key` therefore does not reach the user.
-- **Verification:** read.
-
 ## Two chat tool descriptions disagree with what the tools do
 
 - **Where:** `prismarium/services/chat_tools.py`.
