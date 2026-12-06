@@ -1,5 +1,5 @@
-"""The parts of ZoteroAgent that do not need a Zotero client: its criteria, its filters, its name matching and its
-export. The agent cannot run against a real client (docs/dev/suspected-bugs.md), so a stand-in is assigned to `client`."""
+"""ZoteroAgent: its criteria, filters, name matching and export, and its reading of a library through the real
+ZoteroClient with only pyzotero (the network library) replaced."""
 from unittest.mock import MagicMock
 
 import pytest
@@ -128,13 +128,13 @@ def test_topic_search_adds_up_to_three_matching_collections(agent):
     assert agent.search_papers.call_args.args[0].collections == ["0", "1", "2"]
 
 
-# ── reading through a client (a stand-in that returns raw Zotero records) ─────
+# ── reading through the real client (pyzotero replaced by a fake that returns raw Zotero records) ──
 
-def _raw(key, title="T", year=2020):
-    return {"key": key, "version": 1, "data": {"key": key, "itemType": "journalArticle", "title": title, "date": str(year)}}
+def _raw(key, title="T", year=2020, item_type="journalArticle"):
+    return {"key": key, "version": 1, "data": {"key": key, "itemType": item_type, "title": title, "date": str(year)}}
 
 
-class _FakeClient:
+class _FakePyzotero:
     def __init__(self, **returns):
         self.returns, self.calls = returns, []
 
@@ -145,60 +145,98 @@ class _FakeClient:
             raise result
         return result
 
-    def get_collection_items(self, *a, **k): return self._answer("get_collection_items", *a, **k)
-    def search_items(self, *a, **k): return self._answer("search_items", *a, **k)
-    def get_items(self, *a, **k): return self._answer("get_items", *a, **k)
-    def get_collections(self, *a, **k): return self._answer("get_collections", *a, **k)
+    def items(self, **k): return self._answer("items", **k)
+    def collection_items(self, key, **k): return self._answer("collection_items", key, **k)
+    def collections(self, **k): return self._answer("collections", **k)
+    def everything(self, result): return result
+
+
+def _library(agent, **returns):
+    agent.client._client = _FakePyzotero(**returns)
+    return agent.client._client
+
+
+def test_the_agent_builds_a_real_client_from_its_configuration(agent):
+    from prismarium.integrations.zotero import ZoteroClient
+
+    assert isinstance(agent.client, ZoteroClient)
+    assert agent.client.config.api_key == "k" and agent.client.config.library_id == "1"
+
+
+def test_the_credentials_may_come_from_environment_variables(monkeypatch):
+    monkeypatch.setenv("TEST_ZOTERO_KEY", "from-env")
+    monkeypatch.setenv("TEST_ZOTERO_LIB", "42")
+    made = ZoteroAgent(ZoteroConfig(api_key_env="TEST_ZOTERO_KEY", library_id_env="TEST_ZOTERO_LIB"))
+    assert made.client.config.api_key == "from-env" and made.client.config.library_id == "42"
+
+
+def test_a_search_reads_zotero_and_returns_typed_papers(agent):
+    _library(agent, items=[_raw("Q", title="Graphs")])
+    papers = agent.search_papers(ZoteroSearchCriteria(query="graphs"))
+    assert [(p.key, p.title) for p in papers] == [("Q", "Graphs")]
 
 
 def test_named_collections_are_read_before_the_query_and_the_library(agent):
-    agent.client = _FakeClient(get_collection_items=[_raw("A")], search_items=[_raw("Q")], get_items=[_raw("L")])
+    lib = _library(agent, collection_items=[_raw("A")], items=[_raw("L")])
     papers = agent.search_papers(ZoteroSearchCriteria(collections=["C1", "C2"], query="x"))
-    assert [c[0] for c in agent.client.calls] == ["get_collection_items", "get_collection_items"]
+    assert [c[0] for c in lib.calls] == ["collection_items", "collection_items"]
     assert [p.key for p in papers] == ["A", "A"]
 
 
 def test_with_no_collections_the_query_is_searched_with_the_limit(agent):
-    agent.client = _FakeClient(search_items=[_raw("Q")], get_items=[_raw("L")])
+    lib = _library(agent, items=[_raw("Q")])
     papers = agent.search_papers(ZoteroSearchCriteria(query="graphs", limit=7))
-    assert agent.client.calls == [("search_items", ("graphs",), {"limit": 7})]
+    assert lib.calls == [("items", (), {"q": "graphs", "limit": 7})]
     assert [p.key for p in papers] == ["Q"]
 
 
 def test_with_neither_the_librarys_items_are_read_and_then_filtered(agent):
-    agent.client = _FakeClient(get_items=[_raw("old", year=1990), _raw("new", year=2020)])
+    lib = _library(agent, items=[_raw("old", year=1990), _raw("new", year=2020)])
     papers = agent.search_papers(ZoteroSearchCriteria(date_range=(2000, 2025), limit=3))
-    assert agent.client.calls == [("get_items", (), {"limit": 3})]
+    assert lib.calls == [("items", (), {"limit": 3})]
     assert [p.key for p in papers] == ["new"]
 
 
 def test_a_zotero_error_while_searching_gives_no_papers(agent):
-    from prismarium.integrations.zotero import ZoteroClientError
-
-    agent.client = _FakeClient(search_items=ZoteroClientError("503"))
+    _library(agent, items=RuntimeError("503"))
     assert agent.search_papers(ZoteroSearchCriteria(query="x")) == []
 
 
-def test_a_zotero_error_while_listing_collections_gives_none(agent):
-    from prismarium.integrations.zotero import ZoteroClientError
+def test_collections_are_listed_from_the_library_and_cached(agent):
+    lib = _library(agent, collections=[{"key": "C1", "version": 1, "data": {"key": "C1", "name": "ML"}}])
+    assert [c.name for c in agent.get_collections()] == ["ML"]
+    agent.get_collections()
+    assert len(lib.calls) == 1
+    agent.get_collections(refresh_cache=True)
+    assert len(lib.calls) == 2
 
-    agent.client = _FakeClient(get_collections=ZoteroClientError("503"))
+
+def test_a_topic_search_reads_the_matching_collections_and_the_query(agent):
+    lib = _library(
+        agent, collections=[{"key": "C1", "version": 1, "data": {"key": "C1", "name": "Graph theory"}}],
+        collection_items=[_raw("A")], items=[_raw("Q")],
+    )
+    papers = agent.get_papers_by_topic("graph")
+    assert [c[0] for c in lib.calls] == ["collections", "collection_items"] and [p.key for p in papers] == ["A"]
+
+
+def test_a_zotero_error_while_listing_collections_gives_none(agent):
+    _library(agent, collections=RuntimeError("503"))
     assert agent.get_collections() == []
 
 
 def test_a_zotero_error_while_summarizing_gives_a_summary_that_carries_the_error(agent):
-    from prismarium.integrations.zotero import ZoteroClientError
-
-    agent.client = _FakeClient(get_collections=[], get_items=ZoteroClientError("library unreachable"))
+    _library(agent, collections=[], items=RuntimeError("library unreachable"))
     summary = agent.get_library_summary()
-    assert summary.error == "library unreachable" and summary.library_id == "1"
+    assert "library unreachable" in summary.error and summary.library_id == "1"
     assert summary.collections_count is None
 
 
 def test_a_library_summary_counts_collections_item_types_academic_papers_and_the_year_range(agent):
-    agent.client = _FakeClient(
-        get_collections=[{"key": "C1", "version": 1, "data": {"key": "C1", "name": "ML"}}],
-        get_items=[_raw("a", year=2001), _raw("b", year=2019), {"key": "w", "version": 1, "data": {"key": "w", "itemType": "webpage", "title": "Web"}}],
+    _library(
+        agent,
+        collections=[{"key": "C1", "version": 1, "data": {"key": "C1", "name": "ML"}}],
+        items=[_raw("a", year=2001), _raw("b", year=2019), _raw("w", item_type="webpage", title="Web", year=0)],
     )
     summary = agent.get_library_summary()
     assert summary.collections_count == 1 and summary.sample_items_count == 3
@@ -208,6 +246,6 @@ def test_a_library_summary_counts_collections_item_types_academic_papers_and_the
 
 
 def test_a_library_summary_samples_the_first_50_items(agent):
-    agent.client = _FakeClient(get_collections=[], get_items=[])
+    lib = _library(agent, collections=[], items=[])
     agent.get_library_summary()
-    assert ("get_items", (), {"limit": 50}) in agent.client.calls
+    assert ("items", (), {"limit": 50}) in lib.calls
