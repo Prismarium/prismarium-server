@@ -223,14 +223,6 @@ axiom.
   working directory is `/data`, which has no `outputs/`.
 - **Verification:** read; the failure itself was not reproduced.
 
-## Citekeys are not unique on import
-
-- **Where:** `prismarium/services/vault.py` — `create_source_from_citekey`; `prismarium/services/renderer.py` — `_build_citekey_index`.
-- **Behavior:** `create_source_from_citekey` enforces no citekey uniqueness (its docstring says so; the manual route
-  uses the `_if_free` variant). Two imports with the same first author and year share a citekey, and the index
-  maps a citekey to the last file the vault walk reaches, so `[[@citekey]]` silently points at one of them.
-- **Verification:** read.
-
 ## A shortened file keeps its old chunks in the semantic index
 
 - **Where:** `prismarium/services/chroma_service.py`, `ChromaIndexer._upsert_file`.

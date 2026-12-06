@@ -464,3 +464,14 @@ def test_a_missing_part_of_the_fallback_body_is_left_out(isolated_client, vault,
 def test_a_lookup_that_fails_inside_the_client_is_404_not_500(isolated_client, zotero):
     zotero.get_item.return_value = None          # what ZoteroClient.get_item returns when pyzotero raises
     assert isolated_client.post("/zotero/import/BROKEN").status_code == 404
+
+
+def test_importing_a_second_paper_with_the_same_first_author_and_year_gets_its_own_citekey(isolated_client, vault, zotero):
+    zotero.get_pdf_bytes.return_value = None
+    zotero.get_item.return_value = _zotero_item(key="K1", title="First paper")
+    first = isolated_client.post("/zotero/import/K1").json()
+    zotero.get_item.return_value = _zotero_item(key="K2", title="Second paper")
+    second = isolated_client.post("/zotero/import/K2").json()
+    assert (first["citekey"], second["citekey"]) == ("smith2024", "smith2024a")
+    assert first["slug"] != second["slug"]
+    assert vault.get_source(second["slug"]).zotero_key == "K2"
