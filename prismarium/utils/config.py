@@ -163,7 +163,7 @@ class LLMConfig(BaseModel):
 
 class ChatConfig(BaseModel):
     """Chat module LLM backend configuration (ADR-014: openai SDK, multi-base_url)."""
-    provider: str = Field("ollama", description="ollama | openrouter | anthropic")
+    provider: str = Field("ollama", description="ollama | llama_cpp | openrouter")
     model: str = Field("qwen2.5:7b-32k", description="Model name for the chosen provider")
     base_url: Optional[str] = Field(
         None, description="Override the provider's default base_url; None derives it from provider"
@@ -210,8 +210,8 @@ class ChatConfig(BaseModel):
     @field_validator('provider')
     @classmethod
     def validate_provider(cls, v):
-        if v not in ('ollama', 'llama_cpp', 'openrouter', 'anthropic'):
-            raise ValueError('provider must be "ollama", "llama_cpp", "openrouter", or "anthropic"')
+        if v not in ('ollama', 'llama_cpp', 'openrouter'):
+            raise ValueError('provider must be "ollama", "llama_cpp", or "openrouter"')
         return v
 
 

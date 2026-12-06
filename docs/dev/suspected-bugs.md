@@ -58,15 +58,6 @@ the code was read, **run** means the behavior was reproduced.
 - **Behavior:** no CLI command has such an option; the path is chosen with `PRISMARIUM_CONFIG`.
 - **Verification:** read, and `--help` of every command.
 
-## `chat.provider = "anthropic"` is accepted but not implemented
-
-- **Where:** `prismarium/utils/config.py` — `ChatConfig` validator; `prismarium/services/chat_llm.py`.
-- **Behavior:** the validator accepts `"anthropic"`, but the module docstring says Anthropic
-  "would need its own adapter when that backend is actually built", and without `chat.base_url`
-  `_resolve_base_url` raises `no default base_url for provider 'anthropic'`.
-- **Expected:** reject the value at load time, or build the adapter.
-- **Verification:** read.
-
 ## `[llm]` ignores `api_key_env` unless the provider is `openrouter`
 
 - **Where:** `prismarium/utils/config.py` — `LLMConfig.resolve_api_key`.

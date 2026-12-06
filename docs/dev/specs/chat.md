@@ -153,8 +153,6 @@ LaTeX or draw.io attachments as diagrams (they show as code), and a model choice
 - The chat's model is set from the server's configuration on every turn; there is no per-chat setting.
 - An answer that failed (R3) is stored in the chat like any other turn, and is sent back to the model as history on
   the next turn.
-- The `anthropic` provider is accepted by the configuration and not implemented; see
-  [suspected bugs](../suspected-bugs.md#chatprovider--anthropic-is-accepted-but-not-implemented).
 
 ## Related
 
