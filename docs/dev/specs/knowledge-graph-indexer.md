@@ -109,7 +109,7 @@ hand, and sharing the database between processes.
 - Entities and relationships of an earlier version of a file are never removed when it is edited; see
   [suspected bugs](../suspected-bugs.md#edited-files-keep-the-entities-extracted-from-their-old-text).
 - The process listens on every interface; see
-  [suspected bugs](../suspected-bugs.md#the-knowledge-graph-process-is-reachable-on-every-interface-and-has-no-access-control).
+  [known limitations](../known-limitations.md#access-control-is-not-a-security-boundary-yet).
 
 ## Related
 
