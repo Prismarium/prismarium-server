@@ -93,18 +93,6 @@ the code was read, **run** means the behavior was reproduced.
 - **Verification:** run.
 - **Also:** the criteria are code defaults only — no config section exposes them.
 
-## `POST /maintenance/deduplicate` fails without an explicit `sensitivity`
-
-- **Where:** `prismarium/server/app.py` — `deduplicate_library`.
-- **Behavior:** when `sensitivity` is omitted (the default) the handler calls
-  `ConfigLoader().load()`, and `ConfigLoader` has no `load` method.
-- **Expected:** `ConfigLoader().config.analysis.nltk_dedup_sensitivity`. The tests call
-  `_run_deduplicate` directly with a sensitivity, so the route's default path is untested.
-- **Verification:** read, and confirmed the attribute is missing (`hasattr` is `False`). The
-  endpoint itself was not called.
-- **Also:** `dry_run` defaults to `false`, so a call with no parameters deletes duplicates from
-  the Zotero library. A safe default would be `true`.
-
 ## The offline write queue is never filled and never flushed at startup
 
 - **Where:** `prismarium/storage/pending_queue.py`.

@@ -1842,7 +1842,7 @@ def deduplicate_library(
         raise HTTPException(status_code=503, detail="Zotero not configured")
     if sensitivity is None:
         from prismarium.utils.config import ConfigLoader
-        sensitivity = ConfigLoader().load().analysis.nltk_dedup_sensitivity
+        sensitivity = ConfigLoader().config.analysis.nltk_dedup_sensitivity
     if sensitivity not in ("low", "medium", "high"):
         raise HTTPException(status_code=422, detail="sensitivity must be low, medium, or high")
     job_id = str(uuid.uuid4())
