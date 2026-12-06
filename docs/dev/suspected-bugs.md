@@ -192,15 +192,6 @@ axiom.
   fail-loud contract documented on `resolve_api_key` therefore does not reach the user.
 - **Verification:** read.
 
-## Two chat tool descriptions disagree with what the tools do
-
-- **Where:** `prismarium/services/chat_tools.py`.
-- **Behavior:** the `recall` description given to the model says it searches "THIS conversation's own
-  history", but the handler also searches the most recently modified other chats at a discounted score.
-  The `search_vault` description says it finds "notes/sources/chats", but the semantic index covers
-  Markdown files only and chats are stored as `.sess`.
-- **Verification:** read.
-
 ## The knowledge-graph process is reachable on every interface and has no access control
 
 - **Where:** `prismarium/server/supervisor.py` (the `kg` worker) and `prismarium/server/kg_app.py`.
