@@ -70,8 +70,7 @@ Sources imported before they existed. Fields shared by every vault node (`node_t
 
 ## Relevant axioms
 
-> Sources are immutable. See [Axiom 1](../ontology.md); the code allows editing their bibliographic fields
-> ([suspected bugs](../suspected-bugs.md)).
+> Sources hold external content: the program does not rewrite it, and only the bibliographic fields can be
+> corrected. See [Axiom 1](../ontology.md).
 > Every Source has a `.md`; the companion is optional. See [Axiom 10](../ontology.md).
-> Every Source has a `zotero_key`. See [Axiom 11](../ontology.md); a hand-made Source has none
-> ([suspected bugs](../suspected-bugs.md)).
+> A Source imported from Zotero has a `zotero_key`; a hand-made one has none. See [Axiom 11](../ontology.md).

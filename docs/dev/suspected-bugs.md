@@ -152,29 +152,13 @@ the code was read, **run** means the behavior was reproduced.
   `{vault_root}/chromadb/`. `vault.py` states that internal state lives under `.vault-files/`.
 - **Verification:** read.
 
-## Ontology axioms the code does not follow
+## Renaming a node leaves links to its old slug broken
 
-The ontology states these as always true. Each needs a decision: change the code, or change the
-axiom.
-
-- **Axiom 3, "Every `LiteratureReviewReport` becomes a `Note`."** `_run_review` writes the report
-  to a file and renders it to HTML for the job result. Nothing creates a vault `Note` from it
-  (the only `create_note` call in the review's neighborhood promotes a chat attachment).
-  Verification: read.
-- **Axiom 5, "Chats are grounded: only vault nodes as context, no external retrieval at chat
-  time."** The `zotero_search` chat tool searches the user's whole Zotero library, "including
-  items never imported into the vault". Verification: read.
-- **Axiom 11, "Every `Source` has a `zotero_key`; sources enter the vault only via Zotero import."**
-  `Source.zotero_key` is optional (`str | None`), and `POST /sources` plus the companion routes
-  create and edit Sources by hand. Verification: read.
-- **Axiom 9, "`slug` is stable: once assigned, a node's slug never changes, so all DSL links remain
-  valid."** `POST /nodes/{slug}/rename` derives a new slug from the new title and renames the file. No code
-  that rewrites links pointing at the old slug was found, so `[[old-slug]]` would render as broken.
-  Verification: read (`vault.rename_node`, the route); links to a renamed node were not exercised.
-- **Axiom 1, "Sources are immutable."** `PATCH /notes/{slug}/source` edits a Source's bibliographic fields
-  in place (title, authors, tags, year, DOI, kind, journal, volume, issue, pages, publisher, URL, item type).
-  Verification: read the request model; whether `PUT /notes/{slug}` also rewrites a Source's body was not checked.
-
+- **Where:** `prismarium/services/vault.py` — `rename_node`; `POST /nodes/{slug}/rename`.
+- **Behavior:** the route derives a new slug from the new title and renames the file. No code rewrites `[[old-slug]]`
+  or `![[old-slug]]` in other files, so those links render as broken. This is the one place the code does not follow
+  Axiom 9 of the ontology ("a node's slug never changes, so all DSL links remain valid").
+- **Verification:** read (`vault.rename_node`, the route); links to a renamed node were not exercised.
 ## `sources.zotero.enabled` has no effect
 
 - **Where:** `prismarium/utils/config.py` — `ZoteroConfig.enabled`, `ConfigLoader.has_zotero_credentials`.

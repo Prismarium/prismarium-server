@@ -57,5 +57,4 @@ Status is polled via `GET /review/{job_id}`.
 
 ## Relevant axioms
 
-> Every LiteratureReviewReport becomes a Note. See [Axiom 3](../ontology.md); the code does not do this yet
-> ([suspected bugs](../suspected-bugs.md)).
+> A LiteratureReviewReport is a file, not a Note. See [Axiom 3](../ontology.md).
