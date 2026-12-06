@@ -91,8 +91,6 @@ All tests are in `tests/unit/server/test_operations_routes.py` unless another fi
 - `GET /logs` with `concern=stream` builds the file name from `slug` without checking it, so a slug containing `../`
   reads any file whose name ends in `.log` on the host; see
   [suspected bugs](../suspected-bugs.md#get-logs-reads-any-log-file-through-the-stream-slug).
-- `config.ok` in `/status` is almost always true: loading an invalid configuration file falls back to the defaults
-  without raising; see [suspected bugs](../suspected-bugs.md#an-invalid-config-file-silently-resets-every-setting).
 
 ## Related
 

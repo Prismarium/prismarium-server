@@ -91,7 +91,15 @@ def test_status_names_a_missing_zotero_environment_variable(home):
 
 # ── serve ────────────────────────────────────────────────────────────────────
 
-def test_serve_passes_every_option_to_the_supervisor():
+def test_serve_refuses_to_start_with_an_invalid_config_file(home):
+    path = _write_config(home, '[output]\nformat = "pdf"\n')
+    with patch("prismarium.server.supervisor.main") as supervisor_main:
+        result = CliRunner().invoke(cli, ["serve"])
+    assert result.exit_code != 0 and str(path) in result.output and "output.format" in result.output
+    supervisor_main.assert_not_called()
+
+
+def test_serve_passes_every_option_to_the_supervisor(home):
     with patch("prismarium.server.supervisor.main") as supervisor_main:
         result = CliRunner().invoke(cli, [
             "serve", "--host", "0.0.0.0", "--port", "9001", "--web-port", "9002", "--chroma-port", "9003",
@@ -104,7 +112,7 @@ def test_serve_passes_every_option_to_the_supervisor():
     )
 
 
-def test_serve_uses_the_documented_default_ports():
+def test_serve_uses_the_documented_default_ports(home):
     with patch("prismarium.server.supervisor.main") as supervisor_main:
         CliRunner().invoke(cli, ["serve"])
     supervisor_main.assert_called_once_with(
@@ -113,7 +121,7 @@ def test_serve_uses_the_documented_default_ports():
     )
 
 
-def test_serve_without_uvicorn_fails_with_an_install_hint(monkeypatch):
+def test_serve_without_uvicorn_fails_with_an_install_hint(monkeypatch, home):
     monkeypatch.setitem(sys.modules, "uvicorn", None)
     result = CliRunner().invoke(cli, ["serve"])
     assert result.exit_code != 0
@@ -139,6 +147,15 @@ def test_reload_config_says_nothing_changed_and_when_the_supervisor_was_unreacha
         result = CliRunner().invoke(cli, ["reload-config"])
     assert "No config sections changed." in result.output
     assert "supervisor unreachable — not reloaded" in result.output
+
+
+def test_reload_config_reports_a_refused_configuration_and_that_nothing_was_reloaded():
+    reply = MagicMock(status_code=422)
+    reply.json.return_value = {"detail": "invalid config: output.format"}
+    with patch("requests.post", return_value=reply):
+        result = CliRunner().invoke(cli, ["reload-config"])
+    assert result.exit_code != 0
+    assert "invalid config: output.format" in result.output and "nothing was reloaded" in result.output
 
 
 def test_reload_config_fails_clearly_when_the_api_is_down():

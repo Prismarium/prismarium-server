@@ -18,26 +18,6 @@ the code was read, **run** means the behavior was reproduced.
 - **Related:** the same function carries WSL-specific hints, a platform that is no longer
   supported.
 
-## An invalid config file silently resets every setting
-
-- **Where:** `prismarium/utils/config.py` — `ConfigLoader._load_config`.
-- **Behavior:** a TOML syntax error, or any field failing validation, logs an error and
-  returns `PrismariumConfig()` — the defaults for *all* sections, not just the bad one.
-- **Expected:** fail loudly at startup. Other config paths already do this (`resolve_api_key`
-  raises when a named environment variable is missing).
-- **Impact:** a typo in one value turns a cloud-only deployment into one that looks for Ollama
-  on localhost, with only a log line as evidence.
-- **Verification:** read.
-
-## A malformed `[[compute_pools]]` is silently replaced by the default pool
-
-- **Where:** `prismarium/server/supervisor.py` — `_load_compute_pools`.
-- **Behavior:** any exception while parsing falls back to a single pool named `default`
-  (concurrency 1) and logs a warning.
-- **Expected:** same as above; concurrency limits are what keeps background work from starving
-  interactive chat.
-- **Verification:** read.
-
 ## Configuration that nothing reads
 
 - **`[logging]`** (`level`, `file`): no code consumes these settings. The server's log is
