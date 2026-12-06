@@ -31,13 +31,6 @@ the code was read, **run** means the behavior was reproduced.
 - **Verification:** read (searched the package for consumers).
 - **Decision needed:** remove the fields, or wire them up.
 
-## Stale comment about a `--config` flag
-
-- **Where:** `prismarium/utils/config.py` — `ConfigLoader.__init__` mentions "the CLI's --config
-  flag".
-- **Behavior:** no CLI command has such an option; the path is chosen with `PRISMARIUM_CONFIG`.
-- **Verification:** read, and `--help` of every command.
-
 ## `chat.provider = "anthropic"` is accepted but not implemented
 
 - **Where:** `prismarium/utils/config.py` — `ChatConfig` validator; `prismarium/services/chat_llm.py`.
