@@ -21,7 +21,7 @@ The image runs `prismarium serve --host 0.0.0.0` and expects:
 | Vault | `/data/prismarium-vault` by default |
 | Secrets | environment variables named by the config's `*_env` options |
 
-The vault, the search and graph indexes, and the offline write queue all live under `/data`;
+The vault and the search and graph indexes live under `/data`;
 without persistent storage there, everything is lost when the container is replaced.
 
 ## 1. Write the configuration

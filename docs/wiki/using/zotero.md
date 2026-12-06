@@ -45,7 +45,5 @@ The API also exposes `GET /zotero/status`, `GET /zotero/collections`, `GET /zote
 
 ## When Zotero is unreachable
 
-Writes need a reachable Zotero library. Prismarium does not currently queue writes made while it is
-unreachable and retry them later. `POST /zotero/sync-pending` replays a local queue file
-(`pending_writes.json` in the server's `data/` directory), but nothing fills that queue today.
-See [suspected bugs](../../dev/suspected-bugs.md).
+Writes need a reachable Zotero library. Prismarium does not queue writes made while it is unreachable
+for later; the work is simply not saved, and a stream tries again the next time it runs.

@@ -63,30 +63,6 @@ def test_zotero_stats_counts_and_quality(monkeypatch):
     assert 0 < body["quality_score"] < 100
 
 
-def test_sync_pending_no_actions_queued(monkeypatch):
-    class _EmptyQueue:
-        def __init__(self, *a, **kw):
-            self.pending_count = 0
-
-    monkeypatch.setattr("prismarium.storage.pending_queue.PendingWriteQueue", _EmptyQueue)
-
-    r = client.post("/zotero/sync-pending")
-    assert r.status_code == 200
-    assert r.json() == {"synced": 0, "failed": 0, "pending_before": 0}
-
-
-def test_sync_pending_offline_returns_503(monkeypatch):
-    class _NonEmptyQueue:
-        def __init__(self, *a, **kw):
-            self.pending_count = 3
-
-    monkeypatch.setattr("prismarium.storage.pending_queue.PendingWriteQueue", _NonEmptyQueue)
-    monkeypatch.setattr("prismarium.server.app.connectivity.is_online", False)
-
-    r = client.post("/zotero/sync-pending")
-    assert r.status_code == 503
-
-
 def test_zotero_items_passes_query_through_when_scoped_to_collection(monkeypatch):
     # Regression: /zotero/items used to narrow by a client-side title-only
     # substring when both collection and q were given; it must now pass q
@@ -123,22 +99,6 @@ def test_zotero_items_response_includes_authors_and_year(monkeypatch):
     assert body[0]["year"] == 2024
     assert body[0]["title"] == "T"
     assert body[0]["key"] == "K1"
-
-
-def test_sync_pending_online_flushes_queue(monkeypatch):
-    class _NonEmptyQueue:
-        def __init__(self, *a, **kw):
-            self.pending_count = 2
-
-        def flush(self, zotero_client):
-            return (2, 0)
-
-    monkeypatch.setattr("prismarium.storage.pending_queue.PendingWriteQueue", _NonEmptyQueue)
-    monkeypatch.setattr("prismarium.server.app.connectivity.is_online", True)
-
-    r = client.post("/zotero/sync-pending")
-    assert r.status_code == 200
-    assert r.json() == {"synced": 2, "failed": 0, "pending_before": 2}
 
 
 # ── Isolated router tests (build_zotero_router directly) ─────────────────────
@@ -464,3 +424,7 @@ def test_a_missing_part_of_the_fallback_body_is_left_out(isolated_client, vault,
 def test_a_lookup_that_fails_inside_the_client_is_404_not_500(isolated_client, zotero):
     zotero.get_item.return_value = None          # what ZoteroClient.get_item returns when pyzotero raises
     assert isolated_client.post("/zotero/import/BROKEN").status_code == 404
+
+
+def test_the_removed_sync_pending_route_is_not_there():
+    assert client.post("/zotero/sync-pending").status_code in (404, 405)

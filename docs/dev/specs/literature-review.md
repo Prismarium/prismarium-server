@@ -60,7 +60,7 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 - Configuration: `search.sources`, `search.default_limit`, `output.directory`, the language-model settings
   (`llm.max_concurrent_inferences` is the number of model calls the analysis step runs at once),
   `[sources.zotero]`.
-- Related components: `SearchAgent`, `AnalysisAgent`, `ReportAgent`, `ZoteroAgent`, the offline write queue.
+- Related components: `SearchAgent`, `AnalysisAgent`, `ReportAgent`, `ZoteroAgent`.
 
 ## Acceptance
 

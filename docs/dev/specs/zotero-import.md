@@ -30,8 +30,8 @@ let them keep a file a chat produced or received as a permanent note.
 - **R5.** `GET /zotero/stats` returns the item count, counts per item type, the number of items without a DOI,
   without an abstract and without authors, and `quality_score = 100 - (missing / (3 × items)) × 100`; an empty
   library scores 100.
-- **R6.** `POST /zotero/sync-pending` writes the queued offline Zotero actions: 0 and nothing to do when the queue
-  is empty, 503 when offline, otherwise `{synced, failed, pending_before}`.
+- **R6.** There is no queue of Zotero writes made while offline: a write that cannot be made is not saved, and
+  `POST /zotero/sync-pending` does not exist.
 
 **Import**
 
@@ -66,7 +66,7 @@ importing a whole collection in one call, and syncing Zotero notes or annotation
 ## Interfaces
 
 - Routes: `GET /zotero/status`, `/zotero/collections`, `/zotero/items`, `/zotero/items/relevance`, `/zotero/stats`,
-  `POST /zotero/sync-pending`, `POST /zotero/import/{key}`, `POST /chats/{slug}/attachments/upload`,
+  `POST /zotero/import/{key}`, `POST /chats/{slug}/attachments/upload`,
   `POST /chats/{slug}/attachments/promote`.
 - Configuration: `[sources.zotero]`: the key and library identifier are `sources.zotero.api_key` and
   `sources.zotero.library_id`, or the environment variables named by `sources.zotero.api_key_env` and
@@ -81,7 +81,7 @@ importing a whole collection in one call, and syncing Zotero notes or annotation
 | R3 | `test_zotero_items_passes_query_through_when_scoped_to_collection`, `test_zotero_items_response_includes_authors_and_year` |
 | R4 | `test_zotero_items_relevance_*` (five tests) |
 | R5 | `test_zotero_stats_empty_library`, `test_zotero_stats_counts_and_quality` |
-| R6 | `test_sync_pending_no_actions_queued`, `test_sync_pending_offline_returns_503`, `test_sync_pending_online_flushes_queue` |
+| R6 | `test_the_removed_sync_pending_route_is_not_there` |
 | R7 | `test_zotero_import_404_when_item_not_found`, `test_a_lookup_that_fails_inside_the_client_is_404_not_500`, `test_a_missing_item_and_a_failed_lookup_are_both_none` (`test_zotero_client_reads.py`) |
 | R8 | `test_zotero_import_returns_existing_source_if_already_imported`, `_existing_source_response_echoes_original_ext`, `_also_echoes_fields` |
 | R9 | `test_the_pdf_is_the_first_child_attachment_with_a_pdf_content_type`, `test_an_item_with_no_pdf_child_has_no_pdf_bytes`, `test_a_failure_finding_or_fetching_the_pdf_is_none` (`test_zotero_client_reads.py`), `test_an_arxiv_abstract_page_url_becomes_the_arxiv_pdf_url`, `test_a_url_ending_in_pdf_is_fetched_as_it_is`, `test_an_arxiv_doi_gives_the_arxiv_pdf_url`, `test_a_download_that_is_not_a_pdf_is_ignored_and_the_next_candidate_is_tried`, `test_a_failed_download_is_skipped_and_nothing_found_is_none`, `test_a_pdf_found_by_url_is_used_when_zotero_has_none` |

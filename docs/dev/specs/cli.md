@@ -21,7 +21,7 @@ make a password hash, and run the few one-time conversions. Everything else is d
   does not return until it stops. Without `uvicorn` installed it fails with a hint to install the server extra.
 - **R3.** `prismarium status` runs these checks in order and prints a line for each: whether the internet is
   reachable (offline is a warning), the configuration file (`PRISMARIUM_CONFIG`, else
-  `~/.config/prismarium/config.toml`; none found prints where to create it), the offline write queue, Zotero, the
+  `~/.config/prismarium/config.toml`; none found prints where to create it), Zotero, the
   required Python packages, and the language-model backend. With `--verbose` it adds the model, output directory and
   Zotero setting, and the number of models the backend lists.
 - **R4.** The Zotero check reads the key and library from the configuration or the environment variables it names. A
@@ -63,7 +63,7 @@ Any command that edits notes, runs a stream or a review (those are API calls), a
 |---|---|
 | R1 | `test_version_option_prints_the_installed_package_version_and_exits_zero` |
 | R2 | `test_serve_passes_every_option_to_the_supervisor`, `test_serve_uses_the_documented_default_ports`, `test_serve_without_uvicorn_fails_with_an_install_hint` |
-| R3 | `test_status_without_a_config_file_says_where_to_create_it_and_exits_one`, `test_status_uses_prismarium_config_when_it_is_set`, `test_status_exits_zero_when_every_check_passes`; the queue and package checks are `test_status_shows_queued_zotero_writes_without_failing` and `test_status_fails_when_a_required_package_is_missing` |
+| R3 | `test_status_without_a_config_file_says_where_to_create_it_and_exits_one`, `test_status_uses_prismarium_config_when_it_is_set`, `test_status_exits_zero_when_every_check_passes`; the queue and package checks are `test_status_has_no_write_queue_section` and `test_status_fails_when_a_required_package_is_missing` |
 | R4 | `test_status_reports_missing_zotero_credentials`, `test_status_names_a_missing_zotero_environment_variable`, `test_status_reports_unreachable_zotero_and_exits_one` |
 | R5 | `test_status_reports_an_unreachable_language_model_backend_and_exits_one`, `test_status_prints_windows_host_hints_only_under_wsl` |
 | R6 | `test_status_exits_zero_when_every_check_passes` and the exit-one tests above |

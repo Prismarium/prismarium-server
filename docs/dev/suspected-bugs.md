@@ -105,17 +105,6 @@ the code was read, **run** means the behavior was reproduced.
 - **Also:** `dry_run` defaults to `false`, so a call with no parameters deletes duplicates from
   the Zotero library. A safe default would be `true`.
 
-## The offline write queue is never filled and never flushed at startup
-
-- **Where:** `prismarium/storage/pending_queue.py`.
-- **Behavior:** `PendingWriteQueue.enqueue()` is called only by tests. Nothing in the product
-  queues a write, and the only flush is the manual `POST /zotero/sync-pending`. The module
-  docstring still mentions flushing "on start or via `prismarium sync`", and that command no longer
-  exists.
-- **Impact:** every description of "writes are queued while offline and flushed on the next
-  start" is untrue today.
-- **Verification:** read; searched for every caller of `enqueue` and `flush`.
-
 ## A stream run with Zotero unreachable still advances the schedule
 
 - **Where:** `prismarium/services/stream_runner.py`.

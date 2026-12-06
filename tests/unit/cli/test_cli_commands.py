@@ -248,15 +248,11 @@ def test_status_prints_windows_host_hints_only_under_wsl(home):
     assert "In WSL" in wsl.output and "172.20.0.1:11434" in wsl.output
 
 
-def test_status_shows_queued_zotero_writes_without_failing(home):
+def test_status_has_no_write_queue_section(home):
     _write_config(home)
-    queue = MagicMock(pending_count=3)
-    queue.__bool__ = lambda self: True
-    with patch("requests.get", return_value=MagicMock(status_code=200, json=lambda: {})), \
-         patch("prismarium.storage.pending_queue.PendingWriteQueue", return_value=queue):
+    with patch("requests.get", return_value=MagicMock(status_code=200, json=lambda: {})):
         result = CliRunner().invoke(cli, ["status"])
-    assert "3 action(s) queued for Zotero sync" in result.output
-    assert "Queue error" not in result.output
+    assert "Queue" not in result.output and "queued" not in result.output
 
 
 def test_status_fails_when_a_required_package_is_missing(home):
