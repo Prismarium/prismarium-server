@@ -559,7 +559,6 @@ class ReviewRequest(BaseModel):
     topic: str
     sources: Optional[list[str]] = None
     limit: Optional[int] = None
-    zotero_only: bool = False
     include_authors: bool = False  # appends a per-author research-directory section
 
 
