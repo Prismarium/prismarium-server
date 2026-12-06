@@ -144,14 +144,6 @@ the code was read, **run** means the behavior was reproduced.
   (`Prismarium-Discovery`, `Confidence-X.XX`, …) can therefore never run.
 - **Verification:** read.
 
-## The Chroma manifest is written outside `.vault-files/`
-
-- **Where:** `prismarium/services/chroma_service.py` and `prismarium/server/supervisor.py`.
-- **Behavior:** the ChromaDB server stores its data under `{vault_root}/.vault-files/chromadb`
-  while `ChromaService` writes `manifest.json` and `embedding_model.json` to
-  `{vault_root}/chromadb/`. `vault.py` states that internal state lives under `.vault-files/`.
-- **Verification:** read.
-
 ## Ontology axioms the code does not follow
 
 The ontology states these as always true. Each needs a decision: change the code, or change the
