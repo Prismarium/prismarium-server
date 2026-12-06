@@ -727,7 +727,7 @@ class ResourceManager:
             override = self._model_concurrency.get(pool, {}).get(model)
             if override is not None:
                 return override
-        return self._capacity[pool]
+        return self._capacity.get(pool, 0)
 
     def acquire(
         self, holder: str, pid: int, pool: str | None = None, timeout: float | None = None,
@@ -974,7 +974,8 @@ class ResourceManager:
             return {
                 name: {
                     "type": "gpu" if name in self._model_affinity else "cloud",
-                    "capacity": self._capacity[name],
+                    "capacity": self._capacity.get(name, 0),
+                    "draining": name not in self._capacity,
                     "in_use": len(leases),
                     "active_model": self._active_model[name] if name in self._model_affinity else None,
                     "resident_models": sorted({l["model"] for l in leases.values() if l["model"]}),
@@ -1011,6 +1012,7 @@ class ResourceManager:
                     ],
                 }
                 for name, leases in self._leases.items()
+                if name in self._capacity or leases
             }
 
 

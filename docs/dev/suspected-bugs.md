@@ -326,19 +326,6 @@ axiom.
   auto-save configuration (see above), a review never reads or writes Zotero.
 - **Verification:** run.
 
-## Removing a compute pool by reload breaks `/supervisor/status`
-
-- **Where:** `prismarium/server/supervisor.py` — `ResourceManager.status` and `reload_config`.
-- **Behavior:** `reload_config` keeps the lease table of a pool that was removed from the configuration, so its
-  leases can still be released, but replaces the capacity table. `status` walks the lease table and reads
-  `self._capacity[name]` for each entry.
-- **Run:** `rm = ResourceManager({"old": 1, "keep": 1}); rm.reload_config({"keep": 1}); rm.status()` raises
-  `KeyError: 'old'`.
-- **Expected:** a removed pool is reported as draining, or left out, and the status answers.
-- **Impact:** after a reload that drops a pool, `GET /supervisor/status` fails, and with it the `resources` and
-  `processes` parts of `GET /status`, until the supervisor restarts.
-- **Verification:** run.
-
 ## Citations written as `[[@citekey]]` are rendered as wikilinks
 
 - **Where:** `prismarium/services/renderer.py` — `render`, `_WIKILINK_RE` and `_resolve_citations`.

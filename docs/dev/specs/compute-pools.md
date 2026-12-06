@@ -49,7 +49,8 @@ a pool is; it only counts how many callers hold a slot.
 - **R9.** A lease is released by its holder, when its process is no longer alive, when its timeout has passed, and
   when its holder's worker is restarted. The supervisor checks for dead and timed-out leases every 2 seconds.
 - **R10.** Lowering a pool's limit does not cancel leases above it; they drain and new requests wait. A pool removed
-  from the configuration keeps its leases releasable and takes no new ones.
+  from the configuration keeps its leases releasable and takes no new ones; the status reports it as `draining`, with
+  capacity 0, until its last lease is released, and then leaves it out.
 - **R11.** `POST /supervisor/resources/reload` re-reads the pools from the configuration into the running manager
   without losing leases. `GET /supervisor/status` reports, per pool, its capacity, type, leases held, the models
   resident and the budget, per-model effective capacity, and counts of grants and of refusals by reason (capacity,
@@ -95,7 +96,7 @@ Scheduling work in order of arrival, preempting a running call, and knowing whic
 | R7 | `test_acquire_admits_second_model_when_ollama_reports_room`, `_denies_second_model_when_over_vram_budget`, `_grants_already_resident_model_regardless_of_new_model_cost`, `_falls_back_to_strict_affinity_when_ollama_unreachable`, `_denies_vram_aware_pool_when_model_missing`, `_per_model_concurrency_still_enforced_on_vram_budget_pool` |
 | R8 | `test_background_capped_below_full_concurrency_reserves_room_for_interactive`, `test_interactive_still_granted_when_background_fills_its_own_cap`, `test_active_interactive_lease_does_not_shrink_backgrounds_own_quota`, `test_background_denied_when_interactive_alone_fills_the_pool_to_full_capacity`, `test_interactive_defaults_to_background_priority_when_unspecified`, `test_no_background_limit_configured_uses_full_concurrency_for_both_tiers` |
 | R9 | `test_release_frees_capacity`, `test_release_all_held_by_clears_only_that_holder`, `test_reap_*` (three), `test_model_affinity_reaper_clears_active_model_when_lease_dies` |
-| R10 | `test_lowering_a_pools_limit_keeps_the_leases_and_blocks_new_ones_until_they_drain`, `test_a_pool_removed_from_the_configuration_keeps_its_leases_but_takes_no_new_ones` (`test_supervisor_processes.py`) |
+| R10 | `test_lowering_a_pools_limit_keeps_the_leases_and_blocks_new_ones_until_they_drain`, `test_a_pool_removed_from_the_configuration_keeps_its_leases_but_takes_no_new_ones`, `test_status_reports_a_removed_pool_as_draining_while_it_still_holds_leases`, `test_status_leaves_out_a_removed_pool_that_holds_nothing`, `test_the_status_route_answers_after_a_reload_removed_a_pool_that_still_holds_a_lease` (`test_supervisor_processes.py`) |
 | R11 | `test_status_reports_*`, `test_stats_*`, `test_reload_rereads_the_pools_from_the_configuration`, `test_status_lists_each_worker_the_pools_and_the_system` (`test_supervisor_processes.py`) |
 | R12 | `test_check_pool_vram_fit_*`, `test_profile_missing_models_skips_configured_and_saved_probes_only_the_rest`, `test_probe_model_vram_*`, `test_save_and_load_vram_profiles_roundtrip`, `test_note_model_vram_updates_live_resource_manager` |
 | R13 | `tests/unit/services/test_resource_lock.py`: `test_lease_yields_true_and_releases_on_success`, `_yields_false_when_denied_and_releases_noop`, `_retries_a_denied_acquire_before_giving_up`, `_gives_up_after_max_wait_elapses`, `_releases_even_if_body_raises`, `_passes_model_through_to_acquire`, `_passes_explicit_pool_through_to_acquire` |
@@ -104,8 +105,6 @@ Scheduling work in order of arrival, preempting a running call, and knowing whic
 
 ## Known gaps
 
-- After a reload removes a pool, the supervisor's status raises an error; see
-  [suspected bugs](../suspected-bugs.md#removing-a-compute-pool-by-reload-breaks-supervisorstatus).
 - A malformed `[[compute_pools]]` falls back silently to the default pool; see
   [suspected bugs](../suspected-bugs.md#a-malformed-compute_pools-is-silently-replaced-by-the-default-pool).
 - The control API has no authentication of its own; it relies on binding to the loopback address.

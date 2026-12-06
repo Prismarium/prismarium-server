@@ -98,8 +98,6 @@ Tests are in `tests/unit/server/test_supervisor_processes.py` unless another fil
 
 ## Known gaps
 
-- After a reload removes a pool, the supervisor's status answers with an error; see
-  [suspected bugs](../suspected-bugs.md#removing-a-compute-pool-by-reload-breaks-supervisorstatus).
 - At startup an invalid configuration file silently becomes the defaults, unlike `POST /reload`; see
   [suspected bugs](../suspected-bugs.md#an-invalid-config-file-silently-resets-every-setting).
 - A malformed `[[compute_pools]]` is replaced by a single default pool; see

@@ -292,6 +292,37 @@ def test_a_pool_removed_from_the_configuration_keeps_its_leases_but_takes_no_new
     assert rm._leases["old"] == {}
 
 
+def test_status_reports_a_removed_pool_as_draining_while_it_still_holds_leases():
+    rm = ResourceManager({"old": 2, "keep": 1})
+    lease = rm.acquire("api", 1, pool="old")
+    rm.reload_config({"keep": 1})
+    status = rm.status()
+    assert status["old"]["draining"] is True and status["old"]["capacity"] == 0 and status["old"]["in_use"] == 1
+    assert status["keep"]["draining"] is False
+    rm.release("old", lease[1])
+    assert set(rm.status()) == {"keep"}
+
+
+def test_status_leaves_out_a_removed_pool_that_holds_nothing():
+    rm = ResourceManager({"old": 1, "keep": 1})
+    rm.reload_config({"keep": 1})
+    assert set(rm.status()) == {"keep"}
+
+
+def test_the_status_route_answers_after_a_reload_removed_a_pool_that_still_holds_a_lease(control, tmp_path, monkeypatch):
+    base, _, resources = control
+    held = resources.acquire("api", 1)
+    assert held[0] is not None
+    config = tmp_path / "c.toml"
+    config.write_text('[[compute_pools]]\nname = "other"\nmax_concurrent = 2\n')
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(config))
+    assert _call(base, "/supervisor/resources/reload", {})[0] == 200
+    status, body = _call(base, "/supervisor/status")
+    assert status == 200
+    draining = [name for name, pool in body["resources"].items() if pool["draining"]]
+    assert draining == [held[0]] and body["resources"]["other"]["draining"] is False
+
+
 def test_a_malformed_compute_pools_section_currently_falls_back_to_one_default_pool(tmp_path, monkeypatch):
     """Characterizes the behavior recorded in docs/dev/suspected-bugs.md; change this test if that is fixed."""
     config = tmp_path / "c.toml"
