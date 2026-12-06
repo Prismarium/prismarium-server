@@ -45,6 +45,9 @@ enabled = false                  # not consulted by the server; credentials deci
 api_key = ""                     # or api_key_env = "ZOTERO_API_KEY"
 library_id = ""                  # or library_id_env = "ZOTERO_LIBRARY_ID"
 library_type = "user"            # "user" | "group"
+auto_save_papers = false         # reviews check Zotero for duplicates and save the papers they keep
+auto_save_collection = "Prismarium Discoveries"   # when the review topic is empty; otherwise the topic names the collection
+min_confidence_for_save = 0.5    # save only papers with at least this confidence score (0 to 1)
 default_collections = []         # empty = all collections
 include_notes = false
 include_attachments = false

@@ -135,15 +135,6 @@ the code was read, **run** means the behavior was reproduced.
 - **Behavior:** the field is declared and never read anywhere in the package.
 - **Verification:** read; searched the package for every use of the name.
 
-## Review auto-save and its configuration are unreachable
-
-- **Where:** `prismarium/coordinator.py`.
-- **Behavior:** it reads `sources.zotero.auto_save_papers`, `auto_save_collection` and
-  `min_confidence_for_save`. None is a field of `ZoteroConfig`, which ignores unknown keys, so
-  the values can never be set and the defaults apply. The code that tags saved items
-  (`Prismarium-Discovery`, `Confidence-X.XX`, …) can therefore never run.
-- **Verification:** read.
-
 ## The Chroma manifest is written outside `.vault-files/`
 
 - **Where:** `prismarium/services/chroma_service.py` and `prismarium/server/supervisor.py`.

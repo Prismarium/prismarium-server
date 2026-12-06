@@ -197,6 +197,7 @@ class SearchAgent:
                 rejected += 1
                 continue
 
+            paper.confidence_score = confidence
             logger.debug("%s paper accepted with confidence: %.2f", paper.source, confidence)
             accepted.append(paper)
         return accepted, rejected

@@ -432,19 +432,12 @@ class PrismariumCoordinator:
             
             # Save to Zotero using unified interface
             try:
-                # Use the unified save method that all clients support
-                if not self.zotero_agent.client:
-                    if self.debug:
-                        print(f"[DEBUG] No Zotero client available for saving")
-                    return 0
-                
-                saved_count = self.zotero_agent.client.save_items(
-                    items=zotero_items,
-                    collection_key=None  # No specific collection for coordinator saves
-                )
+                client = self.zotero_agent.client
+                collection = client.ensure_collection(collection_name)
+                created_keys = client.save_items(items=zotero_items, collection_key=collection.key)
                 if self.debug:
-                    print(f"[DEBUG] Successfully saved {saved_count} items via unified interface")
-                return saved_count if saved_count is not None else len(zotero_items)
+                    print(f"[DEBUG] Saved {len(created_keys)} items to collection {collection_name!r}")
+                return len(created_keys)
             except Exception as e:
                 logger.warning("failed to save items to Zotero via unified interface: %s", e)
                 if self.debug:

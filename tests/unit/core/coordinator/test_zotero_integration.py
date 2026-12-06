@@ -145,7 +145,8 @@ class TestCoordinatorZoteroIntegration(CoordinatorTestBase):
         mock_zotero_agent = Mock()
         coordinator.zotero_agent = mock_zotero_agent
         mock_zotero_agent.client = Mock()
-        mock_zotero_agent.client.save_items.return_value = 1  # Return count of items saved
+        mock_zotero_agent.client.ensure_collection.return_value = Mock(key="COLL1")
+        mock_zotero_agent.client.save_items.return_value = ["KEY1"]  # the client returns the created item keys
         
         # Test papers with different confidence scores
         papers = [
@@ -206,6 +207,7 @@ class TestCoordinatorZoteroIntegration(CoordinatorTestBase):
             
             # Verify save_items was called
             mock_zotero_agent.client.save_items.assert_called_once()
+            self.assertEqual(mock_zotero_agent.client.save_items.call_args.kwargs["collection_key"], "COLL1")
             
             # Verify the item structure
             call_args = mock_zotero_agent.client.save_items.call_args

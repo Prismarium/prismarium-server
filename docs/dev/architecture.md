@@ -97,8 +97,7 @@ PrismariumCoordinator.run_review()
        │
        ├─ AnalysisAgent.analyze()  (deep LLM analysis on remaining papers)
        │
-       ├─ ZoteroAgent / ZoteroClient.save_items()  (only if sources.zotero.auto_save_papers is set,
-       │      which no config key can do today)
+       ├─ ZoteroAgent / ZoteroClient.save_items()  (only if sources.zotero.auto_save_papers is set)
        │
        └─ ReportAgent.generate() → Markdown file
 ```
