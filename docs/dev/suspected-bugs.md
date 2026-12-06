@@ -354,14 +354,3 @@ axiom.
 - **Impact:** a known citation is never shown as one, and an unknown one is reported twice; a citation link
   points at `#note:` instead of `#source:`.
 - **Verification:** run.
-
-## A folder created with `POST /dirs` does not appear in the tree
-
-- **Where:** `prismarium/services/vault.py` — `_tree_children`, and `POST /dirs` in `prismarium/server/app.py`.
-- **Behavior:** the tree leaves out every folder that has no files in it (`# omit empty dirs`). `POST /dirs` creates
-  an empty folder.
-- **Run:** `POST /dirs {"path": "brand-new"}` answers `{"ok": true}`, and `GET /tree` does not list `brand-new`
-  until a file is put in it.
-- **Expected:** a folder the user just made shows up so that something can be put in it.
-- **Impact:** the sidebar cannot show a new folder as a move target before it has content.
-- **Verification:** run.
