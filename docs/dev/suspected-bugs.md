@@ -255,18 +255,6 @@ axiom.
   until the index is dropped and rebuilt.
 - **Verification:** run.
 
-## Import and promotion do not notify connected clients
-
-- **Where:** `prismarium/server/zotero_routes.py` (`zotero_import`) and `prismarium/server/app.py`
-  (`promote_attachment_to_vault`).
-- **Behavior:** `POST /notes`, `PUT /notes/{slug}`, `POST /notes/sources` and the sync routes broadcast a
-  `vault_change` message after writing. Zotero import and attachment promotion write a new file and only mark the
-  index stale. `build_zotero_router` is not given a broadcast function at all.
-- **Expected:** every route that creates a synced file tells connected clients, as the others do.
-- **Impact:** a desktop client that is connected does not see an imported source or a promoted note until its next
-  manifest exchange.
-- **Verification:** read.
-
 ## A language model outage during a review reads as "no relevant papers"
 
 - **Where:** `prismarium/agents/analysis_agent.py` (`assess_relevance`) and `prismarium/coordinator.py`.
