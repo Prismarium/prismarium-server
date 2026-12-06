@@ -130,6 +130,29 @@ spec says it has none), and nothing private is included. The template lives in t
 - Maintain or improve test coverage
 - Tests should be deterministic and isolated
 - Include both positive and negative test cases
+- Every requirement in a [specification](docs/dev/specs/README.md) has a named test in its Acceptance table
+
+### Test through the real wiring
+
+A test that replaces a component proves the code around the replacement, not the replacement. Several defects in this
+project survived a green suite because the tests replaced exactly the part that was broken: an agent whose client was
+never set was tested with a stand-in client; a relevance step that discarded every paper on a model outage was tested
+behind a mock of the relevance call; a report writer was tested with `open` patched, so no file was ever written; a
+renderer's citation step was tested alone while the step before it swallowed every citation.
+
+- Replace only what is outside the program: the network library (`pyzotero`, `requests`), the language-model call, the
+  clock. Run everything in between for real, with a real vault in a temporary folder, a real database, a real
+  in-memory Chroma.
+- A stand-in must return what the real thing returns. If the real client returns typed objects, so does the stand-in;
+  if the real call returns a list of keys, the stand-in does not return a count.
+- Every feature gets at least one test through its real entry point (the route, the command, the public method a
+  caller uses), not only tests of the pieces behind it.
+- Reproduce a failure the way it happens: the model gives no answer, the directory does not exist, the file got
+  shorter. A mock that only raises does not reproduce a partial write.
+- A new test must fail against the code without the fix. Change the code under test, see the test fail, and put it
+  back; a test that passes both ways proves nothing.
+- A known defect is not pinned by a passing test named `..._currently_...`: record it in
+  [suspected bugs](docs/dev/suspected-bugs.md) with a failing or skipped test, or fix it.
 
 ## Documentation
 
