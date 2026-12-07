@@ -50,7 +50,7 @@ class TestCoordinatorWorkflow(CoordinatorTestBase):
     def test_run_review_successful_workflow(self, mock_path):
         """Test successful run_review workflow."""
         # Mock file operations - return string instead of Mock
-        mock_path.return_value = "./test_output.md"
+        mock_path.return_value = Mock(__str__=lambda self: "./test_output.md")
         
         # Mock all the agents
         with patch.object(self.coordinator.search_agent, 'search') as mock_search, \
@@ -173,7 +173,7 @@ class TestCoordinatorWorkflow(CoordinatorTestBase):
             mock_report.return_value = mock_report_obj
             
             # Mock Path
-            mock_path.return_value = "./test_output.md"
+            mock_path.return_value = Mock(__str__=lambda self: "./test_output.md")
             
             config = {
                 'topic': 'neural networks',
@@ -187,6 +187,35 @@ class TestCoordinatorWorkflow(CoordinatorTestBase):
             # Should still succeed - papers kept when relevance assessment fails
             self.assertTrue(result.success)
             self.assertEqual(result.papers_analyzed, 3)  # All papers kept as fallback
+
+class TestReviewReportFile(CoordinatorTestBase):
+    """The report is written to a real path: nothing about the file system is replaced."""
+
+    def _run(self, output_file):
+        report = Mock(content="# The report")
+        with patch.object(self.coordinator.search_agent, 'search', return_value=self.sample_search_result), \
+             patch.object(self.coordinator.analysis_agent, 'analyze', return_value=self.sample_analysis_result), \
+             patch.object(self.coordinator.report_agent, 'generate', return_value=report):
+            return self.coordinator.run_review(
+                {'topic': 'neural networks', 'sources': ['arxiv'], 'limit': 10, 'output_file': str(output_file)})
+
+    def test_the_report_is_written_into_a_directory_that_does_not_exist_yet(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "outputs" / "nested" / "literature_review_x.md"
+            result = self._run(target)
+            self.assertTrue(result.success, result.errors)
+            self.assertEqual(target.read_text(encoding="utf-8"), "# The report")
+            self.assertEqual(result.output_file, str(target))
+
+    def test_the_report_is_written_into_a_directory_that_exists(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "report.md"
+            self.assertTrue(self._run(target).success)
+            self.assertEqual(target.read_text(encoding="utf-8"), "# The report")
 
 class TestReviewWhenTheLanguageModelDoesNotAnswer(CoordinatorTestBase):
     """The real AnalysisAgent runs; only the language model call (the network) is replaced."""

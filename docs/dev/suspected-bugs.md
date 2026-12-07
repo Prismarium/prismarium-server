@@ -175,15 +175,6 @@ axiom.
   that publishes it, such as host networking, exposes the process without a password.
 - **Verification:** read.
 
-## A literature review fails at its last step when the output directory is missing
-
-- **Where:** `prismarium/coordinator.py`, `prismarium/server/app.py` — `_run_review`.
-- **Behavior:** the report path is `{output.directory}/literature_review_<topic>.md` (default `./outputs`,
-  relative to the server's working directory). Nothing creates the directory, so the write raises after the
-  search, relevance and analysis steps have already run, and the job ends in `error`. In the container the
-  working directory is `/data`, which has no `outputs/`.
-- **Verification:** read; the failure itself was not reproduced.
-
 ## Citekeys are not unique on import
 
 - **Where:** `prismarium/services/vault.py` — `create_source_from_citekey`; `prismarium/services/renderer.py` — `_build_citekey_index`.

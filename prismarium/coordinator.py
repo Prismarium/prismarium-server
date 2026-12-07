@@ -290,6 +290,7 @@ class PrismariumCoordinator:
             
             # Step 4: Save to file
             output_path = Path(config['output_file'])
+            output_path.parent.mkdir(parents=True, exist_ok=True)
             with open(output_path, 'w', encoding='utf-8') as f:
                 f.write(report.content)
             
