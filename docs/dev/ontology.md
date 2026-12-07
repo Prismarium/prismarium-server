@@ -105,15 +105,15 @@ The step-by-step pipeline, with its exact gates and failure behavior, is specifi
 
 Rules that are always true. Not preferences — invariants.
 
-1. **Sources are immutable.** A `Source` is never edited in place. Notes derived from it are.
+1. **Sources hold external content.** A `Source` is imported from a Zotero item, or made by hand when there is none. The program does not rewrite what it holds, apart from extracting the text of a companion file when asked. Its bibliographic fields can be corrected (`PATCH /notes/{slug}/source`), and like any vault file it can be edited by a person. Personal synthesis belongs in a `Note` derived from it.
 
 2. **Streams expand, never contract.** Each run adds items to the `ZoteroCollection`. Nothing is removed from a prior run.
 
-3. **Every `LiteratureReviewReport` becomes a `Note`.** Reviews are not ephemeral — they are saved to the vault and indexed.
+3. **A `LiteratureReviewReport` is a file, not a `Note`.** A review writes its report to `{output.directory}/literature_review_<topic>.md` and renders it in the job result. It is not added to the vault; copying it in is the user's choice.
 
 4. **Stream runs write to Zotero, not to the vault.** The `ZoteroCollection` is the canonical store for stream papers. Vault `Source` nodes only come from deliberate import (`POST /zotero/import/{key}`). Do not auto-populate the vault from stream runs.
 
-5. **Chats are grounded.** A chat session uses only vault nodes as context — no external retrieval at chat time.
+5. **Chats are grounded in the vault, with one explicit exception.** A chat session's context is vault nodes and the chat's own history (and recent other chats, through `RECALL`). The `zotero_search` tool is the single exception: it searches the user's Zotero library, including items never imported into the vault, and is offered only when a Zotero library is configured. No other external retrieval happens at chat time.
 
 6. **Broken citations surface.** A `[[@citekey]]` with no matching `Source` renders as a visible warning, never silently dropped.
 
@@ -125,7 +125,7 @@ Rules that are always true. Not preferences — invariants.
 
 10. **Every `Source` has a `.md`; the companion is optional.** The `.md` is always created (manually or via docu-craft). It is what the knowledge graph indexer indexes and what DSL links point to. The companion (`.pdf`, `.html`, `.svg`, …) is the original rich format for human reading.
 
-11. **Every `Source` has a `zotero_key`.** Sources enter the vault only via Zotero import. The key is the permanent back-link to the `ZoteroItem`.
+11. **A `Source` imported from Zotero has a `zotero_key`.** The key is the permanent back-link to the `ZoteroItem`. A `Source` made by hand (`POST /notes/sources`) has none.
 
 12. **Bookmark-first.** Any paper discovered via academic search (internet or library) is saved to the Zotero library before relevance evaluation. Discovery via a targeted query is sufficient evidence of academic value. The relevance gate decides which collection the paper joins — not whether it gets bookmarked.
 
@@ -145,11 +145,9 @@ Concepts that belong to the domain and are defined here, but whose code support 
 
 - **SmartTag** — defined in the ontology; not applied during stream runs or import.
 - **PaperSummary per stream item** — produced by the literature review; not generated per item during stream runs.
-- **Axiom 3** — a `LiteratureReviewReport` is written to a file and rendered in the job result; it is not saved as a vault `Note`.
 - **`AnalysisAgent` confidence persistence** — `confidence_score` is computed during search and not saved to `ZoteroItem` or `Source` frontmatter.
 - **Async rewrite** — `PrismariumCoordinator` and the agents are synchronous; `ThreadPoolExecutor` offloads blocking I/O.
 - **Encryption at rest** — vault files are plaintext; `fscrypt`, `gocryptfs` and `age` are deferred.
 
-Axioms 5, 9 and 11 describe a stricter system than the code: chat can search Zotero (`zotero_search`),
-a node can be renamed, which changes its slug, and a `Source` can be created by hand without a `zotero_key`. See
-[suspected bugs](suspected-bugs.md#ontology-axioms-the-code-does-not-follow).
+Axiom 9 describes a stricter system than the code: a node can be renamed, which changes its slug, and links to the
+old slug are not rewritten. See [suspected bugs](suspected-bugs.md#renaming-a-node-leaves-links-to-its-old-slug-broken).

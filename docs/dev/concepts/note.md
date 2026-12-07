@@ -46,6 +46,5 @@ loaded `Note` reports which one — if any — actually exists.
 
 ## Relevant axioms
 
-> Every LiteratureReviewReport becomes a Note. See [Axiom 3](../ontology.md); the code does not do this
-> ([suspected bugs](../suspected-bugs.md)).
+> A LiteratureReviewReport is a file, not a Note. See [Axiom 3](../ontology.md).
 > The knowledge graph indexer re-indexes on save. See [Axiom 8](../ontology.md).
