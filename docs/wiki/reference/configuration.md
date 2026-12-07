@@ -19,9 +19,9 @@ mkdir -p ~/.config/prismarium
 cp config.example.toml ~/.config/prismarium/config.toml
 ```
 
-> **A file that fails to parse or validate is not applied.** Prismarium logs the error and starts
-> with the defaults for *every* section, so a typo in one value silently resets all of them.
-> After editing, run `prismarium status` and check the server log.
+> **A file that fails to parse or validate is refused, never partly applied.** `prismarium serve`
+> does not start and prints the file and the setting at fault. `prismarium reload-config` reports the
+> error and leaves the running configuration as it is. A missing file gives the defaults.
 
 Changes take effect on restart. For some sections `prismarium reload-config` applies them to a
 running server — see the [CLI reference](cli.md).
@@ -44,9 +44,6 @@ vault_root = ""                  # empty = ~/prismarium-vault
 api_key = ""                     # or api_key_env = "ZOTERO_API_KEY"
 library_id = ""                  # or library_id_env = "ZOTERO_LIBRARY_ID"
 library_type = "user"            # "user" | "group"
-default_collections = []         # empty = all collections
-include_notes = false
-include_attachments = false
 
 [search]
 default_limit = 10               # 1–1000
@@ -101,7 +98,6 @@ max_output_fraction = 0.25       # share of the context window reserved for outp
 
 [output]
 directory = "./outputs"        # where POST /review writes its report; Prismarium does not create it
-# format is accepted ("markdown" | "json" | "yaml" | "txt") but unused: reports are always Markdown
 
 [analysis]
 summary_length = "medium"        # "short" | "medium" | "long" | "detailed"

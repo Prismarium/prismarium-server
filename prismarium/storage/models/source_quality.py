@@ -5,6 +5,7 @@ This module defines quality ratings for academic sources and validation criteria
 for ensuring we only include legitimate academic content.
 """
 
+import re
 from enum import Enum
 from typing import Dict, List, Optional
 from pydantic import BaseModel, Field
@@ -296,10 +297,15 @@ def validate_academic_content(
             reasons.append(f"Publication year too recent (max {criteria.max_publication_year})")
     
     # Content quality checks
-    content_text = f"{title} {abstract} {venue} {publisher}".lower()
-    
+    # An excluded word is a statement about what kind of content this is, so it is looked for as a whole word in
+    # where the content was published, or as the entire title. Searching titles and abstracts for it would reject
+    # papers that are about spam or duplicates.
+    metadata_text = f"{venue} {publisher}".lower()
+    title_text = " ".join(re.findall(r"\w+", title.lower()))
+
     for keyword in criteria.exclude_keywords:
-        if keyword.lower() in content_text:
+        phrase = keyword.lower()
+        if re.search(rf"\b{re.escape(phrase)}\b", metadata_text) or title_text == phrase:
             reasons.append(f"Contains non-academic keyword: {keyword}")
     
     is_valid = len(reasons) == 0

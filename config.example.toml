@@ -26,13 +26,6 @@ library_id = ""          # Your library ID (user ID or group ID)
 # library_id_env = "ZOTERO_LIBRARY_ID"  # or: name of an env var holding it instead (takes priority over library_id)
 library_type = "user"    # "user" or "group"
 
-# Optional: Default collections to search (leave empty to search all)
-default_collections = []
-
-# Include notes and attachments in searches
-include_notes = false
-include_attachments = false
-
 # Search Configuration with Quality-Based Source Management
 [search]
 default_limit = 10
@@ -99,7 +92,6 @@ ollama_base_url = "http://localhost:11434"
 # Output Configuration
 [output]
 directory = "./outputs"  # Directory for generated reports
-format = "markdown"      # Output format (markdown, json, yaml, txt)
 
 # Analysis Configuration
 [analysis]

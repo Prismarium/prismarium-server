@@ -239,11 +239,6 @@ index_extensions = ["md", ".yaml"]
 
     def test_validation_errors(self):
         """Test that Pydantic validation catches invalid configurations."""
-        # Test invalid output format
-        with self.assertRaises(ValidationError):
-            from prismarium.utils.config import OutputConfig
-            OutputConfig(format='invalid_format', directory='outputs')
-        
         # Test invalid library type  
         with self.assertRaises(ValidationError):
             from prismarium.utils.config import ZoteroConfig

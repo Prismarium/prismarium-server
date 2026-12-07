@@ -231,6 +231,11 @@ def serve(host: str, port: int, web_port: int, chroma_port: int, kg_port: int, s
     except ImportError:
         raise click.ClickException("uvicorn not installed — run: pip install 'prismarium[server]'")
     from ..server.supervisor import main as supervisor_main
+    from ..utils.config import ConfigError, ConfigLoader
+    try:
+        ConfigLoader()
+    except ConfigError as exc:
+        raise click.ClickException(str(exc))
     click.echo(f"Starting Prismarium — API http://{host}:{port}  Web http://{host}:{web_port}")
     supervisor_main(
         host=host, api_port=port, web_port=web_port,
@@ -248,6 +253,8 @@ def reload_config(port: int):
     import requests as _req
     try:
         r = _req.post(f"http://127.0.0.1:{port}/reload", timeout=15)
+        if r.status_code == 422:
+            raise click.ClickException(f"{r.json().get('detail', 'invalid config')}; nothing was reloaded")
         r.raise_for_status()
     except _req.RequestException as exc:
         raise click.ClickException(f"could not reach the API at port {port}: {exc}")

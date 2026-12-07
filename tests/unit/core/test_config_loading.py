@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from prismarium.utils.config import (
-    AnalysisConfig, ChatConfig, ConfigLoader, LoggingConfig, OutputConfig, PrismariumConfig,
+    AnalysisConfig, ChatConfig, ConfigError, ConfigLoader, PrismariumConfig,
     RetrievalConfig, SearchConfig, ServerConfig, SourceQuotaConfig,
 )
 
@@ -97,10 +97,8 @@ def test_server_defaults_trust_only_loopback_proxies_and_a_thirty_day_session():
 
 
 @pytest.mark.parametrize("model,field,bad", [
-    (OutputConfig, "format", "pdf"),
     (AnalysisConfig, "summary_length", "huge"),
     (AnalysisConfig, "nltk_dedup_sensitivity", "extreme"),
-    (LoggingConfig, "level", "LOUD"),
     (RetrievalConfig, "provider", "openrouter"),
     (ChatConfig, "provider", "bard"),
 ])
@@ -110,7 +108,6 @@ def test_each_section_rejects_a_value_outside_its_list(model, field, bad):
 
 
 @pytest.mark.parametrize("model,field,good", [
-    (OutputConfig, "format", "json"),
     (AnalysisConfig, "summary_length", "detailed"),
     (AnalysisConfig, "nltk_dedup_sensitivity", "high"),
     (RetrievalConfig, "provider", "llama_cpp"),
@@ -119,8 +116,23 @@ def test_each_section_accepts_its_listed_values(model, field, good):
     assert getattr(model(**{field: good}), field) == good
 
 
-def test_the_log_level_is_accepted_in_any_case_and_stored_in_upper_case():
-    assert LoggingConfig(level="debug").level == "DEBUG"
+def test_settings_that_nothing_reads_are_no_longer_part_of_the_model(tmp_path):
+    from prismarium.utils.config import OutputConfig, ZoteroConfig
+
+    assert not hasattr(PrismariumConfig(), "logging")
+    assert not hasattr(OutputConfig(), "format")
+    for gone in ("library_path", "data_directory", "default_collections", "include_notes", "include_attachments"):
+        assert not hasattr(ZoteroConfig(), gone), gone
+
+
+def test_a_file_that_still_has_the_removed_settings_loads_and_ignores_them(isolated, tmp_path):
+    old = tmp_path / "old.toml"
+    old.write_text(
+        'vault_root = "/my/vault"\n[logging]\nlevel = "DEBUG"\n[output]\nformat = "json"\ndirectory = "reports"\n'
+        '[sources.zotero]\nlibrary_path = "/x"\ninclude_notes = true\n'
+    )
+    loaded = ConfigLoader(old).config
+    assert loaded.vault_root == "/my/vault" and loaded.output.directory == "reports"
 
 
 def test_search_limits_are_bounded():
@@ -150,19 +162,83 @@ def test_unknown_keys_in_the_search_and_source_sections_are_ignored():
     assert SourceQuotaConfig(not_a_setting=1).daily_cap is None
 
 
-# ── what happens to a file that is wrong (a known gap, recorded in docs/dev/suspected-bugs.md) ──
+# ── what happens to a file that is wrong ──
 
-def test_an_invalid_value_currently_resets_every_setting_to_its_default(isolated, tmp_path):
+def test_an_invalid_value_is_refused_and_the_message_names_the_file_and_the_setting(isolated, tmp_path):
     bad = tmp_path / "bad.toml"
-    bad.write_text('vault_root = "/my/vault"\n[output]\nformat = "pdf"\n')       # one bad value, one good one
-    loaded = ConfigLoader(bad).config
-    assert loaded == PrismariumConfig()            # the good vault_root was lost too
+    bad.write_text('vault_root = "/my/vault"\n[analysis]\nsummary_length = "huge"\n')       # one bad value, one good one
+    with pytest.raises(ConfigError) as err:
+        ConfigLoader(bad)
+    assert str(bad) in str(err.value) and "summary_length" in str(err.value)
 
 
-def test_a_file_that_is_not_valid_toml_currently_gives_the_defaults(isolated, tmp_path):
+def test_a_file_that_is_not_valid_toml_is_refused(isolated, tmp_path):
     bad = tmp_path / "broken.toml"
     bad.write_text("this is = = not toml [")
-    assert ConfigLoader(bad).config == PrismariumConfig()
+    with pytest.raises(ConfigError, match="broken.toml"):
+        ConfigLoader(bad)
+
+
+def test_a_section_the_model_does_not_accept_is_refused(isolated, tmp_path):
+    bad = tmp_path / "c.toml"
+    bad.write_text('[server.auth]\nmode = "oidc"\n')
+    with pytest.raises(ConfigError, match="oidc"):
+        ConfigLoader(bad)
+
+
+def test_a_missing_file_still_gives_the_defaults(isolated):
+    assert ConfigLoader().config == PrismariumConfig()
+
+
+# ── the places that read the file do not turn a bad one into defaults ──
+
+@pytest.fixture
+def bad_file(isolated, tmp_path, monkeypatch):
+    bad = tmp_path / "bad.toml"
+    bad.write_text('vault_root = "/my/vault"\n[analysis]\nsummary_length = "huge"\n')
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(bad))
+    return bad
+
+
+def test_the_api_does_not_pick_a_default_vault_when_the_file_is_invalid(bad_file):
+    from prismarium.server import app as app_module
+    with pytest.raises(ConfigError):
+        app_module._resolve_vault_root()
+
+
+def test_the_api_does_not_build_the_index_with_default_settings_when_the_file_is_invalid(bad_file):
+    from prismarium.server import app as app_module
+    with pytest.raises(ConfigError):
+        app_module._build_chroma(object())
+
+
+def test_the_api_does_not_build_a_zotero_client_when_the_file_is_invalid(bad_file):
+    from prismarium.server import app as app_module
+    with pytest.raises(ConfigError):
+        app_module._build_zotero()
+
+
+def test_a_missing_zotero_variable_still_gives_an_unconfigured_client(isolated, tmp_path, monkeypatch):
+    from prismarium.server import app as app_module
+    good = tmp_path / "c.toml"
+    good.write_text('[sources.zotero]\napi_key_env = "NO_SUCH_VARIABLE_FOR_THIS_TEST"\n')
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(good))
+    monkeypatch.delenv("NO_SUCH_VARIABLE_FOR_THIS_TEST", raising=False)
+    assert app_module._build_zotero().is_available() is False
+
+
+def test_the_knowledge_graph_process_does_not_start_with_defaults_when_the_file_is_invalid(bad_file, monkeypatch):
+    import importlib
+    import sys
+    monkeypatch.delitem(sys.modules, "prismarium.server.kg_app", raising=False)
+    with pytest.raises(ConfigError):
+        importlib.import_module("prismarium.server.kg_app")
+
+
+def test_the_search_agent_does_not_fall_back_to_built_in_settings_when_the_file_is_invalid(bad_file):
+    from prismarium.agents.search_agent import SearchAgent
+    with pytest.raises(ConfigError):
+        SearchAgent()
 
 
 def test_zotero_has_no_enabled_switch_and_a_file_that_sets_one_still_loads(isolated, tmp_path):

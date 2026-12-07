@@ -55,18 +55,11 @@ _log = logging.getLogger("prismarium.knowledge_graph")
 # only" constraint) since it can't depend on Pydantic. ─────────────────────
 
 def _load_config():
-    """Returns (ConfigLoader-or-None, PrismariumConfig). A broken/unreadable
-    config.toml falls back to an in-memory default PrismariumConfig() rather
-    than stopping this process from starting at all -- every field below
-    already has a sensible default in the Pydantic model, so a load
-    failure and "config.toml not present" should behave identically."""
-    from prismarium.utils.config import ConfigLoader, PrismariumConfig
-    try:
-        loader = ConfigLoader()
-        return loader, loader.config
-    except Exception as exc:
-        _log.warning("config load failed, falling back to in-memory defaults: %s", exc)
-        return None, PrismariumConfig()
+    """Returns (ConfigLoader, PrismariumConfig). A config.toml that exists but is invalid stops this
+    process from starting, as it does the others."""
+    from prismarium.utils.config import ConfigLoader
+    loader = ConfigLoader()
+    return loader, loader.config
 
 
 def _resolve_vault_root(loader) -> Path:
