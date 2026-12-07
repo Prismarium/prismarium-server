@@ -327,7 +327,7 @@ def test_a_slug_that_climbs_out_of_the_log_directory_does_not_read_another_log_f
 
 def test_status_reports_a_configuration_file_that_does_not_validate(tmp_path, monkeypatch, parts):
     bad = tmp_path / "bad.toml"
-    bad.write_text('[output]\nformat = "pdf"\n')
+    bad.write_text('[analysis]\nsummary_length = "huge"\n')
     monkeypatch.setenv("PRISMARIUM_CONFIG", str(bad))
     body = client.get("/status").json()
-    assert body["config"]["ok"] is False and "output.format" in body["config"]["error"]
+    assert body["config"]["ok"] is False and "summary_length" in body["config"]["error"]

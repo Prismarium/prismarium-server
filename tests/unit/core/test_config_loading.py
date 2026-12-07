@@ -4,10 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from prismarium.utils.config import (
-    AnalysisConfig, ChatConfig, ConfigLoader, PrismariumConfig,
-
-
-    AnalysisConfig, ChatConfig, ConfigError, ConfigLoader, LoggingConfig, OutputConfig, PrismariumConfig,
+    AnalysisConfig, ChatConfig, ConfigError, ConfigLoader, PrismariumConfig,
     RetrievalConfig, SearchConfig, ServerConfig, SourceQuotaConfig,
 )
 
@@ -170,14 +167,9 @@ def test_unknown_keys_in_the_search_and_source_sections_are_ignored():
 def test_an_invalid_value_is_refused_and_the_message_names_the_file_and_the_setting(isolated, tmp_path):
     bad = tmp_path / "bad.toml"
     bad.write_text('vault_root = "/my/vault"\n[analysis]\nsummary_length = "huge"\n')       # one bad value, one good one
-    loaded = ConfigLoader(bad).config
-    assert loaded == PrismariumConfig()            # the good vault_root was lost too
-
-
-    bad.write_text('vault_root = "/my/vault"\n[output]\nformat = "pdf"\n')       # one bad value, one good one
     with pytest.raises(ConfigError) as err:
         ConfigLoader(bad)
-    assert str(bad) in str(err.value) and "output.format" in str(err.value)
+    assert str(bad) in str(err.value) and "summary_length" in str(err.value)
 
 
 def test_a_file_that_is_not_valid_toml_is_refused(isolated, tmp_path):
@@ -203,7 +195,7 @@ def test_a_missing_file_still_gives_the_defaults(isolated):
 @pytest.fixture
 def bad_file(isolated, tmp_path, monkeypatch):
     bad = tmp_path / "bad.toml"
-    bad.write_text('vault_root = "/my/vault"\n[output]\nformat = "pdf"\n')
+    bad.write_text('vault_root = "/my/vault"\n[analysis]\nsummary_length = "huge"\n')
     monkeypatch.setenv("PRISMARIUM_CONFIG", str(bad))
     return bad
 

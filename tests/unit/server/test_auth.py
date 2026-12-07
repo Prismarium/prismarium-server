@@ -226,7 +226,7 @@ def test_a_file_that_becomes_invalid_keeps_the_password_in_force(password_mode_c
     assert lan.get("/status").status_code == 401                 # reads the file: password mode, no token
 
     cfg_path = pathlib.Path(os.environ["PRISMARIUM_CONFIG"])
-    cfg_path.write_text('[output]\nformat = "pdf"\n')             # an edit that does not validate
+    cfg_path.write_text('[analysis]\nsummary_length = "huge"\n')             # an edit that does not validate
     assert lan.get("/status").status_code == 401                 # the password still applies; not "mode none"
 
 
