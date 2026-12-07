@@ -48,12 +48,6 @@ the code was read, **run** means the behavior was reproduced.
   start" is untrue today.
 - **Verification:** read; searched for every caller of `enqueue` and `flush`.
 
-## `ReviewRequest.zotero_only` is ignored
-
-- **Where:** `prismarium/server/app.py` — `ReviewRequest`.
-- **Behavior:** the field is declared and never read anywhere in the package.
-- **Verification:** read; searched the package for every use of the name.
-
 ## Review auto-save and its configuration are unreachable
 
 - **Where:** `prismarium/coordinator.py`.

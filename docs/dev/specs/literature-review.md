@@ -16,7 +16,8 @@ Markdown report the researcher can read and keep. A review is a one-off job; the
 
 **Job**
 
-- **R1.** `POST /review` with `{topic, sources?, limit?, include_authors?}` returns 202 with a `job_id` and status
+- **R1.** `POST /review` with `{topic, sources?, limit?, include_authors?}` (a key it does not know, such as the removed
+  `zotero_only`, is ignored) returns 202 with a `job_id` and status
   `pending`, and runs the review in the background. `GET /review/{job_id}` returns the status (`pending`,
   `running`, `done`, `error`), `papers_analyzed`, `authors_found`, `output_file`, `content_html` and `errors`; an
   unknown job is 404. Jobs are kept in memory and are lost on restart.
@@ -69,7 +70,7 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 
 | Requirement | Test |
 |---|---|
-| R1 | `test_starting_a_review_answers_202_with_a_pending_job_that_can_be_polled`, `test_polling_an_unknown_job_is_404`, `test_review_route_threads_include_authors_true_into_review_config`, `test_review_route_include_authors_defaults_to_false` (`test_review_job.py`, `test_review_route.py`) |
+| R1 | `test_starting_a_review_answers_202_with_a_pending_job_that_can_be_polled`, `test_polling_an_unknown_job_is_404`, `test_review_route_threads_include_authors_true_into_review_config`, `test_review_route_include_authors_defaults_to_false` (`test_review_job.py`, `test_review_route.py`), `test_a_review_request_ignores_the_removed_zotero_only_key` (`test_review_job.py`) |
 | R2 | `test_sources_and_limit_default_to_the_search_configuration`, `test_a_request_can_name_its_own_sources_and_limit`, `test_the_report_file_is_named_from_the_topic_inside_the_output_directory`, `test_the_report_is_written_into_a_directory_that_does_not_exist_yet`, `test_the_report_is_written_into_a_directory_that_exists` (`test_workflow.py`) |
 | R3 | `test_a_successful_review_is_done_with_its_counts_and_the_report_as_html`, `test_a_report_that_cannot_be_rendered_leaves_the_html_empty_and_the_job_done` |
 | R4 | `test_offline_arxiv_fails`, `_semanticscholar_`, `_mixed_sources_`, `_openlibrary_`, `_googlebooks_fails`, `test_offline_zotero_only_does_not_fail_early`, `test_online_arxiv_not_blocked` |
@@ -86,7 +87,6 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 
 - Auto-saving to Zotero cannot be switched on from the configuration, so reviews never save or de-duplicate against
   Zotero in practice; see [suspected bugs](../suspected-bugs.md#review-auto-save-and-its-configuration-are-unreachable).
-- `ReviewRequest.zotero_only` is ignored; see [suspected bugs](../suspected-bugs.md#reviewrequestzotero_only-is-ignored).
 
 ## Related
 
