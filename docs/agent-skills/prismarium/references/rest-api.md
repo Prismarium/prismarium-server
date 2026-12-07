@@ -84,7 +84,6 @@ every other route needs `Authorization: Bearer <token>` (from
 | GET | `/zotero/status` | Reachability/connectivity status |
 | GET | `/zotero/collections` | List collections |
 | GET | `/zotero/stats` | Library stats |
-| POST | `/zotero/sync-pending` | Flush the offline write queue |
 | GET | `/zotero/items` | List/search items — `collection`, `q` (server-side Zotero search, not client-side substring) |
 | GET | `/zotero/items/relevance` | Same item set as `/items`, sorted by lightweight KG-entity-label-overlap scoring (PR #106) — no Zotero/stream content is ever indexed into Kùzu for this, it only scores text against labels already extracted |
 | POST | `/zotero/import/{key}` | Import a Zotero item into the vault as a Source |

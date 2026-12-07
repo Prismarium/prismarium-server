@@ -100,7 +100,8 @@ per-author section). The job runs these steps:
 
 1. Search the configured sources. This needs an internet connection.
 2. Ask the LLM whether each paper is relevant to the topic, and keep the relevant ones.
-3. Check your Zotero library for duplicates, when Zotero is available.
+3. Check your Zotero library for duplicates and save the papers the review keeps to a collection named for the
+   topic. This only happens when `sources.zotero.auto_save_papers` is on, which it is not by default.
 4. Analyze each remaining paper: key findings, methodology, contribution, limitations.
 5. Generate a Markdown report: summary, per-paper summaries, themes and gaps, recommendations,
    and optionally an author directory.

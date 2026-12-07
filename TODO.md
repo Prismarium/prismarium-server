@@ -216,12 +216,6 @@ is a backlog, not a log.
 - **PyPI distribution name:** the old name `prisma` was taken by the unrelated Prisma ORM's Python client.
   The project is now `prismarium`, which had no PyPI project when checked on 2026-12-03. It has never been
   published: reserve the name before announcing it.
-- **`pending_queue.py`'s default queue file path is CWD-relative**
-  (`./data/pending_writes.json`), not anchored to an explicit data directory —
-  works by accident under a working directory that happens to be on
-  persistent storage, silently stops persisting across a restart otherwise.
-  Needs an explicit fix (env override, absolute path under a configured data
-  dir).
 - **Vault unlock over LAN instead of an at-rest key** — design sketch exists
   (gocryptfs mount gated behind a local-network-only unlock endpoint, vault-
   dependent features unavailable until unlocked) but several pieces are

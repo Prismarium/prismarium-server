@@ -74,8 +74,8 @@ this table is just the fields directly on `TurnNode` itself.
 
 ## Relevant axioms
 
-> Chats are grounded. A chat uses only vault nodes as context. See [Axiom 5](../ontology.md); the `zotero_search`
-> tool also searches Zotero ([suspected bugs](../suspected-bugs.md)).
+> Chats are grounded in the vault, with one explicit exception: the `zotero_search` tool searches the Zotero library.
+> See [Axiom 5](../ontology.md).
 >
 > Claims are footnoted — distinct from grounding, this is about whether each individual claim
 > in the output is marked as sourced or as the model's own inference. See

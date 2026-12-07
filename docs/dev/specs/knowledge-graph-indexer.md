@@ -39,8 +39,10 @@ the source of truth, and the whole graph can be dropped and rebuilt.
 - **R7.** A file counts as indexed only when every section succeeded; the tracking record then stores its content
   hash and the model that produced it. A section that legitimately finds nothing counts as success. A file whose hash
   is unchanged is not extracted again.
-- **R8.** Re-extracting a changed file adds the entities and relationships of the new text. It does not remove those
-  of the old text; see Known gaps.
+- **R8.** Re-extracting a changed file leaves the graph holding what the file says now: the entities and
+  relationships of the new text are added, and those of the old text that the new text no longer produces are
+  removed, once the whole file has been extracted. When an extraction fails part-way, nothing is removed and the file
+  is retried. Entities and relationships of other files are not touched.
 
 **Keeping current**
 
@@ -95,7 +97,7 @@ hand, and sharing the database between processes.
 | R5 | `test_extract_file_upserts_nodes`, `test_extract_file_upserts_edges`, `test_upsert_preserves_a_genuine_zero_*`, `test_upsert_still_defaults_*` |
 | R6 | `test_extract_file_stops_remaining_sections_after_one_chunk_fails`, `test_extract_file_survives_extraction_call_raising` |
 | R7 | `test_extract_file_skips_unchanged_content`, `test_extract_file_does_not_advance_manifest_when_lease_denied`, `test_extract_file_retries_after_connection_error_on_next_call`, `test_extract_file_advances_manifest_when_section_legitimately_finds_nothing` |
-| R8 | `test_extract_file_reextracts_on_content_change`, `test_a_reextracted_file_currently_keeps_the_entities_of_its_old_text` (which records a known gap) |
+| R8 | `test_extract_file_reextracts_on_content_change`, `test_a_reextracted_file_keeps_only_the_entities_of_its_current_text`, `test_a_reextracted_file_keeps_an_entity_its_new_text_still_produces`, `test_a_relationship_the_new_text_no_longer_states_is_removed`, `test_another_files_entities_are_left_alone_when_a_file_is_reextracted`, `test_a_file_that_now_yields_nothing_loses_all_its_entities`, `test_when_the_new_extraction_fails_the_old_entities_stay_until_a_retry_succeeds` (`test_knowledge_graph_indexer_gaps.py`, on a real Kùzu database) |
 | R9 | `test_delete_file_removes_nodes`, `test_rename_file_*`, `test_process_pending_refreshes_caches_on_deletion_only_batch` |
 | R10 | `test_loop_survives_a_failing_drain_cycle`, `test_drain_once_requeues_the_batch_when_processing_fails` |
 | R11 | `test_mark_stale_*`, `test_process_pending_clears_stale_even_with_no_real_change` |
@@ -106,8 +108,6 @@ hand, and sharing the database between processes.
 
 ## Known gaps
 
-- Entities and relationships of an earlier version of a file are never removed when it is edited; see
-  [suspected bugs](../suspected-bugs.md#edited-files-keep-the-entities-extracted-from-their-old-text).
 - The process listens on every interface; see
   [known limitations](../known-limitations.md#access-control-is-not-a-security-boundary-yet).
 

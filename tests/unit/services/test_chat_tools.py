@@ -897,3 +897,20 @@ def test_slug_resolves_false_for_a_missing_zotero_item(vault):
 def test_slug_resolves_false_for_zotero_prefix_when_not_configured(vault):
     toolbox = ChatToolbox(MagicMock(), MagicMock(), vault)
     assert toolbox.slug_resolves("zotero:ABC123") is False
+
+
+# ── what the model is told each tool does matches what it does ──
+
+def _tool(name):
+    from prismarium.services.chat_tools import TOOLS
+    return next(t for t in TOOLS if t.name == name)
+
+
+def test_search_vault_is_described_as_searching_notes_and_sources_not_chats():
+    description = _tool("search_vault").description.lower()
+    assert "notes" in description and "sources" in description and "chats" not in description
+
+
+def test_recall_is_described_as_reaching_recent_other_chats_which_the_existing_cross_chat_tests_show_it_does():
+    description = _tool("recall").description.lower()
+    assert "other chats" in description and "this conversation" in description
