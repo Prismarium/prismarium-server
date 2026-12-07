@@ -584,5 +584,17 @@ class ConfigLoader:
         )
 
 
-# Global config instance
-config = ConfigLoader()
+class _LazyConfig:
+    """The shared ConfigLoader, built on first use rather than when this module is imported, so that an invalid
+    configuration file is reported where it is used (and by `prismarium status`) instead of breaking every import."""
+
+    _loader: "ConfigLoader | None" = None
+
+    def __getattr__(self, name):
+        if _LazyConfig._loader is None:
+            _LazyConfig._loader = ConfigLoader()
+        return getattr(_LazyConfig._loader, name)
+
+
+# Shared config instance
+config = _LazyConfig()
