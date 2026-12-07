@@ -37,6 +37,7 @@ class ZoteroConfig(BaseModel):
         ),
     )
     library_type: str = Field("user", description="Library type: 'user' or 'group'")
+
     @field_validator('library_type')
     @classmethod
     def validate_library_type(cls, v):
