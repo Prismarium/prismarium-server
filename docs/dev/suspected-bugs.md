@@ -50,22 +50,6 @@ the code was read, **run** means the behavior was reproduced.
   honoured for every provider (`ChatConfig` already does this).
 - **Verification:** read.
 
-## The academic validator rejects legitimate papers on keyword substrings
-
-- **Where:** `prismarium/storage/models/source_quality.py` — `validate_academic_content`,
-  `AcademicValidationCriteria.exclude_keywords`.
-- **Behavior:** rejects a paper when any of `spam`, `duplicate`, `blog post`, `news article`,
-  `advertisement`, `social media`, `test document`, `placeholder` appears anywhere in the title,
-  abstract, venue or publisher.
-- **Reproduced:** with a valid author, venue and abstract, "Transformer-based spam detection in
-  email" and "Near-duplicate detection for scientific papers" both come back
-  `valid=False` ("Contains non-academic keyword"). Papers about spam or duplicate detection are
-  dropped before the relevance check.
-- **Expected:** match against venue/publisher metadata, or whole phrases, not substrings of
-  titles and abstracts.
-- **Verification:** run.
-- **Also:** the criteria are code defaults only — no config section exposes them.
-
 ## The offline write queue is never filled and never flushed at startup
 
 - **Where:** `prismarium/storage/pending_queue.py`.
