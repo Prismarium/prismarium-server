@@ -56,7 +56,8 @@ the clients one consistent way to address, read and change those files without l
   `.sess` is renamed the same way. Links written elsewhere in the vault to the old name (`[[old]]`, `[[old#section]]`,
   `![[old]]`, in the bare, `dir--name` and `vault:/dir/name` forms) are rewritten to the new name, each changed file
   atomically, and connected clients get a `vault_change` for each. Citations (`[[@citekey]]`) and links to other nodes
-  are left as they are.
+  are left as they are. Only Markdown files are scanned: a link typed inside a saved chat (a `.sess` file) is not
+  rewritten, and would render as broken.
 - **R12.** `DELETE /nodes/{slug}` removes the file and its companion; a missing slug is 404.
 - **R13.** `POST /dirs` creates a folder inside the vault, `GET /tree` lists the vault as a tree, and
   `GET /vault/assets/{path}` serves a file from the vault only when its extension is one of the allowed asset types
