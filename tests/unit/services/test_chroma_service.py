@@ -533,6 +533,43 @@ def test_upsert_file_skips_when_mismatched(indexer, vault):
     mock_embed.assert_not_called()
 
 
+# ── the indexer's own files live in the hidden state folder, not among the vault's folders ──
+
+def test_the_manifest_and_the_embedding_model_record_are_kept_under_the_hidden_state_folder(indexer, vault):
+    assert indexer._manifest_path == vault.root / ".vault-files" / "chromadb" / "manifest.json"
+    assert indexer._embedding_model_path == vault.root / ".vault-files" / "chromadb" / "embedding_model.json"
+
+
+def test_indexing_leaves_no_chromadb_folder_among_the_vaults_own(indexer, vault):
+    col = _mock_chroma_collection()
+    with patch("chromadb.HttpClient", return_value=_mock_chroma_client(col)):
+        indexer._ensure_client()
+    indexer._manifest["notes/a.md"] = 1.0
+    indexer._save_manifest()
+    assert (vault.root / ".vault-files" / "chromadb" / "manifest.json").is_file()
+    assert (vault.root / ".vault-files" / "chromadb" / "embedding_model.json").is_file()
+    assert not (vault.root / "chromadb").exists()
+    assert "chromadb" not in {node.name for node in vault.get_tree()}
+
+
+def test_a_manifest_in_the_hidden_folder_is_read_when_the_client_starts(indexer, vault):
+    folder = vault.root / ".vault-files" / "chromadb"
+    folder.mkdir(parents=True)
+    (folder / "manifest.json").write_text(json.dumps({"notes/a.md": 3.5}), encoding="utf-8")
+    with patch("chromadb.HttpClient", return_value=_mock_chroma_client(_mock_chroma_collection())):
+        indexer._ensure_client()
+    assert indexer._manifest == {"notes/a.md": 3.5}
+
+
+def test_a_manifest_left_in_the_old_visible_folder_is_not_read(indexer, vault):
+    old = vault.root / "chromadb"
+    old.mkdir()
+    (old / "manifest.json").write_text(json.dumps({"notes/a.md": 3.5}), encoding="utf-8")
+    with patch("chromadb.HttpClient", return_value=_mock_chroma_client(_mock_chroma_collection())):
+        indexer._ensure_client()
+    assert indexer._manifest == {}
+
+
 # ── an edited file leaves exactly its current chunks in the index (a real in-memory Chroma) ──
 
 @pytest.fixture

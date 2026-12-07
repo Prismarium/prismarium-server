@@ -93,7 +93,7 @@ class ChromaIndexer:
         self._chroma_port = chroma_port
         self._supervisor_host = supervisor_host
         self._supervisor_port = supervisor_port if supervisor_port is not None else resource_lock.default_port()
-        self._chroma_dir = vault.root / "chromadb"
+        self._chroma_dir = vault.root / ".vault-files" / "chromadb"
         self._manifest_path = self._chroma_dir / "manifest.json"
         self._embedding_model_path = self._chroma_dir / "embedding_model.json"
         self._embedding_model_mismatch = False
@@ -335,7 +335,7 @@ class ChromaIndexer:
                 "existing 'vault' collection -- vector search is disabled until this is "
                 "resolved (either revert the config, or delete %s and %s to re-index from "
                 "scratch with the new model)",
-                current, recorded, self._chroma_dir / "manifest.json", self._embedding_model_path,
+                current, recorded, self._manifest_path, self._embedding_model_path,
             )
 
     def _loop(self) -> None:
