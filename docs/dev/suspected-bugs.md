@@ -175,14 +175,6 @@ axiom.
   that publishes it, such as host networking, exposes the process without a password.
 - **Verification:** read.
 
-## Citekeys are not unique on import
-
-- **Where:** `prismarium/services/vault.py` — `create_source_from_citekey`; `prismarium/services/renderer.py` — `_build_citekey_index`.
-- **Behavior:** `create_source_from_citekey` enforces no citekey uniqueness (its docstring says so; the manual route
-  uses the `_if_free` variant). Two imports with the same first author and year share a citekey, and the index
-  maps a citekey to the last file the vault walk reaches, so `[[@citekey]]` silently points at one of them.
-- **Verification:** read.
-
 ## The forwarded header lets any client choose its own access zone
 
 - **Where:** `prismarium/server/supervisor.py` (`main`, `_proxy_header_flags`) and `prismarium/server/auth.py`

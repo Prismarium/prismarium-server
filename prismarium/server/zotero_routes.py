@@ -278,7 +278,7 @@ def build_zotero_router(
             body = "\n".join(lines)
 
         citekey = make_citekey(item.authors, item.year, item.title)
-        source = vault.create_source_from_citekey(
+        source = vault.create_source_with_unique_citekey(
             citekey, item.title, body,
             zotero_key=item.key, authors=item.authors, tags=[t.tag for t in item.tags],
             year=item.year, doi=item.doi, url=item.url,

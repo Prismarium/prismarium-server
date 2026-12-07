@@ -39,7 +39,8 @@ the clients one consistent way to address, read and change those files without l
 - **R7.** `POST /notes` creates `notes/<slug>.md` with front-matter and returns it rendered. `PUT /notes/{slug}`
   replaces the body and keeps the front-matter, writing through a temporary file so a failed write leaves the
   original; a missing slug is 404.
-- **R8.** A Source's citekey is unique across the vault; creating one whose citekey exists is a 409.
+- **R8.** A Source's citekey is unique across the vault; creating one by hand whose citekey exists is a 409, and an
+  import whose citekey exists is given the next free one (see [Zotero access, import and promotion](zotero-import.md), R11).
   `PATCH /notes/{slug}/type` changes a node's type in place.
 - **R9.** A Source can have one companion file stored next to its `.md`, with the extension `.pdf`, `.html`, `.htm`,
   `.svg`, `.epub`, `.docx`, `.tex`, `.drawio`, `.jpg` or `.jpeg`. `POST /notes/{slug}/companion` replaces the previous
