@@ -21,6 +21,61 @@ from .commands.auth import auth_group
 from .commands.schema import schema_group
 
 
+_BACKEND_NAMES = {"ollama": "Ollama", "llama_cpp": "llama.cpp", "openrouter": "OpenRouter", "anthropic": "Anthropic"}
+
+
+def _check_backend(
+    label: str, provider: str, base_url: str, api_key_env: str | None, key_required: bool,
+    verbose: bool, wsl: bool, llm_host: str,
+) -> bool:
+    """Print one backend's status and return whether it is usable. A local server (Ollama, llama.cpp) is asked for
+    its model list; a cloud provider is not contacted, its API key variable is checked instead."""
+    import os
+    import requests as _req
+
+    name = _BACKEND_NAMES.get(provider, provider)
+    if provider in ("openrouter", "anthropic"):
+        if provider == "anthropic":
+            click.echo(f"  ❌ {label}: provider 'anthropic' is not implemented")
+            return False
+        if not api_key_env:
+            if key_required:
+                click.echo(f"  ❌ {label}: {name} needs an api_key_env naming the variable that holds the key")
+                return False
+            click.echo(f"  ✅ {label}: {name} (no api_key_env set)")
+            return True
+        if not os.environ.get(api_key_env):
+            click.echo(f"  ❌ {label}: {name} key variable {api_key_env} is not set")
+            return False
+        click.echo(f"  ✅ {label}: {name}, key in {api_key_env}")
+        return True
+
+    root = base_url.rstrip("/")
+    root = root[:-3] if root.endswith("/v1") else root
+    url = f"{root}/api/tags" if provider == "ollama" else f"{root}/v1/models"
+    where = root.removeprefix("http://").removeprefix("https://")
+    try:
+        resp = _req.get(url, timeout=5)
+    except Exception:
+        click.echo(f"  ❌ {label}: {name}: cannot connect to {where}")
+        if wsl and provider == "ollama":
+            windows_ip = _wsl_windows_ip()
+            click.echo("    In WSL, Ollama must run on Windows with OLLAMA_HOST=0.0.0.0:11434")
+            click.echo(f"    Then set in config: host: \"{windows_ip}:11434\"")
+            click.echo("    Or add to ~/.bashrc:")
+            click.echo("      export OLLAMA_HOST=$(ip route show | grep default | awk '{print $3}'):11434")
+        return False
+    if resp.status_code != 200:
+        click.echo(f"  ❌ {label}: {name}: server error {resp.status_code}")
+        return False
+    click.echo(f"  ✅ {label}: {name}: connected ({where})")
+    if verbose:
+        body = resp.json()
+        models = body.get("models") if provider == "ollama" else body.get("data")
+        click.echo(f"     Models available: {len(models or [])}")
+    return True
+
+
 @click.group()
 @click.version_option()
 def cli():
@@ -179,31 +234,21 @@ def status(verbose: bool):
         if not spec:
             all_good = False
 
-    # 5. LLM
-    click.echo("\n🤖 LLM (Ollama):")
+    # 5. Language-model and embedding backends: each one the configuration actually uses
+    click.echo("\n🤖 Language-model backends:")
     if config is None:
         click.echo("  ⚠️  Skipped — fix config first")
     else:
-        llm_host = config.get('llm.host', 'localhost:11434')
-        try:
-            resp = _req.get(f"http://{llm_host}/api/tags", timeout=5)
-            if resp.status_code == 200:
-                click.echo(f"  ✅ Ollama: connected ({llm_host})")
-                if verbose:
-                    models = resp.json().get('models', [])
-                    click.echo(f"     Models available: {len(models)}")
-            else:
-                click.echo(f"  ❌ Ollama: server error {resp.status_code}")
+        cfg = config.config
+        llm_host = cfg.llm.host
+        checks = [
+            ("LLM (knowledge graph)", cfg.llm.provider, cfg.llm.base_url, cfg.llm.api_key_env, True),
+            ("Chat", cfg.chat.provider, cfg.chat.base_url or f"http://{llm_host}", cfg.chat.api_key_env, True),
+            ("Embeddings", cfg.retrieval.provider, cfg.retrieval.ollama_base_url, None, False),
+        ]
+        for label, provider, base_url, api_key_env, required_key in checks:
+            if not _check_backend(label, provider, base_url, api_key_env, required_key, verbose, wsl, llm_host):
                 all_good = False
-        except Exception:
-            click.echo(f"  ❌ Ollama: cannot connect to {llm_host}")
-            if wsl:
-                windows_ip = _wsl_windows_ip()
-                click.echo("    In WSL, Ollama must run on Windows with OLLAMA_HOST=0.0.0.0:11434")
-                click.echo(f"    Then set in config: host: \"{windows_ip}:11434\"")
-                click.echo("    Or add to ~/.bashrc:")
-                click.echo("      export OLLAMA_HOST=$(ip route show | grep default | awk '{print $3}'):11434")
-            all_good = False
 
     click.echo("\n" + "=" * 40)
     if all_good:
