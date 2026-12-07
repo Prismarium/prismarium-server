@@ -9,7 +9,7 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | Measure | Covered |
 |---|---|
 | Routes (by path) | 94/94 (100%) |
-| Configuration keys | 46/47 (97%) |
+| Configuration keys | 49/50 (98%) |
 | Modules | 85/85 (100%) |
 | Acceptance rows with a test (fully) | 284/284 (100%) |
 | Acceptance rows with a test (partly) | 0/284 (0%) |

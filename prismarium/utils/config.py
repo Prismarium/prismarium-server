@@ -36,6 +36,17 @@ class ZoteroConfig(BaseModel):
         ),
     )
     library_type: str = Field("user", description="Library type: 'user' or 'group'")
+    auto_save_papers: bool = Field(
+        False,
+        description="Literature reviews check Zotero for duplicates and save the papers they keep to a collection",
+    )
+    auto_save_collection: str = Field(
+        "Prismarium Discoveries",
+        description="Collection a review saves into when its topic is empty (otherwise the collection is named for the topic)",
+    )
+    min_confidence_for_save: float = Field(
+        0.5, ge=0.0, le=1.0, description="A review saves only papers whose confidence score is at least this",
+    )
 
     @field_validator('library_type')
     @classmethod
