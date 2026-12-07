@@ -287,6 +287,90 @@ def test_status_fails_when_a_required_package_is_missing(home):
     assert result.exit_code == 1
 
 
+# ── status: each backend the configuration uses is checked the way its provider is reached ──
+
+_ZOTERO = '[sources.zotero]\napi_key = "k"\nlibrary_id = "1"\n'
+
+
+def _status(home, config_text, answers=None, env=None, monkeypatch=None):
+    """Run `prismarium status`; `answers` maps a URL to a status code (anything else refuses the connection)."""
+    _write_config(home, config_text)
+    asked = []
+
+    def get(url, timeout=None):
+        asked.append(url)
+        code = (answers or {}).get(url)
+        if code is None:
+            raise requests.ConnectionError("refused")
+        return MagicMock(status_code=code, json=lambda: {"models": [{}], "data": [{}, {}]})
+
+    for key, value in (env or {}).items():
+        monkeypatch.setenv(key, value)
+    with patch("requests.get", side_effect=get), \
+         patch("prismarium.integrations.zotero.client.check_web_api_reachable", return_value=True):
+        result = CliRunner().invoke(cli, ["status", "--verbose"])
+    return result, asked
+
+
+def test_a_cloud_setup_is_not_reported_as_an_ollama_failure(home, monkeypatch):
+    text = _ZOTERO + (
+        '[llm]\nprovider = "openrouter"\napi_key_env = "OR_KEY"\n'
+        '[chat]\nprovider = "openrouter"\napi_key_env = "OR_KEY"\n'
+        '[retrieval]\nprovider = "llama_cpp"\nollama_base_url = "http://embed:8090"\n'
+    )
+    result, asked = _status(home, text, {"http://embed:8090/v1/models": 200}, {"OR_KEY": "x"}, monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert not any("11434" in url or "/api/tags" in url for url in asked)
+    assert "LLM (knowledge graph): OpenRouter, key in OR_KEY" in result.output
+    assert "Chat: OpenRouter, key in OR_KEY" in result.output
+    assert "Embeddings: llama.cpp: connected (embed:8090)" in result.output
+
+
+def test_a_cloud_provider_with_its_key_variable_unset_fails_and_names_the_variable(home, monkeypatch):
+    monkeypatch.delenv("OR_KEY", raising=False)
+    text = _ZOTERO + '[llm]\nprovider = "openrouter"\napi_key_env = "OR_KEY"\n'
+    result, _ = _status(home, text, {"http://localhost:11434/api/tags": 200}, monkeypatch=monkeypatch)
+    assert result.exit_code == 1 and "key variable OR_KEY is not set" in result.output
+
+
+def test_a_cloud_provider_with_no_key_variable_configured_fails(home, monkeypatch):
+    text = _ZOTERO + '[llm]\nprovider = "openrouter"\n'
+    result, _ = _status(home, text, {"http://localhost:11434/api/tags": 200}, monkeypatch=monkeypatch)
+    assert result.exit_code == 1 and "needs an api_key_env" in result.output
+
+
+def test_a_llama_cpp_backend_is_asked_for_its_openai_model_list(home, monkeypatch):
+    text = _ZOTERO + '[llm]\nprovider = "llama_cpp"\nhost = "gpu:8090"\n[chat]\nprovider = "llama_cpp"\n[retrieval]\nollama_base_url = "http://gpu:8090"\nprovider = "llama_cpp"\n'
+    result, asked = _status(home, text, {"http://gpu:8090/v1/models": 200, "http://localhost:11434/api/tags": 200}, monkeypatch=monkeypatch)
+    assert "http://gpu:8090/v1/models" in asked and "http://gpu:8090/api/tags" not in asked
+    assert "LLM (knowledge graph): llama.cpp: connected (gpu:8090)" in result.output
+    assert "Models available: 2" in result.output
+
+
+def test_a_local_chat_backend_is_probed_on_the_llm_host_unless_chat_has_its_own_url(home, monkeypatch):
+    text = _ZOTERO + '[llm]\nhost = "box:11434"\n[chat]\nprovider = "ollama"\n'
+    result, asked = _status(home, text, {"http://box:11434/api/tags": 200, "http://localhost:11434/api/tags": 200}, monkeypatch=monkeypatch)
+    assert asked.count("http://box:11434/api/tags") == 2 and "Chat: Ollama: connected (box:11434)" in result.output
+
+
+def test_an_unreachable_embeddings_backend_is_reported_and_fails_the_check(home, monkeypatch):
+    text = _ZOTERO + '[llm]\nprovider = "openrouter"\napi_key_env = "OR_KEY"\n[chat]\nprovider = "openrouter"\napi_key_env = "OR_KEY"\n[retrieval]\nollama_base_url = "http://embed:11434"\n'
+    result, _ = _status(home, text, env={"OR_KEY": "x"}, monkeypatch=monkeypatch)
+    assert result.exit_code == 1 and "Embeddings: Ollama: cannot connect to embed:11434" in result.output
+    assert "LLM (knowledge graph): OpenRouter" in result.output
+
+
+def test_a_chat_provider_that_is_not_implemented_is_reported(home, monkeypatch):
+    text = _ZOTERO + '[chat]\nprovider = "anthropic"\n'
+    result, _ = _status(home, text, {"http://localhost:11434/api/tags": 200}, monkeypatch=monkeypatch)
+    assert result.exit_code == 1 and "Chat: provider 'anthropic' is not implemented" in result.output
+
+
+def test_a_server_error_from_a_backend_is_reported_with_its_code(home, monkeypatch):
+    result, _ = _status(home, _ZOTERO, {"http://localhost:11434/api/tags": 503}, monkeypatch=monkeypatch)
+    assert result.exit_code == 1 and "server error 503" in result.output
+
+
 # ── a real process with an invalid file: nothing may fail at import, before the command can explain ──
 
 def _cli_in_a_fresh_process(home, args, config_text):
