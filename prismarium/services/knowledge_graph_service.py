@@ -1155,6 +1155,8 @@ class KnowledgeGraphService:
 
         any_upserted = False
         all_ok = True
+        kept_entities: set[str] = set()
+        kept_edges: set[tuple[str, str, str]] = set()
         if sections:
             self._set_activity(f"extracting {rel} ({len(sections)} section(s), up to {self._extraction_concurrency} concurrent)")
             with self._lock:
@@ -1198,6 +1200,11 @@ class KnowledgeGraphService:
                         elif nodes or edges:
                             with self._lock:
                                 self._upsert(rel, trust_tier, nodes, edges)
+                            kept_entities.update(n.get("id", "") for n in nodes)
+                            kept_edges.update(
+                                (e["source"], e.get("relation", "conceptually_related_to"), e["target"])
+                                for e in edges if e.get("source") and e.get("target")
+                            )
                             any_upserted = True
                         _submit_next()
 
@@ -1209,6 +1216,7 @@ class KnowledgeGraphService:
         # of files already durably indexed.
         if all_ok:
             with self._lock:
+                self._drop_entries_not_in(rel, kept_entities, kept_edges)
                 self._set_indexed_hash(rel, content_hash)
         else:
             # Tainted: queued into the same set the filesystem watcher uses,
@@ -1249,6 +1257,38 @@ class KnowledgeGraphService:
             self._indexed_model_cache[rel] = self._ollama_model
         except Exception as exc:
             _log.warning("failed to record indexed hash for %s: %s", rel, exc)
+
+    def _drop_entries_not_in(
+        self, rel: str, kept_entities: set[str], kept_edges: set[tuple[str, str, str]],
+    ) -> None:
+        """Caller must hold self._lock. After a file was extracted completely, remove the entities and
+        relationships its earlier text produced that its current text no longer does."""
+        try:
+            result = self._conn.execute(
+                "MATCH (a:Entity)-[r:RelatesTo {source_file: $rel}]->(b:Entity) RETURN a.id, r.relation, b.id",
+                {"rel": rel},
+            )
+            stale_edges = []
+            while result.has_next():
+                src, relation, dst = result.get_next()
+                if (src, relation, dst) not in kept_edges:
+                    stale_edges.append((src, relation, dst))
+            for src, relation, dst in stale_edges:
+                self._conn.execute(
+                    "MATCH (a:Entity {id: $src})-[r:RelatesTo {relation: $relation, source_file: $rel}]->"
+                    "(b:Entity {id: $dst}) DELETE r",
+                    {"src": src, "relation": relation, "dst": dst, "rel": rel},
+                )
+            result = self._conn.execute("MATCH (e:Entity {source_file: $rel}) RETURN e.id", {"rel": rel})
+            stale_entities = []
+            while result.has_next():
+                (entity_id,) = result.get_next()
+                if entity_id not in kept_entities:
+                    stale_entities.append(entity_id)
+            for entity_id in stale_entities:
+                self._conn.execute("MATCH (e:Entity {id: $id}) DETACH DELETE e", {"id": entity_id})
+        except Exception as exc:
+            _log.warning("could not remove stale graph entries for %s: %s", rel, exc)
 
     def _upsert(self, rel: str, trust_tier: str, nodes: list[dict], edges: list[dict]) -> None:
         for n in nodes:

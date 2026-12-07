@@ -183,19 +183,6 @@ axiom.
   maps a citekey to the last file the vault walk reaches, so `[[@citekey]]` silently points at one of them.
 - **Verification:** read.
 
-## Edited files keep the entities extracted from their old text
-
-- **Where:** `prismarium/services/knowledge_graph_service.py`, `_extract_file` and `_upsert`.
-- **Behavior:** when a file changes, its new text is extracted and upserted, but nothing removes the entities and
-  relationships found in the earlier text. Only deleting the file (`_delete_file`) or dropping the whole index
-  removes them. `taint_file` re-extracts a file the same way.
-- **Expected:** after an edit the graph holds what the file says now.
-- **Run:** a probe extracted a file that yielded entity `A`, rewrote the file so the next extraction yielded only
-  `B`, and the graph held both `A` and `B`.
-- **Impact:** entities a note no longer mentions keep ranking in search and keep appearing in the derived lists,
-  until the index is dropped and rebuilt.
-- **Verification:** run.
-
 ## Import and promotion do not notify connected clients
 
 - **Where:** `prismarium/server/zotero_routes.py` (`zotero_import`) and `prismarium/server/app.py`
