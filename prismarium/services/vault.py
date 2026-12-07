@@ -1711,9 +1711,7 @@ class VaultService:
             if entry.is_dir(follow_symlinks=True) and directory == self.root and name == chats_dir_name:
                 continue  # chats shown in the dedicated sidebar section, not the tree
             if entry.is_dir(follow_symlinks=True):
-                children = self._tree_children(Path(entry.path))
-                if children:  # omit empty dirs
-                    nodes.append(VaultTreeNode(name=name, kind="dir", children=children))
+                nodes.append(VaultTreeNode(name=name, kind="dir", children=self._tree_children(Path(entry.path))))
             elif name.endswith(".yaml") and directory == self.default_dirs[NodeType.stream]:
                 try:
                     path = Path(entry.path)

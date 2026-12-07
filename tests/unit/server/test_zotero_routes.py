@@ -165,12 +165,18 @@ def indexer() -> MagicMock:
 
 
 @pytest.fixture
-def isolated_client(vault, zotero, indexer) -> TestClient:
+def broadcasts() -> list:
+    return []
+
+
+@pytest.fixture
+def isolated_client(vault, zotero, indexer, broadcasts) -> TestClient:
     isolated_app = FastAPI()
     isolated_app.include_router(build_zotero_router(
         get_vault=lambda: vault,
         get_zotero=lambda: zotero,
         get_indexer=lambda: indexer,
+        broadcast_fn=broadcasts.append,
     ))
     return TestClient(isolated_app)
 
@@ -242,6 +248,30 @@ def test_zotero_import_existing_source_response_echoes_original_ext(isolated_cli
     r = isolated_client.post("/zotero/import/K1")
     assert r.status_code == 201
     assert r.json()["original_ext"] == ".svg"
+
+
+def test_an_import_tells_connected_clients_about_the_new_file(isolated_client, vault, zotero, broadcasts):
+    zotero.get_item.return_value = _zotero_item(key="K2")
+    zotero.get_pdf_bytes.return_value = None
+    r = isolated_client.post("/zotero/import/K2")
+    assert r.status_code == 201
+    path = vault.get_source(r.json()["slug"]).path.relative_to(vault.root).as_posix()
+    assert broadcasts == [{"type": "vault_change", "action": "create", "path": path}]
+
+
+def test_importing_an_item_already_in_the_vault_broadcasts_nothing(isolated_client, vault, zotero, broadcasts):
+    zotero.get_item.return_value = _zotero_item(key="K2")
+    zotero.get_pdf_bytes.return_value = None
+    isolated_client.post("/zotero/import/K2")
+    broadcasts.clear()
+    assert isolated_client.post("/zotero/import/K2").status_code == 201
+    assert broadcasts == []
+
+
+def test_a_failed_import_broadcasts_nothing(isolated_client, zotero, broadcasts):
+    zotero.get_item.return_value = None
+    assert isolated_client.post("/zotero/import/NOPE").status_code == 404
+    assert broadcasts == []
 
 
 def test_zotero_import_creates_source_from_abstract_when_no_pdf(isolated_client, vault, zotero, indexer):

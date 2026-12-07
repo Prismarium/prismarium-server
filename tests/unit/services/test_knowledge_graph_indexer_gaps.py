@@ -155,8 +155,23 @@ def test_the_kg_process_is_the_only_one_that_imports_the_database_driver():
     assert users == {"services/knowledge_graph_service.py"}
 
 
-def test_a_reextracted_file_currently_keeps_the_entities_of_its_old_text(kg, vault):
-    """Characterizes the bug in docs/dev/suspected-bugs.md; change this test when it is fixed."""
+def _labels(kg):
+    rows = kg._conn.execute("MATCH (e:Entity) RETURN e.label ORDER BY e.label")
+    labels = []
+    while rows.has_next():
+        labels.append(rows.get_next()[0])
+    return labels
+
+
+def _relations(kg):
+    rows = kg._conn.execute("MATCH (a:Entity)-[r:RelatesTo]->(b:Entity) RETURN a.id, r.relation, b.id ORDER BY a.id")
+    out = []
+    while rows.has_next():
+        out.append(tuple(rows.get_next()))
+    return out
+
+
+def test_a_reextracted_file_keeps_only_the_entities_of_its_current_text(kg, vault):
     f = vault.root / "notes" / "edit.md"
     f.write_text("---\ntype: note\n---\nOriginal.", encoding="utf-8")
     with _GRANTED:
@@ -165,8 +180,73 @@ def test_a_reextracted_file_currently_keeps_the_entities_of_its_old_text(kg, vau
         f.write_text("---\ntype: note\n---\nNo longer about A.", encoding="utf-8")
         with _patch_create(kg, return_value=_extraction(nodes=[{"id": "edit_b", "label": "B"}])):
             kg._extract_file(f, "note")
-    rows = kg._conn.execute("MATCH (e:Entity) RETURN e.label ORDER BY e.label")
-    labels = []
-    while rows.has_next():
-        labels.append(rows.get_next()[0])
-    assert labels == ["A", "B"]
+    assert _labels(kg) == ["B"]
+
+
+def test_a_reextracted_file_keeps_an_entity_its_new_text_still_produces(kg, vault):
+    f = vault.root / "notes" / "edit.md"
+    f.write_text("---\ntype: note\n---\nOriginal.", encoding="utf-8")
+    both = _extraction(nodes=[{"id": "edit_a", "label": "A"}, {"id": "edit_b", "label": "B"}])
+    with _GRANTED:
+        with _patch_create(kg, return_value=both):
+            kg._extract_file(f, "note")
+        f.write_text("---\ntype: note\n---\nOnly B now.", encoding="utf-8")
+        with _patch_create(kg, return_value=_extraction(nodes=[{"id": "edit_b", "label": "B"}])):
+            kg._extract_file(f, "note")
+    assert _labels(kg) == ["B"]
+
+
+def test_a_relationship_the_new_text_no_longer_states_is_removed(kg, vault):
+    f = vault.root / "notes" / "edit.md"
+    f.write_text("---\ntype: note\n---\nA relates to B.", encoding="utf-8")
+    nodes = [{"id": "edit_a", "label": "A"}, {"id": "edit_b", "label": "B"}]
+    with _GRANTED:
+        with _patch_create(kg, return_value=_extraction(nodes=nodes, edges=[{"source": "edit_a", "target": "edit_b", "relation": "uses"}])):
+            kg._extract_file(f, "note")
+        assert _relations(kg) == [("edit_a", "uses", "edit_b")]
+        f.write_text("---\ntype: note\n---\nA and B, unrelated.", encoding="utf-8")
+        with _patch_create(kg, return_value=_extraction(nodes=nodes, edges=[])):
+            kg._extract_file(f, "note")
+    assert _labels(kg) == ["A", "B"] and _relations(kg) == []
+
+
+def test_another_files_entities_are_left_alone_when_a_file_is_reextracted(kg, vault):
+    one, two = vault.root / "notes" / "one.md", vault.root / "notes" / "two.md"
+    one.write_text("---\ntype: note\n---\nOne.", encoding="utf-8")
+    two.write_text("---\ntype: note\n---\nTwo.", encoding="utf-8")
+    with _GRANTED:
+        with _patch_create(kg, return_value=_extraction(nodes=[{"id": "one_a", "label": "OneA"}])):
+            kg._extract_file(one, "note")
+        with _patch_create(kg, return_value=_extraction(nodes=[{"id": "two_a", "label": "TwoA"}])):
+            kg._extract_file(two, "note")
+        one.write_text("---\ntype: note\n---\nOne, changed.", encoding="utf-8")
+        with _patch_create(kg, return_value=_extraction(nodes=[{"id": "one_b", "label": "OneB"}])):
+            kg._extract_file(one, "note")
+    assert _labels(kg) == ["OneB", "TwoA"]
+
+
+def test_a_file_that_now_yields_nothing_loses_all_its_entities(kg, vault):
+    f = vault.root / "notes" / "edit.md"
+    f.write_text("---\ntype: note\n---\nOriginal.", encoding="utf-8")
+    with _GRANTED:
+        with _patch_create(kg, return_value=_extraction(nodes=[{"id": "edit_a", "label": "A"}])):
+            kg._extract_file(f, "note")
+        f.write_text("---\ntype: note\n---\nNothing to extract here.", encoding="utf-8")
+        with _patch_create(kg, return_value=_extraction()):
+            kg._extract_file(f, "note")
+    assert _labels(kg) == []
+
+
+def test_when_the_new_extraction_fails_the_old_entities_stay_until_a_retry_succeeds(kg, vault):
+    f = vault.root / "notes" / "edit.md"
+    f.write_text("---\ntype: note\n---\nOriginal.", encoding="utf-8")
+    with _GRANTED:
+        with _patch_create(kg, return_value=_extraction(nodes=[{"id": "edit_a", "label": "A"}])):
+            kg._extract_file(f, "note")
+        f.write_text("---\ntype: note\n---\nChanged.", encoding="utf-8")
+        with _patch_create(kg, side_effect=RuntimeError("model down")):
+            kg._extract_file(f, "note")
+        assert _labels(kg) == ["A"]
+        with _patch_create(kg, return_value=_extraction(nodes=[{"id": "edit_b", "label": "B"}])):
+            kg._extract_file(f, "note")
+    assert _labels(kg) == ["B"]
