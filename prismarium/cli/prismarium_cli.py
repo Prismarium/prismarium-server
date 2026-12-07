@@ -111,7 +111,7 @@ def status(verbose: bool):
             if verbose:
                 click.echo(f"     LLM:    {config.get('llm.provider', 'ollama')} / {config.get('llm.model', 'qwen2.5:7b-32k')}")
                 click.echo(f"     Output: {config.get('output.directory', './outputs')}")
-                click.echo(f"     Zotero: enabled={config.get('sources.zotero.enabled', False)}")
+                click.echo(f"     Zotero: {'credentials set' if config.has_zotero_credentials() else 'no credentials'}")
         except Exception as exc:
             click.echo(f"  ❌ Config error: {exc}")
             all_good = False
@@ -231,6 +231,11 @@ def serve(host: str, port: int, web_port: int, chroma_port: int, kg_port: int, s
     except ImportError:
         raise click.ClickException("uvicorn not installed — run: pip install 'prismarium[server]'")
     from ..server.supervisor import main as supervisor_main
+    from ..utils.config import ConfigError, ConfigLoader
+    try:
+        ConfigLoader()
+    except ConfigError as exc:
+        raise click.ClickException(str(exc))
     click.echo(f"Starting Prismarium — API http://{host}:{port}  Web http://{host}:{web_port}")
     supervisor_main(
         host=host, api_port=port, web_port=web_port,
@@ -248,6 +253,8 @@ def reload_config(port: int):
     import requests as _req
     try:
         r = _req.post(f"http://127.0.0.1:{port}/reload", timeout=15)
+        if r.status_code == 422:
+            raise click.ClickException(f"{r.json().get('detail', 'invalid config')}; nothing was reloaded")
         r.raise_for_status()
     except _req.RequestException as exc:
         raise click.ClickException(f"could not reach the API at port {port}: {exc}")

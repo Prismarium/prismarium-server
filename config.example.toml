@@ -16,9 +16,8 @@ max_output_fraction = 0.25           # fraction of the model's context window re
 
 # Data Sources Configuration
 [sources.zotero]
-# Enable Zotero integration. Prismarium only talks to Zotero via its Web
+# Prismarium uses Zotero whenever both an API key and a library ID resolve. It only talks to Zotero via its Web
 # API — there is no local Zotero Desktop integration.
-enabled = true
 
 # Web API — required for both reads and writes
 api_key = ""            # Your Zotero API key (get from zotero.org/settings/keys)
@@ -31,13 +30,6 @@ library_type = "user"    # "user" or "group"
 auto_save_papers = false
 auto_save_collection = "Prismarium Discoveries"   # used when the topic is empty
 min_confidence_for_save = 0.5                     # save only papers with at least this confidence score
-
-# Optional: Default collections to search (leave empty to search all)
-default_collections = []
-
-# Include notes and attachments in searches
-include_notes = false
-include_attachments = false
 
 # Search Configuration with Quality-Based Source Management
 [search]
@@ -105,7 +97,6 @@ ollama_base_url = "http://localhost:11434"
 # Output Configuration
 [output]
 directory = "./outputs"  # Directory for generated reports
-format = "markdown"      # Output format (markdown, json, yaml, txt)
 
 # Analysis Configuration
 [analysis]
