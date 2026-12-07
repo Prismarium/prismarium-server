@@ -246,6 +246,12 @@ def test_render_turns_markdown_into_sanitized_html_and_changes_nothing(vault):
     assert sorted(p.name for p in vault.root.rglob("*")) == before
 
 
+def test_render_route_shows_a_citation_as_a_citation(vault):
+    vault.create_source_from_citekey("smith2024", "A Paper", "b", zotero_key="K", authors=["J Smith"], tags=[])
+    html = client.post("/render", json={"markdown": "As shown [[@smith2024]]."}).json()["html"]
+    assert 'class="citation"' in html and 'href="#source:smith2024"' in html
+
+
 def test_create_chat_titles_an_untitled_chat_with_the_date_and_time(vault, parts):
     chat = client.post("/chats", json={"title": "  "}).json()
     assert chat["title"].startswith("Chat — ")
