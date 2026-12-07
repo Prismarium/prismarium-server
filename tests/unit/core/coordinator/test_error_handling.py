@@ -96,7 +96,7 @@ class TestCoordinatorErrorHandling(CoordinatorTestBase):
             mock_report_obj = Mock()
             mock_report_obj.content = "# Test Report"
             mock_report.return_value = mock_report_obj
-            mock_path.return_value = "./test_output.md"
+            mock_path.return_value = Mock(__str__=lambda self: "./test_output.md")
             
             config = {
                 'topic': 'test',
@@ -163,7 +163,7 @@ class TestCoordinatorErrorHandling(CoordinatorTestBase):
             mock_report_obj = Mock()
             mock_report_obj.content = "# Test Report"
             mock_report.return_value = mock_report_obj
-            mock_path.return_value = "./test_output.md"
+            mock_path.return_value = Mock(__str__=lambda self: "./test_output.md")
             
             config = {
                 'topic': 'test',
@@ -233,7 +233,7 @@ class TestCoordinatorErrorHandling(CoordinatorTestBase):
             mock_report_obj = Mock()
             mock_report_obj.content = "# Test Report"
             mock_report.return_value = mock_report_obj
-            mock_path.return_value = "./test_output.md"
+            mock_path.return_value = Mock(__str__=lambda self: "./test_output.md")
             
             config = {
                 'topic': 'test',

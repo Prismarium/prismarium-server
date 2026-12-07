@@ -44,7 +44,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, ValidationError
 from prismarium.server.access_log import AccessLogMiddleware
 from prismarium.server.auth import (
-    AuthMiddleware, LoginRequest, LoginResponse, classify_zone, issue_token, verify_password,
+    AuthMiddleware, LoginRequest, LoginResponse, classify_zone, current_server_config, issue_token, verify_password,
 )
 from prismarium.server.cors import extra_origins
 from prismarium.server.upload_utils import read_upload_bounded_async
@@ -306,17 +306,15 @@ async def _handle_sync_message(ws: WebSocket, client_id: str, msg: dict) -> None
 
 def _resolve_vault_root() -> Path:
     from prismarium.utils.config import ConfigLoader
-    try:
-        return ConfigLoader().get_vault_root()
-    except Exception as exc:
-        _log.warning("config load failed, falling back to ~/prismarium-vault: %s", exc)
-        return Path.home() / "prismarium-vault"
+    return ConfigLoader().get_vault_root()
 
 
 def _build_zotero() -> ZoteroClient:
-    from prismarium.utils.config import ConfigLoader
+    from prismarium.utils.config import ConfigError, ConfigLoader
     try:
         return ZoteroClient.from_config(ConfigLoader().config)
+    except ConfigError:
+        raise
     except Exception as exc:
         # Fall back to an unconfigured client rather than crashing startup --
         # is_available()/status() degrade gracefully on missing/bad credentials,
@@ -339,14 +337,10 @@ def _kg_port() -> int:
 
 def _build_chroma(vault: "VaultService") -> ChromaIndexer:
     from prismarium.utils.config import ConfigLoader
-    try:
-        rcfg = ConfigLoader().get_retrieval_config()
-        return ChromaIndexer(vault, embedding_model=rcfg.embedding_model,
-                              ollama_base_url=rcfg.ollama_base_url, provider=rcfg.provider,
-                              chroma_port=rcfg.chroma_port)
-    except Exception as exc:
-        _log.warning("retrieval config load failed, falling back to ChromaIndexer defaults: %s", exc)
-        return ChromaIndexer(vault)
+    rcfg = ConfigLoader().get_retrieval_config()
+    return ChromaIndexer(vault, embedding_model=rcfg.embedding_model,
+                         ollama_base_url=rcfg.ollama_base_url, provider=rcfg.provider,
+                         chroma_port=rcfg.chroma_port)
 
 
 def _chat_blocked_reason(llm: ChatLLM, chroma: ChromaIndexer, kg: KnowledgeGraphClient) -> str | None:
@@ -886,25 +880,27 @@ def reload_server():
     /supervisor/resources/reload for compute_pools. Unlike the old
     unconditional "rebuild everything" behavior, a config file that fails
     to parse/validate is rejected outright rather than silently falling
-    back to defaults — ConfigLoader's own fallback-to-defaults behavior is
-    correct for startup but would be a dangerous silent full reset here."""
+    back to defaults, and nothing is applied until both the file and the
+    compute pools have been checked."""
     global _active_config
-    from prismarium.utils.config import ConfigLoader
+    from prismarium.utils.config import ConfigError, ConfigLoader
     from prismarium.services.config_reload import diff_config_sections
 
     try:
         new_config = ConfigLoader().config
-    except Exception as exc:
+    except ConfigError as exc:
         raise HTTPException(status_code=422, detail=f"invalid config: {exc}")
+
+    result = resource_lock.reload_resources("127.0.0.1", resource_lock.default_port())
+    if result.get("invalid"):
+        raise HTTPException(status_code=422, detail=f"invalid config: {result['error']}")
+    compute_pools_reloaded = "error" not in result
 
     changed = diff_config_sections(_active_config, new_config)
     reloaded: list[str] = []
     for section in changed:
         _RELOAD_FNS[section](new_config)
         reloaded.append(section)
-
-    result = resource_lock.reload_resources("127.0.0.1", resource_lock.default_port())
-    compute_pools_reloaded = "error" not in result
 
     return ReloadConfigResponse(
         changed=changed, reloaded=reloaded, compute_pools_reloaded=compute_pools_reloaded,
@@ -928,8 +924,7 @@ def auth_login(req: LoginRequest, request: Request):
     repeated here directly rather than relying on the middleware."""
     from datetime import datetime, timezone
 
-    from prismarium.utils.config import ConfigLoader
-    server_cfg = ConfigLoader().get_server_config()
+    server_cfg = current_server_config()
     auth_cfg = server_cfg.auth
     if auth_cfg.mode != "password":
         raise HTTPException(status_code=404, detail="password auth is not enabled")
@@ -960,8 +955,7 @@ def auth_refresh():
     login screen when this itself 401s."""
     from datetime import datetime, timezone
 
-    from prismarium.utils.config import ConfigLoader
-    auth_cfg = ConfigLoader().get_server_config().auth
+    auth_cfg = current_server_config().auth
     token, expires_at = issue_token(auth_cfg.password_hash, auth_cfg.session_ttl_hours)
     return LoginResponse(
         token=token,
@@ -1149,6 +1143,8 @@ def get_logs(
     if concern == "stream":
         if not slug:
             raise HTTPException(status_code=400, detail="slug required when concern=stream")
+        if slug in (".", "..") or any(c in slug for c in "/\\\0"):
+            raise HTTPException(status_code=400, detail="invalid stream slug")
         log_path = lp.streams_dir / f"{slug}.log"
     else:
         log_path = path_map.get(concern)
@@ -1844,7 +1840,7 @@ def deduplicate_library(
         raise HTTPException(status_code=503, detail="Zotero not configured")
     if sensitivity is None:
         from prismarium.utils.config import ConfigLoader
-        sensitivity = ConfigLoader().load().analysis.nltk_dedup_sensitivity
+        sensitivity = ConfigLoader().config.analysis.nltk_dedup_sensitivity
     if sensitivity not in ("low", "medium", "high"):
         raise HTTPException(status_code=422, detail="sensitivity must be low, medium, or high")
     job_id = str(uuid.uuid4())
