@@ -316,9 +316,9 @@ def _build_zotero() -> ZoteroClient:
     except ConfigError:
         raise
     except Exception as exc:
-        # Fall back to an unconfigured client rather than crashing startup --
-        # is_available()/status() degrade gracefully on missing/bad credentials,
-        # no separate "offline mode" construction path needed.
+        # Zotero is optional: a named but unset key variable (a deployment that
+        # leaves the secret out) starts the server with an unconfigured client,
+        # which is_available()/status() treat as offline.
         _log.warning("zotero client config failed, falling back to unconfigured client: %s", exc)
         from prismarium.integrations.zotero.client import ZoteroAPIConfig
         return ZoteroClient(ZoteroAPIConfig(api_key="", library_id="", library_type="user"))

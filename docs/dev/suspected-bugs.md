@@ -49,14 +49,6 @@ axiom.
   in place (title, authors, tags, year, DOI, kind, journal, volume, issue, pages, publisher, URL, item type).
   Verification: read the request model; whether `PUT /notes/{slug}` also rewrites a Source's body was not checked.
 
-## A missing Zotero environment variable is swallowed at startup
-
-- **Where:** `prismarium/server/app.py` — the Zotero client factory.
-- **Behavior:** `ZoteroConfig.resolve_api_key()` raises when `api_key_env` names an unset variable, but
-  the factory catches every exception, logs a warning and carries on with an unconfigured client. The
-  fail-loud contract documented on `resolve_api_key` therefore does not reach the user.
-- **Verification:** read.
-
 ## The knowledge-graph process is reachable on every interface and has no access control
 
 - **Where:** `prismarium/server/supervisor.py` (the `kg` worker) and `prismarium/server/kg_app.py`.

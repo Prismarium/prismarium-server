@@ -496,6 +496,27 @@ def test_a_lookup_that_fails_inside_the_client_is_404_not_500(isolated_client, z
     assert isolated_client.post("/zotero/import/BROKEN").status_code == 404
 
 
+# ── an unset key variable: the server starts with Zotero not configured, and the resolver says why ──
+
+def test_a_missing_zotero_variable_starts_the_server_with_zotero_not_configured(tmp_path, monkeypatch):
+    from prismarium.server import app as app_module
+
+    config = tmp_path / "c.toml"
+    config.write_text('[sources.zotero]\napi_key_env = "NO_SUCH_ZOTERO_VARIABLE"\nlibrary_id = "1"\n')
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(config))
+    monkeypatch.delenv("NO_SUCH_ZOTERO_VARIABLE", raising=False)
+    client = app_module._build_zotero()
+    assert client.is_available() is False
+
+
+def test_the_resolver_raises_for_a_missing_variable_which_is_what_status_reports(monkeypatch):
+    from prismarium.utils.config import ZoteroConfig
+
+    monkeypatch.delenv("NO_SUCH_ZOTERO_VARIABLE", raising=False)
+    with pytest.raises(RuntimeError, match="NO_SUCH_ZOTERO_VARIABLE"):
+        ZoteroConfig(api_key_env="NO_SUCH_ZOTERO_VARIABLE").resolve_api_key()
+
+
 def test_importing_a_second_paper_with_the_same_first_author_and_year_gets_its_own_citekey(isolated_client, vault, zotero):
     zotero.get_pdf_bytes.return_value = None
     zotero.get_item.return_value = _zotero_item(key="K1", title="First paper")
