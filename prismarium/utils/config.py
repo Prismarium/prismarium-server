@@ -17,7 +17,6 @@ class ZoteroConfig(BaseModel):
     """Zotero API configuration"""
     model_config = ConfigDict(arbitrary_types_allowed=True)
     
-    enabled: bool = Field(False, description="Whether Zotero integration is enabled")
     api_key: Optional[str] = Field(None, description="Zotero API key — prefer api_key_env instead")
     api_key_env: Optional[str] = Field(
         None,
@@ -540,11 +539,7 @@ class ConfigLoader:
             library_id = zotero_config.resolve_library_id()
         except RuntimeError:
             return False
-        return (
-            zotero_config.enabled and
-            api_key is not None and
-            library_id is not None
-        )
+        return api_key is not None and library_id is not None
 
 
 class _LazyConfig:

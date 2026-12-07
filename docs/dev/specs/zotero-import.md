@@ -97,7 +97,7 @@ importing a whole collection in one call, and syncing Zotero notes or annotation
 
 ## Known gaps
 
-- A missing Zotero environment variable is swallowed at startup, and `sources.zotero.enabled` has no effect; see
+- A missing Zotero environment variable is swallowed at startup; see
   [suspected bugs](../suspected-bugs.md#a-missing-zotero-environment-variable-is-swallowed-at-startup).
 
 ## Related

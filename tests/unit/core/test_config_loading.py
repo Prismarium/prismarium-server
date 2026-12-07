@@ -239,3 +239,14 @@ def test_the_search_agent_does_not_fall_back_to_built_in_settings_when_the_file_
     from prismarium.agents.search_agent import SearchAgent
     with pytest.raises(ConfigError):
         SearchAgent()
+
+
+def test_zotero_has_no_enabled_switch_and_a_file_that_sets_one_still_loads(isolated, tmp_path):
+    from prismarium.utils.config import ZoteroConfig
+
+    assert not hasattr(ZoteroConfig(), "enabled")
+    old = tmp_path / "old.toml"
+    old.write_text('[sources.zotero]\nenabled = false\napi_key = "k"\nlibrary_id = "1"\n')
+    loader = ConfigLoader(old)
+    assert loader.config.sources.zotero.api_key == "k"
+    assert loader.has_zotero_credentials() is True        # the credentials decide, whatever `enabled` said

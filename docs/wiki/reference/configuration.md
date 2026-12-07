@@ -41,7 +41,6 @@ Values shown are the defaults unless a comment says otherwise.
 vault_root = ""                  # empty = ~/prismarium-vault
 
 [sources.zotero]
-enabled = false                  # not consulted by the server; credentials decide
 api_key = ""                     # or api_key_env = "ZOTERO_API_KEY"
 library_id = ""                  # or library_id_env = "ZOTERO_LIBRARY_ID"
 library_type = "user"            # "user" | "group"
