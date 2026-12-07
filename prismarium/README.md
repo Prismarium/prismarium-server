@@ -11,7 +11,7 @@ The Python package behind `prismarium serve`. For how the processes fit together
 | `services/` | The vault (`vault.py`), the semantic index (`chroma_service.py`), the knowledge graph (`knowledge_graph_service.py`), the stream runner (`stream_runner.py`), duplicate detection (`dedup.py`), rate limiting, rendering, and the chat's LLM, tools, prompts and rendering (`chat_*.py`) |
 | `agents/` | LLM-driven components: search, analysis, report, Zotero, chat, and the chat's session graph and orchestrator |
 | `integrations/` | `sources/` has one module per academic source; `zotero/` is the Zotero Web API client |
-| `storage/` | The Pydantic models (`models/`), the pending-write queue and the JSON Schema export |
+| `storage/` | The Pydantic models (`models/`), and the JSON Schema export |
 | `schema_gov/` | Versioned persisted formats and their migrations |
 | `cli/` | The `prismarium` command (Click) |
 | `utils/` | Configuration loading, text helpers, vault path helpers |

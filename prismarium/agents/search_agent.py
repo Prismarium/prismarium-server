@@ -33,14 +33,16 @@ class SearchAgent:
     def __init__(self):
         self.validation_criteria = AcademicValidationCriteria()
 
+        from ..utils.config import ConfigError, ConfigLoader
         try:
-            from ..utils.config import ConfigLoader
             cfg = ConfigLoader().get_search_config()
             self.default_sources: List[str] = list(cfg.sources)
             self.min_confidence_score: float = cfg.min_confidence_score
             self.prefer_high_quality: bool = cfg.prefer_high_quality
             self.require_academic_validation: bool = cfg.require_academic_validation
             self._sources: Dict[str, Source] = build_sources(cfg)
+        except ConfigError:
+            raise
         except Exception as exc:
             logger.warning("search config load failed, falling back to hardcoded defaults: %s", exc)
             self.default_sources = ["semanticscholar", "arxiv"]
@@ -197,6 +199,7 @@ class SearchAgent:
                 rejected += 1
                 continue
 
+            paper.confidence_score = confidence
             logger.debug("%s paper accepted with confidence: %.2f", paper.source, confidence)
             accepted.append(paper)
         return accepted, rejected

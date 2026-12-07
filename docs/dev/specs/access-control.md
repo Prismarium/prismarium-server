@@ -91,12 +91,12 @@ and the `oidc` mode.
   Uvicorn then replaces the client address with the first address of `X-Forwarded-For`, from any sender, before the
   application sees the request. So R2's trusted-proxy rule never applies, and a client on any network that sends
   `X-Forwarded-For: 127.0.0.1` is classified `local`: no password, and the `wan` refusal (R3) does not apply. This
-  was reproduced with uvicorn's own middleware. Until it is fixed, the zone rules are not a security boundary; see
-  [suspected bugs](../suspected-bugs.md#the-forwarded-header-lets-any-client-choose-its-own-access-zone).
+  was reproduced with uvicorn's own middleware. Until access control is designed, the zone rules are not a security boundary; see
+  [known limitations](../known-limitations.md#access-control-is-not-a-security-boundary-yet).
 - The web process (`web_app.py`) and the knowledge-graph process (`kg_app.py`) add no zone or token check. The web
   process serves the built UI and one `POST /reload/ui`; the knowledge-graph process serves its whole API. Both are
   reachable by anyone who can reach their ports. See
-  [suspected bugs](../suspected-bugs.md#the-knowledge-graph-process-is-reachable-on-every-interface-and-has-no-access-control).
+  [known limitations](../known-limitations.md#access-control-is-not-a-security-boundary-yet).
 - `server.host` and `server.port` are accepted but unused; the `--host` and `--port` options of `prismarium serve`
   decide. The field descriptions say so.
 

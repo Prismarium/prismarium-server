@@ -94,14 +94,14 @@ def test_saving_a_note_keeps_the_old_text_when_the_write_fails(vault, monkeypatc
 
 # ── renaming and deleting ────────────────────────────────────────────────────
 
-def test_renaming_a_note_leaves_links_to_the_old_name_unchanged_and_broken(vault):
+def test_renaming_a_note_points_links_to_it_at_the_new_name(vault):
     vault.create_note("Old Name", "target")
     linker = vault.create_note("Linker", "see [[old-name]]")
     client.post("/nodes/old-name/rename", json={"title": "New Name"})
-    assert "[[old-name]]" in linker.path.read_text()
+    assert "[[new-name]]" in linker.path.read_text() and "old-name" not in linker.path.read_text()
     from prismarium.services.renderer import render
     _, broken, _ = render(vault.get_note("linker").body, vault)
-    assert broken == ["old-name"]
+    assert broken == []
 
 
 def test_deleting_a_node_that_does_not_exist_is_404(vault):
@@ -131,11 +131,10 @@ def test_creating_a_folder_outside_the_vault_or_in_a_reserved_place_is_400(vault
     assert client.post("/dirs", json={"path": path}).status_code == 400
 
 
-def test_the_tree_lists_folders_and_files_and_leaves_out_chats_streams_hidden_and_empty_folders(vault):
+def test_the_tree_lists_folders_and_files_and_leaves_out_chats_streams_and_hidden_folders(vault):
     vault.create_note("A note")
     (vault.root / "projects").mkdir()
     (vault.root / "projects" / "deep.md").write_text("---\ntype: note\ntitle: Deep\n---\nb")
-    (vault.root / "empty-dir").mkdir()
     (vault.root / ".hidden").mkdir()
     (vault.root / ".hidden" / "h.md").write_text("h")
     vault.create_chat("A chat")
@@ -143,15 +142,27 @@ def test_the_tree_lists_folders_and_files_and_leaves_out_chats_streams_hidden_an
     tree = client.get("/tree").json()
     names = {n["name"] for n in tree}
     assert {"notes", "projects"} <= names
-    assert not names & {"empty-dir", ".hidden", "chats", "streams"}
+    assert not names & {".hidden", "chats", "streams"}
     projects = next(n for n in tree if n["name"] == "projects")
     assert projects["kind"] == "dir" and projects["children"][0]["slug"] == "deep"
 
 
-def test_a_folder_just_created_does_not_yet_appear_in_the_tree(vault):
-    """Characterizes the tree's rule that empty folders are left out; see docs/dev/specs/vault-and-nodes.md."""
+def test_a_folder_just_created_appears_in_the_tree_before_it_holds_anything(vault):
     client.post("/dirs", json={"path": "brand-new"})
-    assert "brand-new" not in {n["name"] for n in client.get("/tree").json()}
+    node = next(n for n in client.get("/tree").json() if n["name"] == "brand-new")
+    assert node["kind"] == "dir" and node["children"] == []
+
+
+def test_a_nested_empty_folder_appears_under_its_parent(vault):
+    client.post("/dirs", json={"path": "outer/inner"})
+    outer = next(n for n in client.get("/tree").json() if n["name"] == "outer")
+    assert [c["name"] for c in outer["children"]] == ["inner"]
+
+
+def test_a_folder_holding_only_files_the_tree_does_not_list_still_appears(vault):
+    (vault.root / "attachments").mkdir()
+    (vault.root / "attachments" / "scan.pdf").write_bytes(b"%PDF")
+    assert "attachments" in {n["name"] for n in client.get("/tree").json()}
 
 
 def test_assets_of_an_allowed_type_are_served(vault):

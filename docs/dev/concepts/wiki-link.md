@@ -34,4 +34,4 @@ taken as the slug.
 ## Relevant axioms
 
 > Broken citations surface. See [Axiom 6](../ontology.md).
-> `slug` is stable. See [Axiom 9](../ontology.md).
+> A rename rewrites links to the old slug, so links stay valid. See [Axiom 9](../ontology.md).

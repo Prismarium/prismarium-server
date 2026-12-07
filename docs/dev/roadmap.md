@@ -15,7 +15,6 @@ active feature work, not "is this usable yet." Core pipeline:
 | Literature review report generation | ✅ Done |
 | Research Streams | ✅ Done |
 | Zotero Web API client (Web API only, everywhere — no local Desktop API path) | ✅ Done |
-| Offline write queue | ✅ Done |
 | Academia.edu, ResearchGate, JSTOR/Web of Science, grey literature | 🚫 Not planned — no reliable API for any of them, see Phase 3 |
 
 ---

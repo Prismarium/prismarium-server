@@ -30,7 +30,7 @@ not argue for a decision (that is an ADR). It links to both.
 | [Duplicate detection](deduplication.md) | implemented |
 | [Rendering, citations and untrusted content](rendering-and-safety.md) | implemented |
 | [Knowledge-graph views and diagnostics](knowledge-graph-api.md) | implemented |
-| [Offline mode and the write queue](offline-mode.md) | partly implemented: the queue is never filled |
+| [Offline mode and retrying](offline-mode.md) | implemented |
 | [Status, logs and the home page](operations.md) | implemented |
 | [Process supervision and reload](supervision-and-reload.md) | implemented |
 | [Compute pools](compute-pools.md) | implemented |

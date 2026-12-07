@@ -9,7 +9,7 @@ against what's loaded and reloads only the affected subsystems), and `auth
 hash-password` (bootstraps server.auth.password_hash before any server/
 password exists).
 Everything else — literature review, research streams, Zotero duplicates/
-stats/status, syncing the offline pending-write queue — is API-only now
+stats/status — is API-only now
 (see docs/wiki/reference/cli.md's "Moved to the API" section for the exact routes).
 """
 
@@ -19,6 +19,58 @@ import click
 
 from .commands.auth import auth_group
 from .commands.schema import schema_group
+
+
+_BACKEND_NAMES = {"ollama": "Ollama", "llama_cpp": "llama.cpp", "openrouter": "OpenRouter"}
+
+
+def _check_backend(
+    label: str, provider: str, base_url: str, api_key_env: str | None, key_required: bool,
+    verbose: bool, wsl: bool, llm_host: str,
+) -> bool:
+    """Print one backend's status and return whether it is usable. A local server (Ollama, llama.cpp) is asked for
+    its model list; a cloud provider is not contacted, its API key variable is checked instead."""
+    import os
+    import requests as _req
+
+    name = _BACKEND_NAMES.get(provider, provider)
+    if provider == "openrouter":
+        if not api_key_env:
+            if key_required:
+                click.echo(f"  ❌ {label}: {name} needs an api_key_env naming the variable that holds the key")
+                return False
+            click.echo(f"  ✅ {label}: {name} (no api_key_env set)")
+            return True
+        if not os.environ.get(api_key_env):
+            click.echo(f"  ❌ {label}: {name} key variable {api_key_env} is not set")
+            return False
+        click.echo(f"  ✅ {label}: {name}, key in {api_key_env}")
+        return True
+
+    root = base_url.rstrip("/")
+    root = root[:-3] if root.endswith("/v1") else root
+    url = f"{root}/api/tags" if provider == "ollama" else f"{root}/v1/models"
+    where = root.removeprefix("http://").removeprefix("https://")
+    try:
+        resp = _req.get(url, timeout=5)
+    except Exception:
+        click.echo(f"  ❌ {label}: {name}: cannot connect to {where}")
+        if wsl and provider == "ollama":
+            windows_ip = _wsl_windows_ip()
+            click.echo("    In WSL, Ollama must run on Windows with OLLAMA_HOST=0.0.0.0:11434")
+            click.echo(f"    Then set in config: host: \"{windows_ip}:11434\"")
+            click.echo("    Or add to ~/.bashrc:")
+            click.echo("      export OLLAMA_HOST=$(ip route show | grep default | awk '{print $3}'):11434")
+        return False
+    if resp.status_code != 200:
+        click.echo(f"  ❌ {label}: {name}: server error {resp.status_code}")
+        return False
+    click.echo(f"  ✅ {label}: {name}: connected ({where})")
+    if verbose:
+        body = resp.json()
+        models = body.get("models") if provider == "ollama" else body.get("data")
+        click.echo(f"     Models available: {len(models or [])}")
+    return True
 
 
 @click.group()
@@ -111,24 +163,12 @@ def status(verbose: bool):
             if verbose:
                 click.echo(f"     LLM:    {config.get('llm.provider', 'ollama')} / {config.get('llm.model', 'qwen2.5:7b-32k')}")
                 click.echo(f"     Output: {config.get('output.directory', './outputs')}")
-                click.echo(f"     Zotero: enabled={config.get('sources.zotero.enabled', False)}")
+                click.echo(f"     Zotero: {'credentials set' if config.has_zotero_credentials() else 'no credentials'}")
         except Exception as exc:
             click.echo(f"  ❌ Config error: {exc}")
             all_good = False
 
-    # 2. Pending write queue
-    click.echo("\n📬 Pending Write Queue:")
-    try:
-        from ..storage.pending_queue import PendingWriteQueue
-        q = PendingWriteQueue()
-        if q:
-            click.echo(f"  ⏳ {q.pending_count} action(s) queued for Zotero sync")
-        else:
-            click.echo("  ✅ Queue empty")
-    except Exception as exc:
-        click.echo(f"  ❌ Queue error: {exc}")
-
-    # 3. Zotero — prismarium only talks to Zotero via its Web API (confirmed
+    # 2. Zotero — prismarium only talks to Zotero via its Web API (confirmed
     # 2026-07-27; there is no local Zotero Desktop integration anymore).
     click.echo("\n📚 Zotero Integration:")
     if config is None:
@@ -170,7 +210,7 @@ def status(verbose: bool):
             click.echo("    Get your user ID at: https://www.zotero.org/settings/keys")
             all_good = False
 
-    # 4. Dependencies
+    # 3. Dependencies
     click.echo("\n📦 Dependencies:")
     for pkg in ['requests', 'pydantic', 'yaml', 'pyzotero', 'click']:
         spec = importlib.util.find_spec(pkg)
@@ -179,31 +219,21 @@ def status(verbose: bool):
         if not spec:
             all_good = False
 
-    # 5. LLM
-    click.echo("\n🤖 LLM (Ollama):")
+    # 5. Language-model and embedding backends: each one the configuration actually uses
+    click.echo("\n🤖 Language-model backends:")
     if config is None:
         click.echo("  ⚠️  Skipped — fix config first")
     else:
-        llm_host = config.get('llm.host', 'localhost:11434')
-        try:
-            resp = _req.get(f"http://{llm_host}/api/tags", timeout=5)
-            if resp.status_code == 200:
-                click.echo(f"  ✅ Ollama: connected ({llm_host})")
-                if verbose:
-                    models = resp.json().get('models', [])
-                    click.echo(f"     Models available: {len(models)}")
-            else:
-                click.echo(f"  ❌ Ollama: server error {resp.status_code}")
+        cfg = config.config
+        llm_host = cfg.llm.host
+        checks = [
+            ("LLM (knowledge graph)", cfg.llm.provider, cfg.llm.base_url, cfg.llm.api_key_env, True),
+            ("Chat", cfg.chat.provider, cfg.chat.base_url or f"http://{llm_host}", cfg.chat.api_key_env, True),
+            ("Embeddings", cfg.retrieval.provider, cfg.retrieval.ollama_base_url, None, False),
+        ]
+        for label, provider, base_url, api_key_env, required_key in checks:
+            if not _check_backend(label, provider, base_url, api_key_env, required_key, verbose, wsl, llm_host):
                 all_good = False
-        except Exception:
-            click.echo(f"  ❌ Ollama: cannot connect to {llm_host}")
-            if wsl:
-                windows_ip = _wsl_windows_ip()
-                click.echo("    In WSL, Ollama must run on Windows with OLLAMA_HOST=0.0.0.0:11434")
-                click.echo(f"    Then set in config: host: \"{windows_ip}:11434\"")
-                click.echo("    Or add to ~/.bashrc:")
-                click.echo("      export OLLAMA_HOST=$(ip route show | grep default | awk '{print $3}'):11434")
-            all_good = False
 
     click.echo("\n" + "=" * 40)
     if all_good:
@@ -231,6 +261,11 @@ def serve(host: str, port: int, web_port: int, chroma_port: int, kg_port: int, s
     except ImportError:
         raise click.ClickException("uvicorn not installed — run: pip install 'prismarium[server]'")
     from ..server.supervisor import main as supervisor_main
+    from ..utils.config import ConfigError, ConfigLoader
+    try:
+        ConfigLoader()
+    except ConfigError as exc:
+        raise click.ClickException(str(exc))
     click.echo(f"Starting Prismarium — API http://{host}:{port}  Web http://{host}:{web_port}")
     supervisor_main(
         host=host, api_port=port, web_port=web_port,
@@ -248,6 +283,8 @@ def reload_config(port: int):
     import requests as _req
     try:
         r = _req.post(f"http://127.0.0.1:{port}/reload", timeout=15)
+        if r.status_code == 422:
+            raise click.ClickException(f"{r.json().get('detail', 'invalid config')}; nothing was reloaded")
         r.raise_for_status()
     except _req.RequestException as exc:
         raise click.ClickException(f"could not reach the API at port {port}: {exc}")

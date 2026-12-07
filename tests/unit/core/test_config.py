@@ -87,7 +87,6 @@ library_id = "12345"
             self.assertEqual(config_loader.config.llm.provider, 'ollama')
             
             # Test Zotero config
-            self.assertTrue(config_loader.config.sources.zotero.enabled)
             self.assertEqual(config_loader.config.sources.zotero.api_key, 'test_key')
             
         finally:
@@ -212,11 +211,21 @@ index_extensions = ["md", ".yaml"]
         with self.assertRaises(ValidationError):
             LLMConfig(provider='anthropic')
 
-    def test_llm_resolve_api_key_ollama_returns_placeholder_ignoring_api_key_env(self):
-        # Local OpenAI-compat servers don't check the key at all -- must not
-        # even look at api_key_env (or raise if it's unset) for this provider.
+    def test_llm_resolve_api_key_ollama_without_api_key_env_returns_the_placeholder(self):
         cfg = LLMConfig(provider='ollama')
         self.assertEqual(cfg.resolve_api_key(), 'ollama')
+
+    def test_llm_resolve_api_key_honours_api_key_env_for_a_local_provider(self):
+        for provider in ('ollama', 'llama_cpp'):
+            cfg = LLMConfig(provider=provider, api_key_env='LLM_LOCAL_KEY_VAR')
+            with patch.dict(os.environ, {'LLM_LOCAL_KEY_VAR': 'keyed-endpoint-secret'}):
+                self.assertEqual(cfg.resolve_api_key(), 'keyed-endpoint-secret')
+
+    def test_llm_resolve_api_key_raises_for_a_local_provider_whose_named_variable_is_unset(self):
+        cfg = LLMConfig(provider='llama_cpp', api_key_env='LLM_LOCAL_KEY_VAR_UNSET')
+        os.environ.pop('LLM_LOCAL_KEY_VAR_UNSET', None)
+        with self.assertRaises(RuntimeError):
+            cfg.resolve_api_key()
 
     def test_llm_resolve_api_key_llama_cpp_returns_placeholder(self):
         cfg = LLMConfig(provider='llama_cpp')
@@ -240,21 +249,13 @@ index_extensions = ["md", ".yaml"]
 
     def test_validation_errors(self):
         """Test that Pydantic validation catches invalid configurations."""
-        # Test invalid output format
-        with self.assertRaises(ValidationError):
-            from prismarium.utils.config import OutputConfig
-            OutputConfig(format='invalid_format', directory='outputs')
-        
         # Test invalid library type  
         with self.assertRaises(ValidationError):
             from prismarium.utils.config import ZoteroConfig
             ZoteroConfig(
-                enabled=True,
                 api_key="test",
                 library_id="123",
                 library_type='invalid',
-                include_notes=False,
-                include_attachments=False,
             )
         
         # Test invalid search limit
@@ -299,7 +300,6 @@ index_extensions = ["md", ".yaml"]
         
         # Test with credentials
         config_loader = ConfigLoader()
-        config_loader.config.sources.zotero.enabled = True
         config_loader.config.sources.zotero.api_key = 'test_key'
         config_loader.config.sources.zotero.library_id = '12345'
 
@@ -326,7 +326,6 @@ index_extensions = ["md", ".yaml"]
         # check used in several places with no exception handling of its own.
         with patch('prismarium.utils.config.Path.exists', return_value=False):
             config_loader = ConfigLoader()
-        config_loader.config.sources.zotero.enabled = True
         config_loader.config.sources.zotero.library_id = '12345'
         config_loader.config.sources.zotero.api_key_env = 'ZOTERO_TEST_KEY_VAR_UNSET'
         os.environ.pop('ZOTERO_TEST_KEY_VAR_UNSET', None)
@@ -351,7 +350,6 @@ index_extensions = ["md", ".yaml"]
     def test_has_zotero_credentials_false_when_library_id_env_missing(self):
         with patch('prismarium.utils.config.Path.exists', return_value=False):
             config_loader = ConfigLoader()
-        config_loader.config.sources.zotero.enabled = True
         config_loader.config.sources.zotero.api_key = 'test_key'
         config_loader.config.sources.zotero.library_id_env = 'ZOTERO_TEST_LIBID_VAR_UNSET'
         os.environ.pop('ZOTERO_TEST_LIBID_VAR_UNSET', None)
