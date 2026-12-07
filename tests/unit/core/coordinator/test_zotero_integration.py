@@ -270,3 +270,29 @@ class TestCoordinatorZoteroIntegration(CoordinatorTestBase):
             
             # Verify debug message about no papers meeting threshold
             self.assert_debug_message_printed(mock_print, 'No papers meet minimum confidence threshold')
+
+class TestCoordinatorWithARealZoteroAgent(CoordinatorTestBase):
+    """The coordinator's Zotero steps run against a real ZoteroAgent and ZoteroClient; only pyzotero is replaced."""
+
+    def _real_agent(self, items):
+        from prismarium.agents.zotero_agent import ZoteroAgent
+        from prismarium.utils.config import ZoteroConfig
+
+        class _Pyzotero:
+            def items(self, **kw): return items
+            def everything(self, result): return result
+
+        agent = ZoteroAgent(ZoteroConfig(api_key="k", library_id="1"))
+        agent.client._client = _Pyzotero()
+        return agent
+
+    def test_a_paper_already_in_the_library_is_found_as_a_duplicate(self):
+        paper = self.sample_papers[0]
+        record = {"key": "K1", "version": 1, "data": {"key": "K1", "itemType": "journalArticle", "title": paper.title}}
+        self.coordinator.zotero_agent = self._real_agent([record])
+        self.assertTrue(self.coordinator._check_zotero_duplicate_simple(paper))
+
+    def test_a_paper_not_in_the_library_is_not_a_duplicate(self):
+        record = {"key": "K1", "version": 1, "data": {"key": "K1", "itemType": "journalArticle", "title": "Something else"}}
+        self.coordinator.zotero_agent = self._real_agent([record])
+        self.assertFalse(self.coordinator._check_zotero_duplicate_simple(self.sample_papers[0]))

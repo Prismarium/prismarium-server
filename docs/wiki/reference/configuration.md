@@ -19,9 +19,9 @@ mkdir -p ~/.config/prismarium
 cp config.example.toml ~/.config/prismarium/config.toml
 ```
 
-> **A file that fails to parse or validate is not applied.** Prismarium logs the error and starts
-> with the defaults for *every* section, so a typo in one value silently resets all of them.
-> After editing, run `prismarium status` and check the server log.
+> **A file that fails to parse or validate is refused, never partly applied.** `prismarium serve`
+> does not start and prints the file and the setting at fault. `prismarium reload-config` reports the
+> error and leaves the running configuration as it is. A missing file gives the defaults.
 
 Changes take effect on restart. For some sections `prismarium reload-config` applies them to a
 running server — see the [CLI reference](cli.md).
