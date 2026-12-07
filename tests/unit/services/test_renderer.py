@@ -146,12 +146,25 @@ def test_the_citation_index_maps_each_front_matter_citekey_to_its_files_name(vau
     assert _build_citekey_index(vault) == {"smith2024": "smith2024"}
 
 
-def test_a_citation_in_a_note_is_currently_rendered_as_a_wikilink_and_never_as_a_citation(vault):
-    """Characterizes the bug in docs/dev/suspected-bugs.md; change this test when it is fixed."""
+def test_a_citation_in_a_note_is_rendered_as_a_citation_that_links_to_its_source(vault):
     vault.create_source_from_citekey("smith2024", "A Paper", "body", zotero_key="K", authors=["J Smith"], tags=[])
-    html, broken_links, broken_citations = render("As shown [[@smith2024]]; also [[@nobody1999]].", vault)
-    assert 'class="citation"' not in html and 'href="#note:@smith2024"' in html
-    assert broken_links == ["@nobody1999"] and broken_citations == ["nobody1999"]     # the unknown key is reported twice
+    html, broken_links, broken_citations = render("As shown [[@smith2024]].", vault)
+    assert 'class="citation"' in html and 'href="#source:smith2024"' in html and 'data-citekey="smith2024"' in html
+    assert "wikilink" not in html and broken_links == [] and broken_citations == []
+
+
+def test_an_unknown_citation_is_reported_once_and_only_as_a_citation(vault):
+    html, broken_links, broken_citations = render("See [[@nobody1999]].", vault)
+    assert 'class="broken-citation"' in html and "broken-wikilink" not in html
+    assert broken_links == [] and broken_citations == ["nobody1999"]
+
+
+def test_citations_wikilinks_and_transclusions_in_one_note_each_get_their_own_treatment(vault):
+    vault.create_source_from_citekey("smith2024", "A Paper", "body", zotero_key="K", authors=["J Smith"], tags=[])
+    vault.create_note(title="Other", body="other body")
+    html, broken_links, broken_citations = render("[[@smith2024]] [[other]] [[missing]]", vault)
+    assert 'class="citation"' in html and 'class="wikilink"' in html and 'href="#note:other"' in html
+    assert broken_links == ["missing"] and broken_citations == []
 
 
 # ── links ────────────────────────────────────────────────────────────────────

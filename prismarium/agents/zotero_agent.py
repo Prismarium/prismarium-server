@@ -11,7 +11,8 @@ from typing import List, Dict, Any, Optional, Tuple
 from pydantic import BaseModel, Field, field_validator
 
 from ..utils.config import ZoteroConfig
-from ..integrations.zotero import ZoteroClientError
+from ..integrations.zotero import ZoteroClient, ZoteroClientError
+from ..integrations.zotero.client import ZoteroAPIConfig
 from ..storage.models import ZoteroItem, ZoteroCollection, ZoteroItemType
 
 logger = logging.getLogger(__name__)
@@ -107,19 +108,19 @@ class ZoteroAgent:
         Args:
             config: ZoteroConfig with API credentials
         """
-        self.config = config
-        
-        # Validate required fields
-        if not config.api_key or not config.library_id:
+        api_key = config.resolve_api_key()
+        library_id = config.resolve_library_id()
+        if not api_key or not library_id:
             raise ValueError("ZoteroConfig must have api_key and library_id for API access")
-        
-        # Create a simplified client using just the zotero config for now
-        # TODO: Update to use proper unified client with full Prismarium config
+
         self.config = config
-        self.client = None  # Will be initialized when needed
+        self.library_id = library_id
+        self.client = ZoteroClient(ZoteroAPIConfig(
+            api_key=api_key, library_id=library_id, library_type=config.library_type,
+        ))
         self._collections_cache: Optional[List[ZoteroCollection]] = None
-        
-        logger.info(f"Initialized ZoteroAgent for {config.library_type} library {config.library_id}")
+
+        logger.info(f"Initialized ZoteroAgent for {config.library_type} library {library_id}")
     
     def test_connection(self) -> bool:
         """Test Zotero connection"""
@@ -137,11 +138,7 @@ class ZoteroAgent:
         """
         if self._collections_cache is None or refresh_cache:
             try:
-                collection_data = self.client.get_collections()
-                self._collections_cache = [
-                    ZoteroCollection.from_zotero_data(data) 
-                    for data in collection_data
-                ]
+                self._collections_cache = self.client.get_all_collections()
                 logger.info(f"Loaded {len(self._collections_cache)} collections")
             except ZoteroClientError as e:
                 logger.error(f"Failed to load collections: {e}")
@@ -186,18 +183,15 @@ class ZoteroAgent:
             # If specific collections are requested
             if criteria.collections:
                 for collection_key in criteria.collections:
-                    items = self.client.get_collection_items(collection_key)
-                    papers.extend([ZoteroItem.from_zotero_data(item) for item in items])
+                    papers.extend(self.client.get_collection_items(collection_key))
             
             # If query search is requested
             elif criteria.query:
-                items = self.client.search_items(criteria.query, limit=criteria.limit)
-                papers.extend([ZoteroItem.from_zotero_data(item) for item in items])
+                papers.extend(self.client.search_items(criteria.query, limit=criteria.limit))
             
             # Otherwise get all items
             else:
-                items = self.client.get_items(limit=criteria.limit)
-                papers.extend([ZoteroItem.from_zotero_data(item) for item in items])
+                papers.extend(self.client.get_items(limit=criteria.limit))
             
             # Apply additional filters
             papers = self._apply_filters(papers, criteria)
@@ -318,8 +312,7 @@ class ZoteroAgent:
             collections = self.get_collections()
             
             # Get a sample of items to analyze
-            sample_items = self.client.get_items(limit=50)
-            items = [ZoteroItem.from_zotero_data(item) for item in sample_items]
+            items = self.client.get_items(limit=50)
             
             # Analyze item types
             item_types = {}
@@ -336,7 +329,7 @@ class ZoteroAgent:
             year_range = (min(years), max(years)) if years else None
 
             summary = ZoteroLibrarySummary(
-                library_id=self.config.library_id,
+                library_id=self.library_id,
                 library_type=self.config.library_type,
                 collections_count=len(collections),
                 sample_items_count=len(items),
@@ -358,7 +351,7 @@ class ZoteroAgent:
             logger.error(f"Failed to generate library summary: {e}")
             return ZoteroLibrarySummary(
                 error=str(e),
-                library_id=self.config.library_id,
+                library_id=self.library_id,
                 library_type=self.config.library_type,
             )
 
