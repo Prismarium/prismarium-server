@@ -94,15 +94,6 @@ axiom.
   in place (title, authors, tags, year, DOI, kind, journal, volume, issue, pages, publisher, URL, item type).
   Verification: read the request model; whether `PUT /notes/{slug}` also rewrites a Source's body was not checked.
 
-## `sources.zotero.enabled` has no effect
-
-- **Where:** `prismarium/utils/config.py` — `ZoteroConfig.enabled`, `ConfigLoader.has_zotero_credentials`.
-- **Behavior:** only `has_zotero_credentials()` checks `enabled`, and nothing in the product calls it
-  (only tests do). The server decides with `ZoteroClient.is_available()`, which looks at the API key and
-  library ID alone, so `enabled = false` does not turn Zotero off. `prismarium status` prints the value, and
-  the review auto-save in `coordinator.py` reads it behind a flag that cannot be set (see above).
-- **Verification:** read; searched the package for every caller.
-
 ## A missing Zotero environment variable is swallowed at startup
 
 - **Where:** `prismarium/server/app.py` — the Zotero client factory.
