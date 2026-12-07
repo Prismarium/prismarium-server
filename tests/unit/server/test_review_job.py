@@ -108,3 +108,13 @@ def test_an_exception_anywhere_in_the_job_becomes_an_error(ran, monkeypatch):
     monkeypatch.setattr(app_module, "PrismariumCoordinator", MagicMock(side_effect=RuntimeError("could not start")))
     app_module._run_review("j", app_module.ReviewRequest(topic="t"))
     assert app_module._jobs["j"]["status"] == "error" and "could not start" in app_module._jobs["j"]["errors"][0]
+
+
+def test_a_review_request_ignores_the_removed_zotero_only_key(monkeypatch):
+    submitted = []
+    monkeypatch.setattr(app_module, "_jobs", {})
+    monkeypatch.setattr(app_module._executor, "submit", lambda fn, *a: submitted.append(a))
+    r = client.post("/review", json={"topic": "graphs", "zotero_only": True})
+    assert r.status_code == 202 and submitted[0][1].topic == "graphs"
+    assert "zotero_only" not in app_module.ReviewRequest.model_fields
+    assert "zotero_only" not in client.get("/openapi.json").text
