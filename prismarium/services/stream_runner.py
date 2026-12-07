@@ -254,7 +254,11 @@ def run_stream(
             total_papers=stream.total_papers + papers_saved,
         )
     else:
-        next_update = (datetime.now() + _RETRY_WHEN_NOTHING_COULD_BE_SAVED) if days else None
+        retry_at = datetime.now() + _RETRY_WHEN_NOTHING_COULD_BE_SAVED
+        # A forced run before the stream was due must not bring its schedule forward.
+        next_update = stream.next_update if stream.next_update and stream.next_update > retry_at else retry_at
+        if not days:
+            next_update = None
         vault.save_stream(slug, next_update=next_update)
 
     elapsed_ms = (time.monotonic() - _run_t0) * 1000

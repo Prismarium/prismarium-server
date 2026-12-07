@@ -65,7 +65,8 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
 - **R16.** After a run, `total_papers` grows by the number saved, `last_updated` is now, and
   `next_update` is now plus 1, 7 or 30 days, or empty for `manual`. When nothing could be saved because Zotero was
   unreachable or the stream's collection could not be made, `last_updated` and `total_papers` are left alone and
-  `next_update` is one hour from now (still empty for `manual`), so the stream is tried again soon.
+  `next_update` is one hour from now (still empty for `manual`), so the stream is tried again soon; a forced run
+  before the stream was due leaves a later `next_update` as it was.
 - **R17.** The result reports `papers_found` (internet and library results), `papers_saved`,
   `papers_skipped_llm`, `sources_used`, `sources_skipped` and `errors`.
 
@@ -108,7 +109,7 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
 | R13 | `test_llm_relevance_check_rejects_paper`, `test_the_batch_check_reads_the_numbers_of_the_relevant_items`, `test_the_batch_check_of_no_candidates_is_empty_and_makes_no_call`, `test_a_model_that_gives_no_answer_accepts_the_whole_batch`, `test_a_call_that_raises_accepts_the_whole_batch`, `test_candidates_are_judged_in_batches_with_one_call_each_and_a_failed_batch_accepts_only_itself`, `test_the_batch_prompt_names_the_topic_and_numbers_each_title_with_its_abstract_when_it_has_one` (`test_analysis_agent.py`) |
 | R14 | `test_the_same_library_item_is_judged_for_each_stream_and_added_to_each_collection`, `test_library_search_source_saves_relevant_existing_item` |
 | R15 | `test_a_run_never_removes_an_item_from_a_collection`, `test_a_library_item_already_in_the_collection_is_neither_judged_nor_added_again` |
-| R16, R17 | `test_updates_stream_metadata_after_run`, `test_a_run_with_zotero_unreachable_retries_in_an_hour_and_records_no_update`, `test_a_run_whose_collection_could_not_be_made_retries_in_an_hour`, `test_a_manual_stream_stays_without_a_next_update_when_nothing_could_be_saved`, `test_a_run_that_could_save_still_waits_the_whole_period` |
+| R16, R17 | `test_updates_stream_metadata_after_run`, `test_a_run_with_zotero_unreachable_retries_in_an_hour_and_records_no_update`, `test_a_run_whose_collection_could_not_be_made_retries_in_an_hour`, `test_a_manual_stream_stays_without_a_next_update_when_nothing_could_be_saved`, `test_a_run_that_could_save_still_waits_the_whole_period`, `test_a_forced_run_before_the_stream_is_due_does_not_bring_its_schedule_forward`, `test_a_stream_that_is_overdue_is_retried_in_an_hour_not_left_overdue` |
 | R18 | `test_zotero_offline_finds_but_does_not_save` |
 
 ## Known gaps

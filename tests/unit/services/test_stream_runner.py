@@ -350,3 +350,27 @@ def test_a_run_that_could_save_still_waits_the_whole_period(vault):
     after = vault.get_stream(stream.slug)
     assert datetime.now() + timedelta(days=6, hours=23) < after.next_update < datetime.now() + timedelta(days=7, minutes=1)
     assert after.last_updated is not None
+
+
+def test_a_forced_run_before_the_stream_is_due_does_not_bring_its_schedule_forward(vault):
+    from datetime import datetime, timedelta
+
+    stream = vault.create_stream(title="Test Stream", query="short", refresh_frequency="weekly")
+    later = datetime.now() + timedelta(days=5)
+    vault.save_stream(stream.slug, next_update=later)
+    zotero = MagicMock()
+    zotero.is_available.return_value = False
+    _run_stream_with(vault, vault.get_stream(stream.slug), zotero, force=True)
+    assert abs((vault.get_stream(stream.slug).next_update - later).total_seconds()) < 1
+
+
+def test_a_stream_that_is_overdue_is_retried_in_an_hour_not_left_overdue(vault):
+    from datetime import datetime, timedelta
+
+    stream = vault.create_stream(title="Test Stream", query="short", refresh_frequency="weekly")
+    vault.save_stream(stream.slug, next_update=datetime.now() - timedelta(days=2))
+    zotero = MagicMock()
+    zotero.is_available.return_value = False
+    _run_stream_with(vault, vault.get_stream(stream.slug), zotero, force=False)
+    after = vault.get_stream(stream.slug).next_update
+    assert datetime.now() < after < datetime.now() + timedelta(minutes=61)
