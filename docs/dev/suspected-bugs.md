@@ -183,17 +183,6 @@ axiom.
   maps a citekey to the last file the vault walk reaches, so `[[@citekey]]` silently points at one of them.
 - **Verification:** read.
 
-## A shortened file keeps its old chunks in the semantic index
-
-- **Where:** `prismarium/services/chroma_service.py`, `ChromaIndexer._upsert_file`.
-- **Behavior:** chunks are stored with ids `<path>#<n>` and written with `upsert`. When an edit makes a file
-  shorter, the new, smaller set of ids replaces the first chunks only; the chunks with higher numbers stay.
-  Chunks are removed only when the whole file is deleted (`_delete_file`).
-- **Expected:** after an edit the index holds exactly the file's current chunks.
-- **Impact:** search can match text that is no longer in the note, and can score a file by a chunk it no longer
-  contains.
-- **Verification:** read.
-
 ## Edited files keep the entities extracted from their old text
 
 - **Where:** `prismarium/services/knowledge_graph_service.py`, `_extract_file` and `_upsert`.
