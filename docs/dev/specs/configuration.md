@@ -50,7 +50,8 @@ secrets out of the file by letting a setting name an environment variable instea
 - **R8.** For Zotero, for a source override, and for the `llm` and `chat` backends, a setting `*_env` names an
   environment variable that holds the secret. When it is set it wins over the literal value. A named variable that
   is not set is an error that names the setting and the variable, not a silent fall back to the literal or to none.
-  The one exception is the local `llm` providers, which need no key and get a placeholder without looking.
+  This holds for every provider of `llm` and `chat`. With no `api_key_env`, `openrouter` is an error and the local
+  providers (`ollama`, `llama_cpp`) get a placeholder key.
 - **R9.** `has_zotero_credentials` is true only when both the key and the library resolve; an unresolvable variable
   makes it false. There is no `enabled` setting: the credentials decide, and an old `enabled` line is ignored.
 
@@ -81,8 +82,6 @@ Writing the file, environment variables that override single settings, and reloa
 
 ## Known gaps
 
-- `[llm]` ignores `api_key_env` unless the provider is `openrouter`; see
-  [suspected bugs](../suspected-bugs.md#llm-ignores-api_key_env-unless-the-provider-is-openrouter).
 - `prismarium status` looks for the file with a slightly different rule: a missing `PRISMARIUM_CONFIG` file is
   reported as no file at all, where the loader would go on to the default places.
 

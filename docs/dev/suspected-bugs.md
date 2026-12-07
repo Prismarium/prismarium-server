@@ -5,16 +5,6 @@ while fact-checking the docs. The docs describe the intended behavior; each entr
 candidate fix on the code side. Verification states which checks were done: **read** means
 the code was read, **run** means the behavior was reproduced.
 
-## `[llm]` ignores `api_key_env` unless the provider is `openrouter`
-
-- **Where:** `prismarium/utils/config.py` — `LLMConfig.resolve_api_key`.
-- **Behavior:** for `ollama` and `llama_cpp` the key is a placeholder and `api_key_env` is not
-  looked at, so a keyed OpenAI-compatible endpoint other than OpenRouter only works by setting
-  `provider = "openrouter"` together with `base_url_override`.
-- **Expected:** a provider name for generic OpenAI-compatible endpoints, or `api_key_env`
-  honoured for every provider (`ChatConfig` already does this).
-- **Verification:** read.
-
 ## The offline write queue is never filled and never flushed at startup
 
 - **Where:** `prismarium/storage/pending_queue.py`.

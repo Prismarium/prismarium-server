@@ -211,11 +211,21 @@ index_extensions = ["md", ".yaml"]
         with self.assertRaises(ValidationError):
             LLMConfig(provider='anthropic')
 
-    def test_llm_resolve_api_key_ollama_returns_placeholder_ignoring_api_key_env(self):
-        # Local OpenAI-compat servers don't check the key at all -- must not
-        # even look at api_key_env (or raise if it's unset) for this provider.
+    def test_llm_resolve_api_key_ollama_without_api_key_env_returns_the_placeholder(self):
         cfg = LLMConfig(provider='ollama')
         self.assertEqual(cfg.resolve_api_key(), 'ollama')
+
+    def test_llm_resolve_api_key_honours_api_key_env_for_a_local_provider(self):
+        for provider in ('ollama', 'llama_cpp'):
+            cfg = LLMConfig(provider=provider, api_key_env='LLM_LOCAL_KEY_VAR')
+            with patch.dict(os.environ, {'LLM_LOCAL_KEY_VAR': 'keyed-endpoint-secret'}):
+                self.assertEqual(cfg.resolve_api_key(), 'keyed-endpoint-secret')
+
+    def test_llm_resolve_api_key_raises_for_a_local_provider_whose_named_variable_is_unset(self):
+        cfg = LLMConfig(provider='llama_cpp', api_key_env='LLM_LOCAL_KEY_VAR_UNSET')
+        os.environ.pop('LLM_LOCAL_KEY_VAR_UNSET', None)
+        with self.assertRaises(RuntimeError):
+            cfg.resolve_api_key()
 
     def test_llm_resolve_api_key_llama_cpp_returns_placeholder(self):
         cfg = LLMConfig(provider='llama_cpp')
