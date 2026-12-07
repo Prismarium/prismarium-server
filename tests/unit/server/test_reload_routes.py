@@ -32,19 +32,35 @@ def test_reload_chat_rebuilds_chat_agent(monkeypatch):
     assert app_module._chat_agent == "agent"
 
 
-def test_reload_invalid_config_returns_422_and_leaves_active_config(monkeypatch):
+def test_reload_invalid_config_returns_422_and_leaves_active_config(monkeypatch, tmp_path):
     from prismarium.server import app as app_module
 
-    class _BrokenLoader:
-        def __init__(self, *a, **kw):
-            raise ValueError("bad yaml")
-
+    bad = tmp_path / "bad.toml"
+    bad.write_text('[analysis]\nsummary_length = "huge"\n')
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(bad))
+    applied = []
+    monkeypatch.setattr(app_module, "_RELOAD_FNS", {k: lambda c, k=k: applied.append(k) for k in app_module._RELOAD_FNS})
     before = app_module._active_config
-    monkeypatch.setattr("prismarium.utils.config.ConfigLoader", _BrokenLoader)
 
-    r = client.post("/reload")
-    assert r.status_code == 422
-    assert app_module._active_config is before
+    with patch("prismarium.server.app.resource_lock.reload_resources", _fake_resources_ok) as _:
+        r = client.post("/reload")
+    assert r.status_code == 422 and "summary_length" in r.json()["detail"]
+    assert app_module._active_config is before and applied == []
+
+
+def test_reload_with_malformed_compute_pools_is_refused_and_applies_nothing(monkeypatch):
+    from prismarium.server import app as app_module
+
+    new = PrismariumConfig(vault_root="/somewhere/else")
+    monkeypatch.setattr("prismarium.utils.config.ConfigLoader", lambda *a, **kw: type("L", (), {"config": new})())
+    applied = []
+    monkeypatch.setattr(app_module, "_RELOAD_FNS", {k: lambda c, k=k: applied.append(k) for k in app_module._RELOAD_FNS})
+
+    rejected = {"error": "invalid [[compute_pools]]: KeyError('name')", "invalid": True}
+    with patch("prismarium.server.app.resource_lock.reload_resources", lambda *a, **kw: rejected):
+        r = client.post("/reload")
+    assert r.status_code == 422 and "compute_pools" in r.json()["detail"]
+    assert applied == []
 
 
 def test_reload_no_changes_reports_empty(monkeypatch):

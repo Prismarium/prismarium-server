@@ -21,7 +21,7 @@ The image runs `prismarium serve --host 0.0.0.0` and expects:
 | Vault | `/data/prismarium-vault` by default |
 | Secrets | environment variables named by the config's `*_env` options |
 
-The vault, the search and graph indexes, and the offline write queue all live under `/data`;
+The vault and the search and graph indexes live under `/data`;
 without persistent storage there, everything is lost when the container is replaced.
 
 ## 1. Write the configuration
@@ -74,9 +74,6 @@ Publish the ports only on the interfaces that should reach Prismarium, for examp
 curl http://<host>:8765/health
 podman exec prismarium prismarium status --verbose
 ```
-
-`prismarium status` only understands Ollama in its LLM check, so a correct setup with another
-backend reports a failure there; see [suspected bugs](../../dev/suspected-bugs.md).
 
 A literature review (`POST /review`) writes its report to `outputs/` under the working directory, `/data/outputs`
 in this setup. Prismarium does not create that directory, and a review fails at its last step if it is missing, so

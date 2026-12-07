@@ -48,10 +48,9 @@ ov.add_component("chroma_svc",   label="ChromaService",     layer="services",  g
 ov.add_component("stream_mgr",   label="StreamManager",     layer="services",  group="Services",  tech="Scheduler + agents")
 
 ov.add_component("vault_fs",     label="Vault (Markdown)",  layer="storage",   group="Local",     tech="~/prismarium-vault/")
-ov.add_component("chromadb",     label="ChromaDB data",     layer="storage",   group="Local",     tech="vault/chromadb/")
+ov.add_component("chromadb",     label="ChromaDB data",     layer="storage",   group="Local",     tech="vault/.vault-files/chromadb/")
 ov.add_component("kg_out", label="Knowledge graph (Kùzu)", layer="storage",   group="Local",     tech="vault/kg-out/")
 ov.add_component("ui_build",     label="ui/build/",         layer="storage",   group="Local",     tech="SvelteKit static")
-ov.add_component("pending_q",    label="PendingQueue",      layer="storage",   group="Local",     tech="JSON write buffer")
 
 ov.add_component("ollama",       label="Ollama",            layer="external",  group="Windows",   tech=":11434 (GPU)")
 ov.add_component("zotero_web",   label="Zotero Web API",    layer="external",  group="Internet",  tech="api.zotero.org")
@@ -80,7 +79,6 @@ ov.connect("vault_svc",    "vault_fs",     label="r/w")
 ov.connect("kg_svc", "kg_out", label="r/w")
 ov.connect("chroma_svc",   "chroma_server",label="HttpClient upsert")
 ov.connect("chroma_server","chromadb",     label="persists")
-ov.connect("zotero_svc",   "pending_q",    label="enqueue")
 ov.connect("ui_static",    "ui_build",     label="serves")
 ov.connect("kg_svc", "ollama",       label="extract (per-section)")
 ov.connect("chroma_svc",   "ollama",       label="embed")
@@ -109,11 +107,10 @@ sl.add_component("kg_svc", label="KnowledgeGraphService", layer="knowledge", gro
 sl.add_component("chroma_svc",   label="ChromaService",    layer="knowledge", group="Knowledge",  tech="watchdog → nomic-embed-text")
 
 sl.add_component("vault_fs",     label="Vault files",      layer="persist",   group="Persistence",tech="~/prismarium-vault/ (Markdown)")
-sl.add_component("chromadb",     label="ChromaDB",         layer="persist",   group="Persistence",tech="vault/chromadb/")
+sl.add_component("chromadb",     label="ChromaDB",         layer="persist",   group="Persistence",tech="vault/.vault-files/chromadb/")
 sl.add_component("kg_out", label="Knowledge graph (Kùzu)", layer="persist",   group="Persistence",tech="vault/kg-out/")
 
 sl.add_component("zotero_client",label="ZoteroClient",     layer="zotero",    group="Zotero",     tech="pyzotero-backed Web API client")
-sl.add_component("pending_q",    label="PendingQueue",     layer="zotero",    group="Zotero",     tech="offline write buffer")
 sl.add_component("zotero_web",   label="Zotero Web API",   layer="zotero",    group="Zotero",     tech="api.zotero.org read+write")
 
 sl.connect("api_router",   "vault_svc")
@@ -129,7 +126,6 @@ sl.connect("vault_svc",    "vault_fs")
 sl.connect("kg_svc", "kg_out")
 sl.connect("chroma_svc",   "chromadb")
 sl.connect("zotero_agent", "zotero_client")
-sl.connect("zotero_client","pending_q",    label="offline")
 sl.connect("zotero_client","zotero_web",   label="r/w")
 
 # ── View 3: Indexing pipeline ──────────────────────────────────────────────────
@@ -150,7 +146,7 @@ ix.add_component("kg_store", label="Knowledge graph (Kùzu)",layer="kg",  group=
 
 ix.add_component("chroma_svc",     label="ChromaService",       layer="chroma",    group="Chroma",   tech="queue changed .md files")
 ix.add_component("chunk_split",    label="Chunker",             layer="chroma",    group="Chroma",   tech="fixed-size / overlap")
-ix.add_component("chroma_store",   label="ChromaDB",            layer="chroma",    group="Chroma",   tech="vault/chromadb/ (HNSW)")
+ix.add_component("chroma_store",   label="ChromaDB",            layer="chroma",    group="Chroma",   tech="vault/.vault-files/chromadb/ (HNSW)")
 
 ix.add_component("ollama_graph",   label="Ollama (graph)",      layer="llm",       group="LLM",      tech="prismarium-kg:7b")
 ix.add_component("ollama_embed",   label="Ollama (embed)",      layer="llm",       group="LLM",      tech="nomic-embed-text")
