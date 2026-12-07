@@ -2,6 +2,7 @@
 session tokens, and the AuthMiddleware's zone/mode gating (ADR-011).
 """
 import os
+import pathlib
 
 import pytest
 from fastapi.testclient import TestClient
@@ -213,3 +214,29 @@ def test_login_is_404_when_the_mode_is_not_password(monkeypatch, tmp_path):
     monkeypatch.setenv("PRISMARIUM_CONFIG", str(tmp_path / "does-not-exist.toml"))
     r = _client_from("127.0.0.1").post("/auth/login", json={"password": "anything"})
     assert r.status_code == 404
+
+
+# ── a configuration file edited into something invalid is not applied ──
+
+def test_a_file_that_becomes_invalid_keeps_the_password_in_force(password_mode_config, monkeypatch):
+    from prismarium.server import auth
+
+    monkeypatch.setattr(auth, "_last_good_server_config", None)
+    lan = _client_from("192.168.1.50")
+    assert lan.get("/status").status_code == 401                 # reads the file: password mode, no token
+
+    cfg_path = pathlib.Path(os.environ["PRISMARIUM_CONFIG"])
+    cfg_path.write_text('[output]\nformat = "pdf"\n')             # an edit that does not validate
+    assert lan.get("/status").status_code == 401                 # the password still applies; not "mode none"
+
+
+def test_with_no_good_read_yet_an_invalid_file_is_an_error(tmp_path, monkeypatch):
+    from prismarium.server import auth
+    from prismarium.utils.config import ConfigError
+
+    bad = tmp_path / "bad.toml"
+    bad.write_text("not = = toml")
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(bad))
+    monkeypatch.setattr(auth, "_last_good_server_config", None)
+    with pytest.raises(ConfigError):
+        auth.current_server_config()

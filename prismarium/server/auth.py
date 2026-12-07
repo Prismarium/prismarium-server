@@ -21,7 +21,9 @@ import bcrypt
 import jwt
 from pydantic import BaseModel
 
-from prismarium.utils.config import ConfigLoader
+import logging
+
+from prismarium.utils.config import ConfigError, ConfigLoader
 
 Zone = Literal["local", "lan", "wan"]
 
@@ -140,6 +142,25 @@ def _bearer_from_ws(scope: dict) -> str | None:
     return None
 
 
+_log = logging.getLogger(__name__)
+_last_good_server_config = None
+
+
+def current_server_config():
+    """The server settings from the file as it is now. A file edited into something invalid is not
+    applied: the settings from the last good read stay in force, so a typo never drops the password."""
+    global _last_good_server_config
+    try:
+        cfg = ConfigLoader().get_server_config()
+    except ConfigError as exc:
+        if _last_good_server_config is None:
+            raise
+        _log.warning("config file is invalid, keeping the last good server settings: %s", exc)
+        return _last_good_server_config
+    _last_good_server_config = cfg
+    return cfg
+
+
 class AuthMiddleware:
     def __init__(self, app):
         self.app = app
@@ -153,7 +174,7 @@ class AuthMiddleware:
             await self.app(scope, receive, send)
             return
 
-        server_cfg = ConfigLoader().get_server_config()
+        server_cfg = current_server_config()
         auth_cfg = server_cfg.auth
         client = scope.get("client")
         direct_host = client[0] if client else "127.0.0.1"
