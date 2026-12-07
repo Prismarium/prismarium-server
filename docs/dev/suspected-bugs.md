@@ -338,23 +338,6 @@ axiom.
 - **Impact:** after a reload that drops a pool, `GET /supervisor/status` fails, and with it the `resources` and
   `processes` parts of `GET /status`, until the supervisor restarts.
 - **Verification:** run.
-
-## Citations written as `[[@citekey]]` are rendered as wikilinks
-
-- **Where:** `prismarium/services/renderer.py` — `render`, `_WIKILINK_RE` and `_resolve_citations`.
-- **Behavior:** `render` resolves transclusions, then wikilinks, then citations. The wikilink pattern
-  `\[\[([^\]#]+?)(?:#([^\]]+))?\]\]` also matches `[[@smith2024]]`, so every citation is consumed as a wikilink
-  before the citation step runs. `_resolve_citations` itself works when called alone.
-- **Run:** with a source whose citekey is `smith2024`, `render("As shown [[@smith2024]].", vault)` returns
-  `<a class="wikilink" href="#note:@smith2024">@smith2024</a>` and no broken citations. An unknown key such as
-  `[[@nobody1999]]` becomes a broken wikilink and is then matched again by the citation step inside that marker, so it
-  is reported in both `broken_links` and `broken_citations`.
-- **Expected:** `[[@citekey]]` is a citation (link `#source:<slug>`, `data-citekey`, `broken-citation` marker),
-  as the concept and agent-skill documents say.
-- **Impact:** a known citation is never shown as one, and an unknown one is reported twice; a citation link
-  points at `#note:` instead of `#source:`.
-- **Verification:** run.
-
 ## A folder created with `POST /dirs` does not appear in the tree
 
 - **Where:** `prismarium/services/vault.py` — `_tree_children`, and `POST /dirs` in `prismarium/server/app.py`.
