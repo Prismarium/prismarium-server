@@ -43,7 +43,10 @@ prismarium status [--verbose]
 ```
 
 Checks: internet connectivity, config loaded, pending write queue, Zotero
-Web API credentials + reachability, dependencies, Ollama/LLM reachable.
+Web API credentials + reachability, dependencies, and the three language-model backends the
+configuration uses: `[llm]` (knowledge graph), `[chat]` and `[retrieval]` (embeddings). A local backend
+(Ollama, llama.cpp) is asked for its model list; a cloud provider (OpenRouter) is not contacted and its
+`api_key_env` variable is checked instead.
 
 ---
 

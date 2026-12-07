@@ -165,12 +165,18 @@ def indexer() -> MagicMock:
 
 
 @pytest.fixture
-def isolated_client(vault, zotero, indexer) -> TestClient:
+def broadcasts() -> list:
+    return []
+
+
+@pytest.fixture
+def isolated_client(vault, zotero, indexer, broadcasts) -> TestClient:
     isolated_app = FastAPI()
     isolated_app.include_router(build_zotero_router(
         get_vault=lambda: vault,
         get_zotero=lambda: zotero,
         get_indexer=lambda: indexer,
+        broadcast_fn=broadcasts.append,
     ))
     return TestClient(isolated_app)
 
@@ -242,6 +248,30 @@ def test_zotero_import_existing_source_response_echoes_original_ext(isolated_cli
     r = isolated_client.post("/zotero/import/K1")
     assert r.status_code == 201
     assert r.json()["original_ext"] == ".svg"
+
+
+def test_an_import_tells_connected_clients_about_the_new_file(isolated_client, vault, zotero, broadcasts):
+    zotero.get_item.return_value = _zotero_item(key="K2")
+    zotero.get_pdf_bytes.return_value = None
+    r = isolated_client.post("/zotero/import/K2")
+    assert r.status_code == 201
+    path = vault.get_source(r.json()["slug"]).path.relative_to(vault.root).as_posix()
+    assert broadcasts == [{"type": "vault_change", "action": "create", "path": path}]
+
+
+def test_importing_an_item_already_in_the_vault_broadcasts_nothing(isolated_client, vault, zotero, broadcasts):
+    zotero.get_item.return_value = _zotero_item(key="K2")
+    zotero.get_pdf_bytes.return_value = None
+    isolated_client.post("/zotero/import/K2")
+    broadcasts.clear()
+    assert isolated_client.post("/zotero/import/K2").status_code == 201
+    assert broadcasts == []
+
+
+def test_a_failed_import_broadcasts_nothing(isolated_client, zotero, broadcasts):
+    zotero.get_item.return_value = None
+    assert isolated_client.post("/zotero/import/NOPE").status_code == 404
+    assert broadcasts == []
 
 
 def test_zotero_import_creates_source_from_abstract_when_no_pdf(isolated_client, vault, zotero, indexer):
@@ -464,3 +494,35 @@ def test_a_missing_part_of_the_fallback_body_is_left_out(isolated_client, vault,
 def test_a_lookup_that_fails_inside_the_client_is_404_not_500(isolated_client, zotero):
     zotero.get_item.return_value = None          # what ZoteroClient.get_item returns when pyzotero raises
     assert isolated_client.post("/zotero/import/BROKEN").status_code == 404
+
+
+# ── an unset key variable: the server starts with Zotero not configured, and the resolver says why ──
+
+def test_a_missing_zotero_variable_starts_the_server_with_zotero_not_configured(tmp_path, monkeypatch):
+    from prismarium.server import app as app_module
+
+    config = tmp_path / "c.toml"
+    config.write_text('[sources.zotero]\napi_key_env = "NO_SUCH_ZOTERO_VARIABLE"\nlibrary_id = "1"\n')
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(config))
+    monkeypatch.delenv("NO_SUCH_ZOTERO_VARIABLE", raising=False)
+    client = app_module._build_zotero()
+    assert client.is_available() is False
+
+
+def test_the_resolver_raises_for_a_missing_variable_which_is_what_status_reports(monkeypatch):
+    from prismarium.utils.config import ZoteroConfig
+
+    monkeypatch.delenv("NO_SUCH_ZOTERO_VARIABLE", raising=False)
+    with pytest.raises(RuntimeError, match="NO_SUCH_ZOTERO_VARIABLE"):
+        ZoteroConfig(api_key_env="NO_SUCH_ZOTERO_VARIABLE").resolve_api_key()
+
+
+def test_importing_a_second_paper_with_the_same_first_author_and_year_gets_its_own_citekey(isolated_client, vault, zotero):
+    zotero.get_pdf_bytes.return_value = None
+    zotero.get_item.return_value = _zotero_item(key="K1", title="First paper")
+    first = isolated_client.post("/zotero/import/K1").json()
+    zotero.get_item.return_value = _zotero_item(key="K2", title="Second paper")
+    second = isolated_client.post("/zotero/import/K2").json()
+    assert (first["citekey"], second["citekey"]) == ("smith2024", "smith2024a")
+    assert first["slug"] != second["slug"]
+    assert vault.get_source(second["slug"]).zotero_key == "K2"

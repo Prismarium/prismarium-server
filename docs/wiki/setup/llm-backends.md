@@ -55,7 +55,8 @@ Chat and extraction talk to their backend with the `openai` client, so any OpenA
 endpoint can be used by setting `chat.base_url` or `llm.base_url_override` to its complete base
 URL, the one the client expects, ending in `/v1`. When `api_key_env` is set, `[llm]` sends that key
 whatever the provider is, so a keyed OpenAI-compatible endpoint works with `provider = "ollama"` or
-`"llama_cpp"` plus `base_url_override`.
+`"llama_cpp"` plus `base_url_override`. `anthropic` is not a provider: the configuration
+refuses it.
 
 Embeddings cannot use a cloud provider: `[retrieval]` accepts only `ollama` and `llama_cpp`, so a
 deployment with no GPU still needs a local CPU-capable embedding backend.

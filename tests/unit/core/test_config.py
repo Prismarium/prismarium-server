@@ -87,7 +87,6 @@ library_id = "12345"
             self.assertEqual(config_loader.config.llm.provider, 'ollama')
             
             # Test Zotero config
-            self.assertTrue(config_loader.config.sources.zotero.enabled)
             self.assertEqual(config_loader.config.sources.zotero.api_key, 'test_key')
             
         finally:
@@ -250,21 +249,13 @@ index_extensions = ["md", ".yaml"]
 
     def test_validation_errors(self):
         """Test that Pydantic validation catches invalid configurations."""
-        # Test invalid output format
-        with self.assertRaises(ValidationError):
-            from prismarium.utils.config import OutputConfig
-            OutputConfig(format='invalid_format', directory='outputs')
-        
         # Test invalid library type  
         with self.assertRaises(ValidationError):
             from prismarium.utils.config import ZoteroConfig
             ZoteroConfig(
-                enabled=True,
                 api_key="test",
                 library_id="123",
                 library_type='invalid',
-                include_notes=False,
-                include_attachments=False,
             )
         
         # Test invalid search limit
@@ -309,7 +300,6 @@ index_extensions = ["md", ".yaml"]
         
         # Test with credentials
         config_loader = ConfigLoader()
-        config_loader.config.sources.zotero.enabled = True
         config_loader.config.sources.zotero.api_key = 'test_key'
         config_loader.config.sources.zotero.library_id = '12345'
 
@@ -336,7 +326,6 @@ index_extensions = ["md", ".yaml"]
         # check used in several places with no exception handling of its own.
         with patch('prismarium.utils.config.Path.exists', return_value=False):
             config_loader = ConfigLoader()
-        config_loader.config.sources.zotero.enabled = True
         config_loader.config.sources.zotero.library_id = '12345'
         config_loader.config.sources.zotero.api_key_env = 'ZOTERO_TEST_KEY_VAR_UNSET'
         os.environ.pop('ZOTERO_TEST_KEY_VAR_UNSET', None)
@@ -361,7 +350,6 @@ index_extensions = ["md", ".yaml"]
     def test_has_zotero_credentials_false_when_library_id_env_missing(self):
         with patch('prismarium.utils.config.Path.exists', return_value=False):
             config_loader = ConfigLoader()
-        config_loader.config.sources.zotero.enabled = True
         config_loader.config.sources.zotero.api_key = 'test_key'
         config_loader.config.sources.zotero.library_id_env = 'ZOTERO_TEST_LIBID_VAR_UNSET'
         os.environ.pop('ZOTERO_TEST_LIBID_VAR_UNSET', None)
