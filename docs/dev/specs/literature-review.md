@@ -34,8 +34,10 @@ Markdown report the researcher can read and keep. A review is a one-off job; the
 - **R6.** Each paper's title and abstract are judged against the topic by the language model, which answers one of
   `HIGHLY_RELEVANT`, `RELEVANT`, `SOMEWHAT_RELEVANT` or `NOT_RELEVANT`. The first three keep the paper. When no
   paper is kept the review fails with `No relevant papers found for topic '<topic>' after relevance assessment`.
-- **R7.** A judgement that cannot be obtained (the model gives no answer, or its answer cannot be parsed) discards
-  the paper. A judgement that raises an error keeps it.
+- **R7.** A paper whose judgement cannot be obtained (the model gives no answer, or the call raises) is kept as not
+  assessed, and the review warns how many were kept that way. When that is the case for every paper, the review
+  fails with an error that says relevance could not be assessed because the model gave no usable answer (none, or a level it does not know), not with "no
+  relevant papers". An answer that cannot be parsed into a level counts as not relevant.
 - **R8.** When Zotero auto-saving is switched on, each kept paper whose title (case-insensitively) equals the title
   of a result of a Zotero search for it is counted as existing and left out. A failed check treats every paper as
   new and adds a warning.
@@ -72,7 +74,7 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 | R4 | `test_offline_arxiv_fails`, `_semanticscholar_`, `_mixed_sources_`, `_openlibrary_`, `_googlebooks_fails`, `test_offline_zotero_only_does_not_fail_early`, `test_online_arxiv_not_blocked` |
 | R5 | `test_run_review_no_papers_found` |
 | R6 | `test_run_review_with_irrelevant_papers`, `test_run_review_successful_workflow`, `test_the_first_three_levels_keep_a_paper_and_the_fourth_discards_it`, `test_the_prompt_names_the_topic_the_title_and_the_abstract` (`test_review_pipeline_gaps.py`) |
-| R7 | `test_run_review_with_relevance_assessment_error` (an error that escapes the assessment keeps the paper), `test_a_model_that_gives_no_answer_discards_the_paper_as_unknown`, `test_a_call_that_raises_discards_the_paper_instead_of_raising`, `test_an_answer_with_no_recognizable_level_counts_as_not_relevant` |
+| R7 | `test_run_review_with_relevance_assessment_error` (an error that escapes the assessment keeps the paper), `test_a_model_that_answers_nothing_fails_the_review_with_a_message_about_the_model`, `test_a_model_that_raises_fails_the_review_the_same_way`, `test_papers_the_model_could_not_judge_are_kept_next_to_ones_it_judged_and_a_warning_says_so` (`test_workflow.py`), `test_a_model_that_gives_no_answer_gives_an_unknown_level`, `test_a_call_that_raises_gives_an_unknown_level_instead_of_raising`, `test_an_answer_with_no_recognizable_level_counts_as_not_relevant` |
 | R8 | `test_check_zotero_duplicate_simple*`, `test_duplicate_checking_error_with_debug` |
 | R9 | `test_the_models_summary_is_used_when_it_gives_one`, `test_without_a_model_summary_the_abstract_is_used`, `test_a_long_abstract_is_cut_to_500_characters_with_an_ellipsis`, `test_analysis_counts_papers_and_distinct_authors` |
 | R10 | `test_save_papers_to_zotero_*` |
@@ -86,9 +88,6 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 - `ReviewRequest.zotero_only` is ignored; see [suspected bugs](../suspected-bugs.md#reviewrequestzotero_only-is-ignored).
 - A review fails at its last step when the output directory does not exist; see
   [suspected bugs](../suspected-bugs.md#a-literature-review-fails-at-its-last-step-when-the-output-directory-is-missing).
-- When the language model is unreachable, every paper is discarded and the review reports "no relevant papers"
-  instead of an LLM error (R7); see
-  [suspected bugs](../suspected-bugs.md#a-language-model-outage-during-a-review-reads-as-no-relevant-papers).
 
 ## Related
 

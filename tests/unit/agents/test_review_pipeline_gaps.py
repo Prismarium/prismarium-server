@@ -30,13 +30,13 @@ def test_the_first_three_levels_keep_a_paper_and_the_fourth_discards_it(agent, l
     assert result.is_relevant is kept and result.relevance_level == level
 
 
-def test_a_model_that_gives_no_answer_discards_the_paper_as_unknown(agent):
+def test_a_model_that_gives_no_answer_gives_an_unknown_level(agent):
     with patch.object(agent, "_call_llm", return_value=None):
         result = agent.assess_relevance("A title", "An abstract", "topic")
     assert result.is_relevant is False and result.relevance_level == "UNKNOWN"
 
 
-def test_a_call_that_raises_discards_the_paper_instead_of_raising(agent):
+def test_a_call_that_raises_gives_an_unknown_level_instead_of_raising(agent):
     with patch.object(agent, "_call_llm", side_effect=RuntimeError("backend exploded")):
         result = agent.assess_relevance("A title", "An abstract", "topic")
     assert result.is_relevant is False and "backend exploded" in result.reasoning
