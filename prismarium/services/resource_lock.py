@@ -128,9 +128,12 @@ def reload_resources(host: str, port: int, timeout: float = 10.0) -> dict:
     prismarium.services.config_reload) so the UI/CLI don't need direct access to
     the supervisor's loopback-only control port. Same fail-open-ish spirit as
     the other functions here: returns {"error": ...} rather than raising if
-    the supervisor isn't reachable."""
+    the supervisor isn't reachable. A configuration the supervisor rejects comes
+    back as {"error": ..., "invalid": True}; nothing was changed."""
     try:
         resp = requests.post(f"http://{host}:{port}/supervisor/resources/reload", timeout=timeout)
+        if resp.status_code == 422:
+            return resp.json()
         resp.raise_for_status()
         return resp.json()
     except requests.RequestException as exc:
