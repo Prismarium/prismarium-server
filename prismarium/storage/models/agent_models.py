@@ -31,7 +31,10 @@ class PaperMetadata(BaseModel):
     volume: Optional[str] = Field(None, description="Volume number")
     issue: Optional[str] = Field(None, description="Issue number")
     pages: Optional[str] = Field(None, description="Page range")
-    
+    confidence_score: Optional[float] = Field(
+        None, ge=0.0, le=1.0, description="Academic confidence score the search gave this paper, 0 to 1",
+    )
+
     @field_validator('authors')
     @classmethod
     def validate_authors(cls, v):

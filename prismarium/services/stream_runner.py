@@ -10,6 +10,8 @@ from prismarium.storage.models.vault_models import StreamRunResult
 from prismarium.utils.text import significant_words
 
 
+_RETRY_WHEN_NOTHING_COULD_BE_SAVED = timedelta(hours=1)
+
 def run_stream(
     slug: str,
     vault: VaultService,
@@ -109,6 +111,8 @@ def run_stream(
     else:
         _slog.warning("Zotero offline — papers will not be saved")
         errors.append("Zotero not configured for writes (offline mode) — papers found but not saved")
+
+    could_save = bool(collection_key) and zotero.is_available()
 
     collection_items: list = []
     collection_item_keys: set[str] = set()
@@ -241,14 +245,21 @@ def run_stream(
 
     freq_map = {"daily": 1, "weekly": 7, "monthly": 30, "manual": 0}
     days = freq_map.get(stream.refresh_frequency.value, 7)
-    next_update = (datetime.now() + timedelta(days=days)) if days else None
-
-    vault.save_stream(
-        slug,
-        last_updated=datetime.now(),
-        next_update=next_update,
-        total_papers=stream.total_papers + papers_saved,
-    )
+    if could_save:
+        next_update = (datetime.now() + timedelta(days=days)) if days else None
+        vault.save_stream(
+            slug,
+            last_updated=datetime.now(),
+            next_update=next_update,
+            total_papers=stream.total_papers + papers_saved,
+        )
+    else:
+        retry_at = datetime.now() + _RETRY_WHEN_NOTHING_COULD_BE_SAVED
+        # A forced run before the stream was due must not bring its schedule forward.
+        next_update = stream.next_update if stream.next_update and stream.next_update > retry_at else retry_at
+        if not days:
+            next_update = None
+        vault.save_stream(slug, next_update=next_update)
 
     elapsed_ms = (time.monotonic() - _run_t0) * 1000
     _slog.info(

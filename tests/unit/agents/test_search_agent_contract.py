@@ -78,14 +78,39 @@ def test_a_title_of_exactly_ten_characters_and_an_abstract_of_exactly_fifty_pass
     assert _ok(title="x" * 10, abstract="x" * 50)[0] is True
 
 
-@pytest.mark.parametrize("word", ["blog post", "social media", "news article", "advertisement", "spam", "duplicate",
-                                  "test document", "placeholder"])
-def test_each_excluded_word_in_the_title_abstract_or_venue_rejects_the_paper(word):
-    for field in ("title", "abstract", "venue"):
+_EXCLUDED = ["blog post", "social media", "news article", "advertisement", "spam", "duplicate", "test document", "placeholder"]
+
+
+@pytest.mark.parametrize("word", _EXCLUDED)
+def test_each_excluded_word_as_a_whole_word_in_the_venue_or_publisher_rejects_the_paper(word):
+    for field in ("venue", "publisher"):
         kwargs = {"title": "A Sufficiently Long Title", "abstract": GOOD_ABSTRACT, "venue": "Journal of Things"}
-        kwargs[field] = (kwargs[field] + f" {word.upper()}")
+        kwargs[field] = f"The {word.upper()} Gazette"
         valid, reasons = _ok(**kwargs)
         assert valid is False and any(word in r for r in reasons), (word, field)
+
+
+@pytest.mark.parametrize("word", _EXCLUDED)
+def test_a_title_that_is_only_an_excluded_phrase_rejects_the_paper(word):
+    criteria = AcademicValidationCriteria(min_title_length=1)
+    for title in (word, word.upper(), f"  {word.title()}! "):
+        valid, reasons = validate_academic_content(title, ["A"], GOOD_ABSTRACT, "Journal of Things", criteria=criteria)
+        assert valid is False and reasons == [f"Contains non-academic keyword: {word}"], (title, reasons)
+
+
+@pytest.mark.parametrize("word", _EXCLUDED)
+def test_an_excluded_word_in_a_title_or_abstract_does_not_reject_a_paper_about_it(word):
+    valid, reasons = _ok(title=f"Detecting {word} with transformers", abstract=GOOD_ABSTRACT + f" We study {word} at scale.")
+    assert valid is True and reasons == []
+
+
+def test_papers_about_spam_and_duplicate_detection_are_accepted():
+    for title in ("Transformer-based spam detection in email", "Near-duplicate detection for scientific papers"):
+        assert _ok(title=title)[0] is True
+
+
+def test_an_excluded_word_inside_a_longer_word_in_the_venue_is_not_a_match():
+    assert _ok(venue="Journal of Duplicates and Spammers")[0] is True
 
 
 def test_the_publication_year_limits_exist_but_only_apply_when_a_year_is_given():
@@ -177,7 +202,7 @@ def test_published_after_is_passed_to_every_source():
 
 
 def test_invalid_and_low_confidence_papers_are_dropped_and_books_are_never_validated():
-    papers = [_paper("A Perfectly Good Paper"), _paper("Spam spam spam spam spam"), _paper("A Paper Without Authors", authors=[])]
+    papers = [_paper("A Perfectly Good Paper"), _paper("Spam spam spam spam spam", journal="Spam Weekly"), _paper("A Paper Without Authors", authors=[])]
     book = BookMetadata(title="x", authors=[], description="", source="openlibrary", url="u")
     result = _agent([_FakeSource("arxiv", papers=papers, books=[book])]).search("q", ["arxiv"], 10)
     assert [p.title for p in result.papers] == ["A Perfectly Good Paper"]

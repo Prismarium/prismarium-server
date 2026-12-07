@@ -44,6 +44,7 @@ the same relevance check as papers found on the internet. See [Research streams]
 | `issue` | str \| None | Issue number |
 | `pages` | str \| None | Page range |
 | `connected_papers_url` | str \| None | Connected Papers exploration URL |
+| `confidence_score` | float \| None | Academic confidence score the search gave this paper, 0 to 1 (set by `SearchAgent`) |
 
 ## Confidence filtering (pre-bookmark)
 

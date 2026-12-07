@@ -9,7 +9,7 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | Measure | Covered |
 |---|---|
 | Routes (by path) | 94/94 (100%) |
-| Configuration keys | 55/56 (98%) |
+| Configuration keys | 49/50 (98%) |
 | Modules | 85/85 (100%) |
 | Acceptance rows with a test (fully) | 284/284 (100%) |
 | Acceptance rows with a test (partly) | 0/284 (0%) |
@@ -62,7 +62,7 @@ None.
 
 The [configuration reference](../wiki/reference/configuration.md) documents every key for users; this lists keys no behavior spec relies on.
 
-- `sources.zotero.enabled`
+- `chat.max_tokens`
 
 ## Modules no spec mentions
 

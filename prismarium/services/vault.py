@@ -363,6 +363,17 @@ def _companion_ext(md_path: Path) -> str | None:
     return None
 
 
+def _citekey_suffixes():
+    """'', then a..z, then aa..zz, and so on without end."""
+    import itertools
+    import string
+
+    yield ""
+    for length in itertools.count(1):
+        for letters in itertools.product(string.ascii_lowercase, repeat=length):
+            yield "".join(letters)
+
+
 class VaultService:
     def __init__(
         self,
@@ -788,9 +799,9 @@ class VaultService:
         """Create a source node -- the vault-side half of both
         POST /zotero/import/{key} (zotero_key set, origin defaults to
         zotero) and the manual-create route (zotero_key=None, origin=
-        upload). No citekey-uniqueness enforcement here -- see
-        create_source_from_citekey_if_free() for that, used by the manual-
-        create route; Zotero import doesn't currently go through it."""
+        upload). No citekey-uniqueness enforcement here -- callers use
+        create_source_from_citekey_if_free() (manual create) or
+        create_source_with_unique_citekey() (import)."""
         self.ensure_dirs()
         slug = self.unique_slug(citekey)
         fm: dict = {
@@ -1009,16 +1020,23 @@ class VaultService:
         FileExistsError) on collision to match this module's other
         caller-facing validation errors (see attach_source_companion).
 
-        Not used by Zotero import -- that path has its own, separate
-        citekey-collision behavior via unique_slug() on the *file slug*
-        (not the citekey field itself), unchanged here; folding it into
-        this same guard would change POST /zotero/import/{key}'s existing
-        behavior, out of scope for the manual-create gap this exists to
-        close."""
+        Zotero import uses create_source_with_unique_citekey() instead."""
         with self._citekey_create_lock:
             if self.citekey_exists(citekey):
                 raise ValueError(f"citekey already in use: {citekey!r}")
             return self.create_source_from_citekey(citekey, title, body, **kwargs)
+
+    def create_source_with_unique_citekey(self, citekey: str, title: str, body: str, **kwargs) -> Source:
+        """Like create_source_from_citekey_if_free(), but a taken citekey is not an error: the first free
+        one is used instead, by adding a, b, ... z, aa, ab, ... after it (smith2024, smith2024a, smith2024b).
+        For imports, where the citekey is derived from the item and a second paper by the same first author in
+        the same year is expected. The check and the write share one lock."""
+        with self._citekey_create_lock:
+            for suffix in _citekey_suffixes():
+                candidate = f"{citekey}{suffix}"
+                if not self.citekey_exists(candidate):
+                    return self.create_source_from_citekey(candidate, title, body, **kwargs)
+        raise AssertionError("unreachable: the suffix sequence is endless")
 
     def attach_source_companion(self, slug: str, filename: str, data: bytes) -> Source:
         """Attach or replace `slug`'s companion file from raw bytes -- the
@@ -1693,9 +1711,7 @@ class VaultService:
             if entry.is_dir(follow_symlinks=True) and directory == self.root and name == chats_dir_name:
                 continue  # chats shown in the dedicated sidebar section, not the tree
             if entry.is_dir(follow_symlinks=True):
-                children = self._tree_children(Path(entry.path))
-                if children:  # omit empty dirs
-                    nodes.append(VaultTreeNode(name=name, kind="dir", children=children))
+                nodes.append(VaultTreeNode(name=name, kind="dir", children=self._tree_children(Path(entry.path))))
             elif name.endswith(".yaml") and directory == self.default_dirs[NodeType.stream]:
                 try:
                     path = Path(entry.path)

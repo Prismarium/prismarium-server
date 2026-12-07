@@ -89,6 +89,7 @@ def build_zotero_router(
     get_vault: Callable[[], VaultService],
     get_zotero: Callable[[], ZoteroClient],
     get_indexer: Callable[[], KnowledgeGraphClient],
+    broadcast_fn: Callable[..., None],
 ) -> APIRouter:
     router = APIRouter(prefix="/zotero", tags=["zotero"])
 
@@ -277,7 +278,7 @@ def build_zotero_router(
             body = "\n".join(lines)
 
         citekey = make_citekey(item.authors, item.year, item.title)
-        source = vault.create_source_from_citekey(
+        source = vault.create_source_with_unique_citekey(
             citekey, item.title, body,
             zotero_key=item.key, authors=item.authors, tags=[t.tag for t in item.tags],
             year=item.year, doi=item.doi, url=item.url,
@@ -287,6 +288,10 @@ def build_zotero_router(
         )
         get_indexer().mark_stale()
         _activity.info("action=import_zotero key=%s slug=%s title=%r", key, source.slug, source.title)
+        broadcast_fn({
+            "type": "vault_change", "action": "create",
+            "path": str(source.path.relative_to(vault.root).as_posix()),
+        })
         html, broken_links, broken_citations = vault_render(source.body, vault)
         rn = RenderedNode(
             slug=source.slug, path=str(source.path.relative_to(vault.root).as_posix()),
