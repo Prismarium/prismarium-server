@@ -21,7 +21,7 @@ from .commands.auth import auth_group
 from .commands.schema import schema_group
 
 
-_BACKEND_NAMES = {"ollama": "Ollama", "llama_cpp": "llama.cpp", "openrouter": "OpenRouter", "anthropic": "Anthropic"}
+_BACKEND_NAMES = {"ollama": "Ollama", "llama_cpp": "llama.cpp", "openrouter": "OpenRouter"}
 
 
 def _check_backend(
@@ -34,10 +34,7 @@ def _check_backend(
     import requests as _req
 
     name = _BACKEND_NAMES.get(provider, provider)
-    if provider in ("openrouter", "anthropic"):
-        if provider == "anthropic":
-            click.echo(f"  ❌ {label}: provider 'anthropic' is not implemented")
-            return False
+    if provider == "openrouter":
         if not api_key_env:
             if key_required:
                 click.echo(f"  ❌ {label}: {name} needs an api_key_env naming the variable that holds the key")
