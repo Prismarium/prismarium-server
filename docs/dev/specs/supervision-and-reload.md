@@ -99,8 +99,6 @@ Tests are in `tests/unit/server/test_supervisor_processes.py` unless another fil
 
 ## Known gaps
 
-- After a reload removes a pool, the supervisor's status answers with an error; see
-  [suspected bugs](../suspected-bugs.md#removing-a-compute-pool-by-reload-breaks-supervisorstatus).
 - The module docstring of `supervisor.py` listed three workers; there are four.
 
 ## Related
