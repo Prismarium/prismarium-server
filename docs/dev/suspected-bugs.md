@@ -61,19 +61,6 @@ the code was read, **run** means the behavior was reproduced.
   start" is untrue today.
 - **Verification:** read; searched for every caller of `enqueue` and `flush`.
 
-## A stream run with Zotero unreachable still advances the schedule
-
-- **Where:** `prismarium/services/stream_runner.py`.
-- **Behavior:** when Zotero is not available the run reports the error "papers found but not saved"
-  and writes nothing; this is intended and covered by `test_zotero_offline_finds_but_does_not_save`.
-  `next_update` is nevertheless set unconditionally at the end of the run, and `papers_found`
-  still counts the search results.
-- **Impact:** a weekly stream run during a Zotero outage finds papers, saves none, and waits
-  another week before trying again; the papers are only found again if a later search returns
-  them.
-- **Expected:** leave `next_update` unchanged, or retry soon, when nothing could be saved.
-- **Verification:** read.
-
 ## `ReviewRequest.zotero_only` is ignored
 
 - **Where:** `prismarium/server/app.py` — `ReviewRequest`.
