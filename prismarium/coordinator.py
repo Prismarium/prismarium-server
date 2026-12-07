@@ -32,7 +32,7 @@ class PrismariumCoordinator:
 
         # Initialize Zotero agent for saving papers
         self.zotero_agent = None
-        if config.get('sources.zotero.enabled', False) and config.get('sources.zotero.auto_save_papers', False):
+        if config.get('sources.zotero.auto_save_papers', False):
             try:
                 zotero_config = config.get('sources.zotero', {})
                 self.zotero_agent = ZoteroAgent(zotero_config)
@@ -118,6 +118,7 @@ class PrismariumCoordinator:
             relevance_start = time.time()
             relevant_papers = []
             discarded_papers = 0
+            unassessed_papers = 0
             
             for paper in search_results.papers:
                 try:
@@ -129,7 +130,12 @@ class PrismariumCoordinator:
                     )
                     
                     # Step 3: Filtering - Keep only relevant documents
-                    if relevance_result.is_relevant:
+                    if relevance_result.relevance_level == "UNKNOWN":
+                        unassessed_papers += 1
+                        relevant_papers.append(paper)
+                        if self.debug:
+                            print(f"[DEBUG] ⚠️ Could not assess, keeping paper: {paper.title[:50]}...")
+                    elif relevance_result.is_relevant:
                         relevant_papers.append(paper)
                         if self.debug:
                             level = relevance_result.relevance_level
@@ -148,6 +154,26 @@ class PrismariumCoordinator:
                         print(f"[DEBUG] ⚠️ Relevance assessment failed for {paper.title[:50]}, keeping paper: {e}")
             
             relevance_time = time.time() - relevance_start
+
+            if unassessed_papers == len(search_results.papers):
+                return CoordinatorResult(
+                    success=False,
+                    papers_analyzed=0,
+                    authors_found=0,
+                    output_file=config.get('output_file', './relevance_not_assessed.md'),
+                    errors=[
+                        f"Relevance could not be assessed for any of the {unassessed_papers} papers found: "
+                        "the language model gave no usable answer. Check that it is reachable."
+                    ],
+                    total_duration=time.time() - start_time,
+                    pipeline_metadata=PipelineMetadata(
+                        search_time=search_time,
+                        relevance_time=relevance_time,
+                        papers_found=len(search_results.papers),
+                    ),
+                )
+            if unassessed_papers:
+                warnings.append(f"Relevance could not be assessed for {unassessed_papers} papers; they were kept")
             
             if self.debug:
                 print(f"[DEBUG] Relevance assessment complete: {len(relevant_papers)} relevant, {discarded_papers} discarded")
@@ -264,6 +290,7 @@ class PrismariumCoordinator:
             
             # Step 4: Save to file
             output_path = Path(config['output_file'])
+            output_path.parent.mkdir(parents=True, exist_ok=True)
             with open(output_path, 'w', encoding='utf-8') as f:
                 f.write(report.content)
             
@@ -432,19 +459,12 @@ class PrismariumCoordinator:
             
             # Save to Zotero using unified interface
             try:
-                # Use the unified save method that all clients support
-                if not self.zotero_agent.client:
-                    if self.debug:
-                        print(f"[DEBUG] No Zotero client available for saving")
-                    return 0
-                
-                saved_count = self.zotero_agent.client.save_items(
-                    items=zotero_items,
-                    collection_key=None  # No specific collection for coordinator saves
-                )
+                client = self.zotero_agent.client
+                collection = client.ensure_collection(collection_name)
+                created_keys = client.save_items(items=zotero_items, collection_key=collection.key)
                 if self.debug:
-                    print(f"[DEBUG] Successfully saved {saved_count} items via unified interface")
-                return saved_count if saved_count is not None else len(zotero_items)
+                    print(f"[DEBUG] Saved {len(created_keys)} items to collection {collection_name!r}")
+                return len(created_keys)
             except Exception as e:
                 logger.warning("failed to save items to Zotero via unified interface: %s", e)
                 if self.debug:

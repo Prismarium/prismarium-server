@@ -75,9 +75,6 @@ curl http://<host>:8765/health
 podman exec prismarium prismarium status --verbose
 ```
 
-`prismarium status` only understands Ollama in its LLM check, so a correct setup with another
-backend reports a failure there; see [suspected bugs](../../dev/suspected-bugs.md).
-
 A literature review (`POST /review`) writes its report to `outputs/` under the working directory, `/data/outputs`
 in this setup. Prismarium does not create that directory, and a review fails at its last step if it is missing, so
 create it first (`podman exec prismarium mkdir -p /data/outputs`).

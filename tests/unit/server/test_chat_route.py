@@ -493,6 +493,28 @@ def test_promote_asset_media_node_copies_file_and_returns_note_slug(monkeypatch,
     indexer.mark_stale.assert_called_once()
 
 
+def test_promoting_an_attachment_tells_connected_clients_about_the_new_note(monkeypatch, tmp_path):
+    from prismarium.server import app as app_module
+
+    real_vault = VaultService(vault_root=tmp_path / "vault")
+    real_vault.ensure_dirs()
+    chat_slug = real_vault.create_chat(title="Test Chat").slug
+    monkeypatch.setattr(app_module, "_vault", real_vault)
+    monkeypatch.setattr(app_module, "_indexer", MagicMock())
+    sent = []
+    monkeypatch.setattr(app_module, "broadcast", lambda event, *a, **k: sent.append(event))
+    upload = client.post(
+        f"/chats/{chat_slug}/attachments/upload",
+        files={"file": ("figure.jpg", _JPG_MAGIC, "image/jpeg")},
+    )
+    r = client.post(f"/chats/{chat_slug}/attachments/promote", json={
+        "attachment": upload.json()["attachment"], "title": "My Figure",
+    })
+    assert r.status_code == 201
+    path = real_vault.get_note(r.json()["slug"]).path.relative_to(real_vault.root).as_posix()
+    assert sent == [{"type": "vault_change", "action": "create", "path": path}]
+
+
 def test_promote_inline_media_node_writes_companion_text(monkeypatch, tmp_path):
     from prismarium.server import app as app_module
 

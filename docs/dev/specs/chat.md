@@ -38,7 +38,9 @@ reasoning.
   question), `EXPAND_NODE`, `GOD_NODES`, `SURPRISING_CONNECTIONS` and `SUGGEST_QUESTIONS` (the graph's derived
   views), `READ_SOURCE` (a bounded read of one document), `RECALL` (this chat's own session graph, and a limited
   number of recent other chats), and `THINK` (a recorded thought that is not a tool call). `ZOTERO_SEARCH` is offered
-  only when a Zotero library is configured.
+  only when a Zotero library is configured. The descriptions the model is given say what each does: `SEARCH_VAULT`
+  searches notes and sources (chats are not in the semantic index), and `RECALL` searches this conversation and,
+  at a lower rank, the most recently active other chats.
 - **R6.** A tool's text is returned to the model as a `Tool result:` message, `(no results found)` when empty, and
   the tool call and its result are stored on the turn. Content a tool returns from the vault, the graph or Zotero is
   wrapped as untrusted content before it reaches the model.
@@ -127,7 +129,7 @@ LaTeX or draw.io attachments as diagrams (they show as code), and a model choice
 | R2 | `test_the_chats_excerpt_note_is_given_to_the_agent`, `test_a_missing_excerpt_note_is_skipped_and_the_turn_still_works` (`test_chat_turn_routes.py`) |
 | R3 | `test_respond_includes_blocked_reason_when_provided`, `test_respond_returns_overflow_message_without_calling_llm_when_assembly_exceeds_context_window`, `test_respond_preserves_thoughts_when_max_tool_iterations_exhausted` |
 | R4 | `test_respond_calls_tool_then_returns_final_answer`, `test_only_the_first_marker_in_a_reply_is_acted_on` |
-| R5 | `test_system_prompt_tool_section_hides_zotero_search_by_default`, `_shows_zotero_search_when_available`, `test_respond_records_a_think_step_without_a_tool_calls_entry`, the `test_toolbox_*` tests in `test_chat_tools.py` |
+| R5 | `test_system_prompt_tool_section_hides_zotero_search_by_default`, `_shows_zotero_search_when_available`, `test_respond_records_a_think_step_without_a_tool_calls_entry`, the `test_toolbox_*` tests in `test_chat_tools.py`, `test_search_vault_is_described_as_searching_notes_and_sources_not_chats`, `test_recall_is_described_as_reaching_recent_other_chats_which_the_existing_cross_chat_tests_show_it_does`, `test_recall_with_chat_slug_pulls_in_other_chats` |
 | R6 | `test_respond_calls_tool_then_returns_final_answer`, `test_toolbox_search_vault_returns_wrapped_text_and_raw`, `test_toolbox_graph_context_returns_wrapped_text`, `test_recall_wraps_result_as_untrusted_content`, `test_toolbox_read_source_returns_wrapped_excerpt` |
 | R7 | `test_turn_had_no_grounding_true_when_grounding_tool_returned_nothing`, `_false_when_no_grounding_tool_was_called`, `test_kg_graph_tools_are_grounding` |
 | R8 | `test_extract_claims_parses_a_well_formed_report`, `_strips_the_line_even_when_list_is_empty`, `_returns_no_claims_for_empty_reply`, `_skips_only_the_malformed_entry`, `_populates_claim_text_from_preceding_sentence`, `_parses_a_qualifier`, `_parses_a_warrant` |
@@ -148,8 +150,6 @@ LaTeX or draw.io attachments as diagrams (they show as code), and a model choice
 
 ## Known gaps
 
-- Two tool descriptions disagree with what the tools do; see
-  [suspected bugs](../suspected-bugs.md#two-chat-tool-descriptions-disagree-with-what-the-tools-do).
 - The chat's model is set from the server's configuration on every turn; there is no per-chat setting.
 - An answer that failed (R3) is stored in the chat like any other turn, and is sent back to the model as history on
   the next turn.

@@ -72,8 +72,8 @@ def _read_raw_config() -> dict:
     never silently disagree about which file is "the" config. If either side
     changes its precedence, change the other to match.
 
-    Returns {} if no config file is found or it fails to parse -- every
-    caller already treats a missing/empty section as "use defaults."
+    Returns {} if no config file is found. A file that exists but does not
+    parse raises ValueError, so a typo is reported instead of replaced by defaults.
     """
     import tomllib
     candidates = []
@@ -90,8 +90,7 @@ def _read_raw_config() -> dict:
             try:
                 return tomllib.loads(path.read_text()) or {}
             except Exception as exc:
-                log.warning("failed to parse %s, falling back to defaults: %s", path, exc)
-                return {}
+                raise ValueError(f"cannot read {path}: {exc}") from exc
     return {}
 
 
@@ -400,53 +399,65 @@ def _load_compute_pools() -> tuple[
     rather than one lump pool. Defaults to a single pool ("default",
     concurrency 1, type gpu, no VRAM budget — i.e. strict single-model
     behavior) if this section is omitted entirely — the safest possible
-    assumption when nothing is configured.
+    assumption when nothing is configured. A section that is present but
+    malformed raises ValueError, naming the problem.
     """
-    try:
-        cfg = _read_raw_config()
-        pools = cfg.get("compute_pools")
-        if pools:
-            capacity = {p["name"]: int(p.get("max_concurrent", 1)) for p in pools}
-            affinity = {
-                p["name"] for p in pools
-                if (p.get("type") == "gpu") or (p.get("type") is None and p.get("model_affinity", True))
-            }
-            pool_models: dict[str, set[str]] = {}
-            model_concurrency: dict[str, dict[str, int]] = {}
-            pool_vram_budget: dict[str, int | None] = {}
-            model_vram: dict[str, dict[str, int]] = {}
-            model_background_limit: dict[str, dict[str, int]] = {}
-            pool_provider: dict[str, str] = {p["name"]: p.get("provider", "ollama") for p in pools}
-            for p in pools:
-                names: set[str] = set()
-                overrides: dict[str, int] = {}
-                vram: dict[str, int] = {}
-                background: dict[str, int] = {}
-                # TOML arrays must be homogeneous, so unlike the old YAML
-                # config, `models` entries are always tables (no bare-string
-                # shorthand) -- one less branch to handle here as a result.
-                for entry in p.get("models", []):
-                    names.add(entry["name"])
-                    if "max_concurrent" in entry:
-                        overrides[entry["name"]] = int(entry["max_concurrent"])
-                    if "vram_mb" in entry:
-                        vram[entry["name"]] = int(entry["vram_mb"])
-                    if "background_max_concurrent" in entry:
-                        background[entry["name"]] = int(entry["background_max_concurrent"])
-                pool_models[p["name"]] = names
-                model_concurrency[p["name"]] = overrides
-                pool_vram_budget[p["name"]] = int(p["vram_budget_mb"]) if "vram_budget_mb" in p else None
-                model_vram[p["name"]] = vram
-                model_background_limit[p["name"]] = background
-            return (
-                capacity, affinity, pool_models, model_concurrency, pool_vram_budget, model_vram,
-                model_background_limit, pool_provider,
-            )
-    except Exception as exc:
-        log.warning("compute_pools config parse failed, falling back to a single default pool: %s", exc)
+    pools = _read_raw_config().get("compute_pools")
+    if pools:
+        try:
+            return _parse_compute_pools(pools)
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise ValueError(f"invalid [[compute_pools]]: {exc!r}") from exc
     return (
         {"default": 1}, {"default"}, {"default": set()}, {"default": {}}, {"default": None}, {"default": {}},
         {"default": {}}, {"default": "ollama"},
+    )
+
+
+def _parse_compute_pools(pools: list) -> tuple[
+    dict[str, int], set[str], dict[str, set[str]], dict[str, dict[str, int]],
+    dict[str, int | None], dict[str, dict[str, int]], dict[str, dict[str, int]],
+    dict[str, str],
+]:
+    if not isinstance(pools, list) or not all(isinstance(p, dict) for p in pools):
+        raise ValueError("compute_pools must be a list of tables")
+    names = [p["name"] for p in pools]
+    if len(set(names)) != len(names):
+        raise ValueError("compute_pools names must be unique")
+    capacity = {p["name"]: int(p.get("max_concurrent", 1)) for p in pools}
+    if any(n < 1 for n in capacity.values()):
+        raise ValueError("max_concurrent must be at least 1")
+    affinity = {
+        p["name"] for p in pools
+        if (p.get("type") == "gpu") or (p.get("type") is None and p.get("model_affinity", True))
+    }
+    pool_models: dict[str, set[str]] = {}
+    model_concurrency: dict[str, dict[str, int]] = {}
+    pool_vram_budget: dict[str, int | None] = {}
+    model_vram: dict[str, dict[str, int]] = {}
+    model_background_limit: dict[str, dict[str, int]] = {}
+    pool_provider: dict[str, str] = {p["name"]: p.get("provider", "ollama") for p in pools}
+    for p in pools:
+        model_names: set[str] = set()
+        overrides: dict[str, int] = {}
+        vram: dict[str, int] = {}
+        background: dict[str, int] = {}
+        for entry in p.get("models", []):
+            model_names.add(entry["name"])
+            if "max_concurrent" in entry:
+                overrides[entry["name"]] = int(entry["max_concurrent"])
+            if "vram_mb" in entry:
+                vram[entry["name"]] = int(entry["vram_mb"])
+            if "background_max_concurrent" in entry:
+                background[entry["name"]] = int(entry["background_max_concurrent"])
+        pool_models[p["name"]] = model_names
+        model_concurrency[p["name"]] = overrides
+        pool_vram_budget[p["name"]] = int(p["vram_budget_mb"]) if "vram_budget_mb" in p else None
+        model_vram[p["name"]] = vram
+        model_background_limit[p["name"]] = background
+    return (
+        capacity, affinity, pool_models, model_concurrency, pool_vram_budget, model_vram,
+        model_background_limit, pool_provider,
     )
 
 
@@ -727,7 +738,7 @@ class ResourceManager:
             override = self._model_concurrency.get(pool, {}).get(model)
             if override is not None:
                 return override
-        return self._capacity[pool]
+        return self._capacity.get(pool, 0)
 
     def acquire(
         self, holder: str, pid: int, pool: str | None = None, timeout: float | None = None,
@@ -974,7 +985,8 @@ class ResourceManager:
             return {
                 name: {
                     "type": "gpu" if name in self._model_affinity else "cloud",
-                    "capacity": self._capacity[name],
+                    "capacity": self._capacity.get(name, 0),
+                    "draining": name not in self._capacity,
                     "in_use": len(leases),
                     "active_model": self._active_model[name] if name in self._model_affinity else None,
                     "resident_models": sorted({l["model"] for l in leases.values() if l["model"]}),
@@ -1011,6 +1023,7 @@ class ResourceManager:
                     ],
                 }
                 for name, leases in self._leases.items()
+                if name in self._capacity or leases
             }
 
 
@@ -1191,8 +1204,12 @@ def _make_handler(supervisor: Supervisor):
                 supervisor.resources.release(resource, request_id)
                 self._json(200, {"status": "released"})
             elif self.path == "/supervisor/resources/reload":
-                (capacity, affinity, pool_models, model_concurrency,
-                 vram_budget, model_vram, model_background_limit, pool_provider) = _load_compute_pools()
+                try:
+                    (capacity, affinity, pool_models, model_concurrency,
+                     vram_budget, model_vram, model_background_limit, pool_provider) = _load_compute_pools()
+                except ValueError as exc:
+                    self._json(422, {"error": str(exc), "invalid": True})
+                    return
                 supervisor.resources.reload_config(
                     capacity, affinity, pool_models, model_concurrency,
                     vram_budget, model_vram, model_background_limit, pool_provider,
@@ -1214,6 +1231,13 @@ def main(
     reload: bool = False,
 ) -> None:
     _configure_logging()
+
+    try:
+        _read_raw_config()
+        _load_compute_pools()
+    except ValueError as exc:
+        log.error("not starting: %s", exc)
+        raise SystemExit(f"prismarium: {exc}") from exc
 
     vault_root = _resolve_vault_root()
     chroma_dir = vault_root / ".vault-files" / "chromadb"
