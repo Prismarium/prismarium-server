@@ -20,8 +20,9 @@ a pool is; it only counts how many callers hold a slot.
 - **R1.** Pools are declared as `[[compute_pools]]` tables with a `name`, a `max_concurrent` (default 1), an optional
   `type` (`gpu` or `cloud`), an optional `provider` (`ollama` by default, or `llama_cpp`), an optional
   `vram_budget_mb`, and optional `[[compute_pools.models]]` tables with a `name` and optional `max_concurrent`,
-  `background_max_concurrent` and `vram_mb`. With no pools declared, or a section that cannot be parsed, there is one
-  pool named `default` with one slot, type `gpu` and no budget.
+  `background_max_concurrent` and `vram_mb`. With no pools declared there is one pool named `default` with one slot,
+  type `gpu` and no budget. A section that is declared but malformed (a missing or repeated `name`, a `max_concurrent` below 1 or not
+  a number, a model with no `name`) is an error: the supervisor does not start, and a reload is refused.
 - **R2.** A `gpu` pool holds one model at a time unless it has a `vram_budget_mb`. A `cloud` pool has no such
   limit. A pool with no `type` behaves as `gpu` unless it sets `model_affinity = false`; `type` wins when both are
   set.
@@ -87,7 +88,7 @@ Scheduling work in order of arrival, preempting a running call, and knowing whic
 
 | Requirement | Test in `test_supervisor_resources.py` unless noted |
 |---|---|
-| R1 | `test_load_compute_pools_*` (type, model overrides, VRAM, background), `test_load_compute_pools_defaults_when_config_missing`, `test_a_malformed_compute_pools_section_currently_falls_back_to_one_default_pool` (`test_supervisor_processes.py`, which records a known gap) |
+| R1 | `test_load_compute_pools_*` (type, model overrides, VRAM, background), `test_load_compute_pools_defaults_when_config_missing`, `test_a_malformed_compute_pools_section_is_refused` (`test_supervisor_processes.py`) |
 | R2 | `test_load_compute_pools_type_field_is_authoritative_over_model_affinity`, `test_load_compute_pools_model_affinity_defaults_true_unless_disabled`, `test_pools_without_model_affinity_ignore_model_identity` |
 | R3 | `test_acquire_respects_pool_capacity`, `test_acquire_grants_with_200_and_answers_409_when_nothing_is_free`, `test_acquire_without_a_holder_or_a_pid_is_400` (`test_supervisor_processes.py`) |
 | R4 | `test_acquire_auto_routes_by_declared_model`, `test_acquire_cloud_model_never_lands_in_gpu_pool_even_when_gpu_pool_idle`, `test_acquire_falls_back_to_untyped_pool_when_model_not_declared_anywhere`, `test_acquire_falls_back_to_any_pool_when_no_pool_models_configured_at_all`, `test_acquire_explicit_pool_overrides_model_based_auto_routing`, `test_acquire_specific_pool_and_first_free` |
@@ -105,8 +106,6 @@ Scheduling work in order of arrival, preempting a running call, and knowing whic
 
 ## Known gaps
 
-- A malformed `[[compute_pools]]` falls back silently to the default pool; see
-  [suspected bugs](../suspected-bugs.md#a-malformed-compute_pools-is-silently-replaced-by-the-default-pool).
 - The control API has no authentication of its own; it relies on binding to the loopback address.
 
 ## Related

@@ -451,14 +451,15 @@ class PrismariumConfig(BaseModel):
         return v
 
 
+class ConfigError(ValueError):
+    """The configuration file exists but cannot be used."""
+
+
 class ConfigLoader:
     """Load and validate configuration from TOML files and environment variables."""
 
     def __init__(self, config_path: str | Path | None = None):
-        # Explicit param takes priority over PRISMARIUM_CONFIG/default-location
-        # discovery — for callers (e.g. the CLI's --config flag) that
-        # already have a specific path in hand, rather than needing to set
-        # an env var as a side effect just to point this at it.
+        # An explicit path takes priority over PRISMARIUM_CONFIG and the default locations.
         self.config_path = Path(config_path).expanduser() if config_path else self._get_config_path()
         self.config = self._load_config()
 
@@ -501,29 +502,27 @@ class ConfigLoader:
         return None
     
     def _load_config(self) -> PrismariumConfig:
-        """Load configuration from TOML file with defaults and validation."""
+        """Load configuration from TOML file with defaults and validation.
+
+        A missing file gives the defaults. A file that exists but cannot be read, is not valid
+        TOML, or holds a value that fails validation raises ConfigError, naming the file."""
         user_data = {}
 
         if self.config_path:
             try:
                 with open(self.config_path, 'rb') as f:
                     user_data = tomllib.load(f) or {}
-                logger.debug(f"Loaded config from {self.config_path}")
             except Exception as e:
-                logger.error(f"Failed to load config from {self.config_path}: {e}")
-                logger.warning("Using default configuration")
+                raise ConfigError(f"cannot read {self.config_path}: {e}") from e
+            logger.debug(f"Loaded config from {self.config_path}")
         else:
             logger.debug("No config file found, using defaults")
-        
+
         try:
-            # Create Pydantic config with validation
-            config = PrismariumConfig(**user_data)
-            return config
+            return PrismariumConfig(**user_data)
         except Exception as e:
-            logger.error(f"Configuration validation failed: {e}")
-            logger.warning("Using default configuration")
-            return PrismariumConfig()
-    
+            raise ConfigError(f"invalid configuration in {self.config_path}: {e}") from e
+
     def get(self, key_path: str, default: Any = None) -> Any:
         """
         Get configuration value using dot notation.
@@ -585,5 +584,17 @@ class ConfigLoader:
         )
 
 
-# Global config instance
-config = ConfigLoader()
+class _LazyConfig:
+    """The shared ConfigLoader, built on first use rather than when this module is imported, so that an invalid
+    configuration file is reported where it is used (and by `prismarium status`) instead of breaking every import."""
+
+    _loader: "ConfigLoader | None" = None
+
+    def __getattr__(self, name):
+        if _LazyConfig._loader is None:
+            _LazyConfig._loader = ConfigLoader()
+        return getattr(_LazyConfig._loader, name)
+
+
+# Shared config instance
+config = _LazyConfig()
