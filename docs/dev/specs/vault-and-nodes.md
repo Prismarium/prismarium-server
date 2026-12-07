@@ -39,7 +39,8 @@ the clients one consistent way to address, read and change those files without l
 - **R7.** `POST /notes` creates `notes/<slug>.md` with front-matter and returns it rendered. `PUT /notes/{slug}`
   replaces the body and keeps the front-matter, writing through a temporary file so a failed write leaves the
   original; a missing slug is 404.
-- **R8.** A Source's citekey is unique across the vault; creating one whose citekey exists is a 409.
+- **R8.** A Source's citekey is unique across the vault; creating one by hand whose citekey exists is a 409, and an
+  import whose citekey exists is given the next free one (see [Zotero access, import and promotion](zotero-import.md), R11).
   `PATCH /notes/{slug}/type` changes a node's type in place.
 - **R9.** A Source can have one companion file stored next to its `.md`, with the extension `.pdf`, `.html`, `.htm`,
   `.svg`, `.epub`, `.docx`, `.tex`, `.drawio`, `.jpg` or `.jpeg`. `POST /notes/{slug}/companion` replaces the previous
@@ -59,7 +60,9 @@ the clients one consistent way to address, read and change those files without l
   are left as they are. Only Markdown files are scanned: a link typed inside a saved chat (a `.sess` file) is not
   rewritten, and would render as broken.
 - **R12.** `DELETE /nodes/{slug}` removes the file and its companion; a missing slug is 404.
-- **R13.** `POST /dirs` creates a folder inside the vault, `GET /tree` lists the vault as a tree, and
+- **R13.** `POST /dirs` creates a folder inside the vault, and `GET /tree` lists the vault as a tree of folders and
+  files, including folders that hold nothing the tree lists; it leaves out hidden entries, the chats and streams
+  folders (shown in their own sidebar sections) and the version-control and build folders.
   `GET /vault/assets/{path}` serves a file from the vault only when its extension is one of the allowed asset types
   (images, fonts, `.css`, `.js`, `.map`), 403 when it is not or when the path escapes the vault, 404 when missing.
 
@@ -104,15 +107,13 @@ Tests are in `tests/unit/server/test_vault_routes_gaps.py` unless another file i
 | R10 | `test_absolute_dest_dir_is_rejected`, `test_dotdot_dest_dir_is_still_rejected`, `test_move_node_*`, `test_rename_node_*companion*`, `test_*_rolls_back_the_primary_if_the_companion_rename_fails`, `test_moving_a_node_onto_an_existing_file_is_409_and_nothing_moves`, `test_renaming_onto_an_existing_name_is_409`, `test_renaming_or_moving_a_node_that_does_not_exist_is_404` |
 | R11 | `test_rename_node_*`, `test_renaming_a_note_points_links_to_it_at_the_new_name` (`test_vault_routes_gaps.py`); `tests/unit/services/test_vault_rename_links.py` (every link form, sections and transclusions, folders, citations left alone, the route and its broadcasts, a chat rename) |
 | R12 | `test_deletes_a_source_companion_too`, `test_deleting_a_node_that_does_not_exist_is_404` |
-| R13 | `test_creating_a_folder_makes_it_inside_the_vault`, `test_creating_a_folder_outside_the_vault_or_in_a_reserved_place_is_400`, `test_the_tree_lists_folders_and_files_and_leaves_out_chats_streams_hidden_and_empty_folders`, `test_assets_of_an_allowed_type_are_served`, `test_an_asset_of_another_type_is_403_and_a_missing_one_is_404`, `test_an_asset_path_that_leaves_the_vault_or_enters_a_reserved_folder_is_403` |
+| R13 | `test_creating_a_folder_makes_it_inside_the_vault`, `test_creating_a_folder_outside_the_vault_or_in_a_reserved_place_is_400`, `test_the_tree_lists_folders_and_files_and_leaves_out_chats_streams_and_hidden_folders`, `test_a_folder_just_created_appears_in_the_tree_before_it_holds_anything`, `test_a_nested_empty_folder_appears_under_its_parent`, `test_a_folder_holding_only_files_the_tree_does_not_list_still_appears`, `test_assets_of_an_allowed_type_are_served`, `test_an_asset_of_another_type_is_403_and_a_missing_one_is_404`, `test_an_asset_path_that_leaves_the_vault_or_enters_a_reserved_folder_is_403` |
 | R14 | `test_*_holds_its_file_lock_for_its_whole_duration`, `test_resolves_the_companion_again_after_acquiring_its_lock`, `test_*_reresolves_the_chat_path_after_acquiring_the_lock`, `test_edit_source_returns_404_not_500_on_concurrent_delete` |
 | R15 | `test_replacing_extension_preserves_old_companion_if_write_fails`, `test_temp_file_is_removed_when_docu_craft_render_raises`, `test_saving_a_note_keeps_the_old_text_when_the_write_fails` |
 | R16 | `test_sync_ws_messages.py` for the message shape, `test_put_new_file_creates_and_broadcasts` (`test_sync_routes.py`); marking stale is covered by the knowledge-graph tests |
 
 ## Known gaps
 
-- A folder made with `POST /dirs` is not shown in the tree until it holds a file; see
-  [suspected bugs](../suspected-bugs.md#a-folder-created-with-post-dirs-does-not-appear-in-the-tree).
 - Two nodes with the same stem in different folders are reachable by the bare slug only as whichever the directory
   walk meets first (R4).
 - Renaming or moving a node leaves `[[old-name]]` links in other notes broken; the renderer reports them as broken

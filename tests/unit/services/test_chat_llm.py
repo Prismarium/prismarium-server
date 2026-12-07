@@ -27,9 +27,12 @@ def test_resolve_base_url_explicit_override_wins():
     assert llm._resolve_base_url() == "http://custom:9999/v1"
 
 
-def test_resolve_base_url_anthropic_has_no_default_yet():
-    with pytest.raises(ValueError, match="anthropic"):
-        _llm(provider="anthropic")
+def test_the_anthropic_provider_is_refused_by_the_configuration_not_left_to_fail_on_first_use():
+    from pydantic import ValidationError
+    from prismarium.utils.config import ChatConfig
+
+    with pytest.raises(ValidationError, match='"ollama", "llama_cpp", or "openrouter"'):
+        ChatConfig(provider="anthropic")
 
 
 def test_reachable_false_when_port_unreachable():

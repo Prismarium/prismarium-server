@@ -15,7 +15,6 @@ There is no integration with the Zotero desktop application.
 
 ```toml
 [sources.zotero]
-enabled = true                         # not consulted by the server; the credentials decide
 api_key_env = "ZOTERO_API_KEY"         # takes priority over api_key
 library_id_env = "ZOTERO_LIBRARY_ID"   # takes priority over library_id
 library_type = "user"                  # "user" | "group"
@@ -23,9 +22,8 @@ library_type = "user"                  # "user" | "group"
 
 To write them in the file instead, use `api_key = "…"` and `library_id = "…"`.
 
-Prismarium uses Zotero whenever both an API key and a library ID resolve. `enabled` does not switch it on or
-off for streams, search or import: `prismarium status` prints it, and the review's auto-save, which cannot
-currently be enabled, is the only other reader. If you name an environment variable that is
+Prismarium uses Zotero whenever both an API key and a library ID resolve; there is no separate on/off setting
+(an old `enabled` line in the file is ignored). To turn Zotero off, remove the credentials. If you name an environment variable that is
 not set, the server starts anyway, logs a warning, and treats Zotero as not configured.
 
 Check the connection with `prismarium status` or `GET /zotero/status`, which reports whether the
@@ -45,7 +43,5 @@ The API also exposes `GET /zotero/status`, `GET /zotero/collections`, `GET /zote
 
 ## When Zotero is unreachable
 
-Writes need a reachable Zotero library. Prismarium does not currently queue writes made while it is
-unreachable and retry them later. `POST /zotero/sync-pending` replays a local queue file
-(`pending_writes.json` in the server's `data/` directory), but nothing fills that queue today.
-See [suspected bugs](../../dev/suspected-bugs.md).
+Writes need a reachable Zotero library. Prismarium does not queue writes made while it is unreachable
+for later; the work is simply not saved, and a stream tries again the next time it runs.
