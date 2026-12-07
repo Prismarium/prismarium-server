@@ -22,13 +22,17 @@ make a password hash, and run the few one-time conversions. Everything else is d
 - **R3.** `prismarium status` runs these checks in order and prints a line for each: whether the internet is
   reachable (offline is a warning), the configuration file (`PRISMARIUM_CONFIG`, else
   `~/.config/prismarium/config.toml`; none found prints where to create it), Zotero, the
-  required Python packages, and the language-model backend. With `--verbose` it adds the model, output directory and
-  Zotero setting, and the number of models the backend lists.
+  required Python packages, and the language-model backends. With `--verbose` it adds the model, output directory and
+  whether Zotero credentials are set, and the number of models each backend lists.
 - **R4.** The Zotero check reads the key and library from the configuration or the environment variables it names. A
   named variable that is not set is reported by name. With both present it checks the web API is reachable; with
   either missing it says which, and where to create a key.
-- **R5.** The backend check asks `http://<llm.host>/api/tags`, whichever provider is configured, and treats anything
-  but 200 as a failure. Under WSL a failure adds hints for reaching Ollama on the Windows host.
+- **R5.** The backend check covers `[llm]` (knowledge graph), `[chat]` and `[retrieval]`, each by its provider. Ollama
+  is asked for `/api/tags` and llama.cpp for `/v1/models`, at the backend's own address (`llm.host` or its base URL; chat
+  without a `base_url` uses `llm.host`; retrieval uses `retrieval.ollama_base_url`), and anything but 200 is a failure.
+  OpenRouter is not contacted: it passes when its `api_key_env` names a variable that is set, and fails when none is
+  named or the variable is empty. Under WSL a failed
+  Ollama check adds hints for reaching Ollama on the Windows host.
 - **R6.** `status` exits 0 and prints that Prismarium is ready only when no check failed; any failed check, including
   a missing configuration, makes it exit 1. A missing internet connection and a non-empty queue do not fail it.
 - **R7.** `prismarium reload-config [--port]` posts to the API's `/reload` and prints what changed, what was
@@ -65,7 +69,7 @@ Any command that edits notes, runs a stream or a review (those are API calls), a
 | R2 | `test_serve_passes_every_option_to_the_supervisor`, `test_serve_uses_the_documented_default_ports`, `test_serve_without_uvicorn_fails_with_an_install_hint` |
 | R3 | `test_status_without_a_config_file_says_where_to_create_it_and_exits_one`, `test_status_uses_prismarium_config_when_it_is_set`, `test_status_exits_zero_when_every_check_passes`; the queue and package checks are `test_status_has_no_write_queue_section` and `test_status_fails_when_a_required_package_is_missing` |
 | R4 | `test_status_reports_missing_zotero_credentials`, `test_status_names_a_missing_zotero_environment_variable`, `test_status_reports_unreachable_zotero_and_exits_one` |
-| R5 | `test_status_reports_an_unreachable_language_model_backend_and_exits_one`, `test_status_prints_windows_host_hints_only_under_wsl` |
+| R5 | `test_status_reports_an_unreachable_language_model_backend_and_exits_one`, `test_status_prints_windows_host_hints_only_under_wsl`, `test_a_cloud_setup_is_not_reported_as_an_ollama_failure`, `test_a_cloud_provider_with_its_key_variable_unset_fails_and_names_the_variable`, `test_a_cloud_provider_with_no_key_variable_configured_fails`, `test_a_llama_cpp_backend_is_asked_for_its_openai_model_list`, `test_a_local_chat_backend_is_probed_on_the_llm_host_unless_chat_has_its_own_url`, `test_an_unreachable_embeddings_backend_is_reported_and_fails_the_check`, `test_a_server_error_from_a_backend_is_reported_with_its_code` |
 | R6 | `test_status_exits_zero_when_every_check_passes` and the exit-one tests above |
 | R7 | `test_reload_config_reports_what_changed_and_the_pools`, `test_reload_config_says_nothing_changed_and_when_the_supervisor_was_unreachable`, `test_reload_config_fails_clearly_when_the_api_is_down` |
 | R8 | `test_hash_password_prints_a_bcrypt_hash_that_verifies`, `test_hash_password_refuses_an_empty_password`, `test_hash_password_refuses_when_the_confirmation_differs` |
@@ -75,8 +79,6 @@ Any command that edits notes, runs a stream or a review (those are API calls), a
 
 ## Known gaps
 
-- `status` always asks Ollama's tag list, so a correct cloud setup reports a failure; see
-  [suspected bugs](../suspected-bugs.md#prismarium-status-probes-ollama-regardless-of-provider).
 - The Windows host hints are for a platform that is no longer supported.
 - The old Markdown chat format is read by markers that no longer match the renamed assistant heading, so
   `migrate-chats-to-sess` merges each reply into the user turn for files written before the rename.

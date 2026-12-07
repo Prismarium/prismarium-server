@@ -177,3 +177,18 @@ def test_lease_releases_even_if_body_raises():
             pass
 
     mock_release.assert_called_once_with("127.0.0.1", 8760, "default", "req-1")
+
+
+def test_reload_resources_passes_a_rejected_configuration_back_as_invalid():
+    reply = requests.Response()
+    reply.status_code = 422
+    reply._content = b'{"error": "invalid [[compute_pools]]", "invalid": true}'
+    with patch("requests.post", return_value=reply):
+        result = resource_lock.reload_resources("127.0.0.1", 8760)
+    assert result == {"error": "invalid [[compute_pools]]", "invalid": True}
+
+
+def test_reload_resources_reports_an_unreachable_supervisor_without_marking_it_invalid():
+    with patch("requests.post", side_effect=requests.ConnectionError("refused")):
+        result = resource_lock.reload_resources("127.0.0.1", 8760)
+    assert "error" in result and "invalid" not in result

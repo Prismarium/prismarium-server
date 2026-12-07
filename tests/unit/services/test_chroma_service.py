@@ -531,3 +531,117 @@ def test_upsert_file_skips_when_mismatched(indexer, vault):
 
     assert result is False
     mock_embed.assert_not_called()
+
+
+# ── the indexer's own files live in the hidden state folder, not among the vault's folders ──
+
+def test_the_manifest_and_the_embedding_model_record_are_kept_under_the_hidden_state_folder(indexer, vault):
+    assert indexer._manifest_path == vault.root / ".vault-files" / "chromadb" / "manifest.json"
+    assert indexer._embedding_model_path == vault.root / ".vault-files" / "chromadb" / "embedding_model.json"
+
+
+def test_indexing_leaves_no_chromadb_folder_among_the_vaults_own(indexer, vault):
+    col = _mock_chroma_collection()
+    with patch("chromadb.HttpClient", return_value=_mock_chroma_client(col)):
+        indexer._ensure_client()
+    indexer._manifest["notes/a.md"] = 1.0
+    indexer._save_manifest()
+    assert (vault.root / ".vault-files" / "chromadb" / "manifest.json").is_file()
+    assert (vault.root / ".vault-files" / "chromadb" / "embedding_model.json").is_file()
+    assert not (vault.root / "chromadb").exists()
+    assert "chromadb" not in {node.name for node in vault.get_tree()}
+
+
+def test_a_manifest_in_the_hidden_folder_is_read_when_the_client_starts(indexer, vault):
+    folder = vault.root / ".vault-files" / "chromadb"
+    folder.mkdir(parents=True)
+    (folder / "manifest.json").write_text(json.dumps({"notes/a.md": 3.5}), encoding="utf-8")
+    with patch("chromadb.HttpClient", return_value=_mock_chroma_client(_mock_chroma_collection())):
+        indexer._ensure_client()
+    assert indexer._manifest == {"notes/a.md": 3.5}
+
+
+def test_a_manifest_left_in_the_old_visible_folder_is_not_read(indexer, vault):
+    old = vault.root / "chromadb"
+    old.mkdir()
+    (old / "manifest.json").write_text(json.dumps({"notes/a.md": 3.5}), encoding="utf-8")
+    with patch("chromadb.HttpClient", return_value=_mock_chroma_client(_mock_chroma_collection())):
+        indexer._ensure_client()
+    assert indexer._manifest == {}
+
+
+# ── an edited file leaves exactly its current chunks in the index (a real in-memory Chroma) ──
+
+@pytest.fixture
+def real_index(indexer, vault):
+    import chromadb
+
+    collection = chromadb.EphemeralClient().get_or_create_collection(f"edits-{id(indexer)}")
+    indexer._collection = collection
+
+    def split(text, *a, **k):
+        return [part for part in text.split("\n---\n") if part] or [""]
+
+    def embed(chunks, *a, **k):
+        return [[float(i + 1), 1.0] for i, _ in enumerate(chunks)]
+
+    with patch("prismarium.services.chroma_service._chunk_markdown", split), \
+         patch("prismarium.services.chroma_service._embed_texts", embed):
+        yield indexer, collection
+
+
+def _write(vault, name, text, bump):
+    import os
+
+    path = vault.root / "notes" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    os.utime(path, (1_000_000 + bump, 1_000_000 + bump))
+    return path
+
+
+def _ids(collection):
+    return sorted(collection.get()["ids"])
+
+
+def test_a_file_that_gets_shorter_loses_the_chunks_past_its_new_end(real_index, vault):
+    indexer, collection = real_index
+    note = _write(vault, "a.md", "one\n---\ntwo\n---\nthree\n---\nfour", bump=1)
+    assert indexer._upsert_file(note) is True
+    assert _ids(collection) == ["notes/a.md#0", "notes/a.md#1", "notes/a.md#2", "notes/a.md#3"]
+
+    note = _write(vault, "a.md", "one\n---\ntwo", bump=2)
+    assert indexer._upsert_file(note) is True
+    assert _ids(collection) == ["notes/a.md#0", "notes/a.md#1"]
+    assert collection.get(ids=["notes/a.md#1"])["documents"] == ["two"]
+
+
+def test_editing_one_file_leaves_another_files_chunks_alone(real_index, vault):
+    indexer, collection = real_index
+    indexer._upsert_file(_write(vault, "a.md", "a1\n---\na2\n---\na3", bump=1))
+    indexer._upsert_file(_write(vault, "b.md", "b1\n---\nb2\n---\nb3", bump=1))
+    indexer._upsert_file(_write(vault, "a.md", "a1", bump=2))
+    assert _ids(collection) == ["notes/a.md#0", "notes/b.md#0", "notes/b.md#1", "notes/b.md#2"]
+
+
+def test_a_file_that_grows_gains_chunks_and_keeps_none_stale(real_index, vault):
+    indexer, collection = real_index
+    indexer._upsert_file(_write(vault, "a.md", "one", bump=1))
+    indexer._upsert_file(_write(vault, "a.md", "one\n---\ntwo\n---\nthree", bump=2))
+    assert _ids(collection) == ["notes/a.md#0", "notes/a.md#1", "notes/a.md#2"]
+
+
+def test_when_the_old_chunks_cannot_be_removed_the_edit_is_retried_not_recorded(real_index, vault):
+    indexer, collection = real_index
+    note = _write(vault, "a.md", "one\n---\ntwo", bump=1)
+    real_delete = collection.delete
+
+    class _Flaky:
+        def __getattr__(self, name): return getattr(collection, name)
+        def delete(self, **k): raise RuntimeError("server went away")
+
+    indexer._collection = _Flaky()
+    assert indexer._upsert_file(note) is False
+    assert "notes/a.md" not in indexer._manifest
+    indexer._collection = collection
+    assert indexer._upsert_file(note) is True

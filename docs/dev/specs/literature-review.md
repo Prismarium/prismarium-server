@@ -16,12 +16,14 @@ Markdown report the researcher can read and keep. A review is a one-off job; the
 
 **Job**
 
-- **R1.** `POST /review` with `{topic, sources?, limit?, include_authors?}` returns 202 with a `job_id` and status
+- **R1.** `POST /review` with `{topic, sources?, limit?, include_authors?}` (a key it does not know, such as the removed
+  `zotero_only`, is ignored) returns 202 with a `job_id` and status
   `pending`, and runs the review in the background. `GET /review/{job_id}` returns the status (`pending`,
   `running`, `done`, `error`), `papers_analyzed`, `authors_found`, `output_file`, `content_html` and `errors`; an
   unknown job is 404. Jobs are kept in memory and are lost on restart.
 - **R2.** `sources` and `limit` default to `search.sources` and `search.default_limit`. The report is written to
-  `<output.directory>/literature_review_<topic>.md`, the topic with spaces and slashes replaced by `_`.
+  `<output.directory>/literature_review_<topic>.md`, the topic with spaces and slashes replaced by `_`; the directory is
+  created when it does not exist.
 - **R3.** When the review succeeds, the report is also rendered to HTML in `content_html`. A failure to render is
   logged and leaves `content_html` empty; the job is still `done`.
 
@@ -34,15 +36,21 @@ Markdown report the researcher can read and keep. A review is a one-off job; the
 - **R6.** Each paper's title and abstract are judged against the topic by the language model, which answers one of
   `HIGHLY_RELEVANT`, `RELEVANT`, `SOMEWHAT_RELEVANT` or `NOT_RELEVANT`. The first three keep the paper. When no
   paper is kept the review fails with `No relevant papers found for topic '<topic>' after relevance assessment`.
-- **R7.** A judgement that cannot be obtained (the model gives no answer, or its answer cannot be parsed) discards
-  the paper. A judgement that raises an error keeps it.
-- **R8.** When Zotero auto-saving is switched on, each kept paper whose title (case-insensitively) equals the title
+- **R7.** A paper whose judgement cannot be obtained (the model gives no answer, or the call raises) is kept as not
+  assessed, and the review warns how many were kept that way. When that is the case for every paper, the review
+  fails with an error that says relevance could not be assessed because the model gave no usable answer (none, or a level it does not know), not with "no
+  relevant papers". An answer that cannot be parsed into a level counts as not relevant.
+- **R8.** When `sources.zotero.auto_save_papers` is switched on (it is off by default), each kept paper whose title (case-insensitively) equals the title
   of a result of a Zotero search for it is counted as existing and left out. A failed check treats every paper as
   new and adds a warning.
 - **R9.** The remaining papers are summarized: the model's summary when it gives one (analysis confidence 0.8), the
   abstract otherwise, cut to 500 characters with an ellipsis when longer (confidence 0.5).
-- **R10.** When Zotero auto-saving is switched on, new papers at or above the confidence threshold are saved to a
-  collection named after the topic. A failure adds a warning, and the papers are reported as unsaved.
+- **R10.** When Zotero auto-saving is switched on, new papers whose `confidence_score` (set by the search) is at or
+  above `sources.zotero.min_confidence_for_save` (default 0.5) are saved to a collection named after the topic, or
+  `sources.zotero.auto_save_collection` (default `Prismarium Discoveries`) when the topic is empty; the collection is
+  created when it does not exist, each item is tagged `Prismarium-Discovery`, `Confidence-<score>`, `Source-<source>` and
+  `Topic-<topic>`, and `pipeline_metadata.saved_to_zotero` is the number saved. A failure adds a warning, and the
+  papers are reported as unsaved.
 - **R11.** The report is Markdown: a title, an executive summary, the methodology (query, sources, number of papers,
   date, time per paper), one section per paper (authors, summary, key findings, methodology, a Connected Papers
   link, the analysis confidence), the top five authors, an analysis summary, and a bibliography. With
@@ -66,31 +74,21 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 
 | Requirement | Test |
 |---|---|
-| R1 | `test_starting_a_review_answers_202_with_a_pending_job_that_can_be_polled`, `test_polling_an_unknown_job_is_404`, `test_review_route_threads_include_authors_true_into_review_config`, `test_review_route_include_authors_defaults_to_false` (`test_review_job.py`, `test_review_route.py`) |
-| R2 | `test_sources_and_limit_default_to_the_search_configuration`, `test_a_request_can_name_its_own_sources_and_limit`, `test_the_report_file_is_named_from_the_topic_inside_the_output_directory` |
+| R1 | `test_starting_a_review_answers_202_with_a_pending_job_that_can_be_polled`, `test_polling_an_unknown_job_is_404`, `test_review_route_threads_include_authors_true_into_review_config`, `test_review_route_include_authors_defaults_to_false` (`test_review_job.py`, `test_review_route.py`), `test_a_review_request_ignores_the_removed_zotero_only_key` (`test_review_job.py`) |
+| R2 | `test_sources_and_limit_default_to_the_search_configuration`, `test_a_request_can_name_its_own_sources_and_limit`, `test_the_report_file_is_named_from_the_topic_inside_the_output_directory`, `test_the_report_is_written_into_a_directory_that_does_not_exist_yet`, `test_the_report_is_written_into_a_directory_that_exists` (`test_workflow.py`) |
 | R3 | `test_a_successful_review_is_done_with_its_counts_and_the_report_as_html`, `test_a_report_that_cannot_be_rendered_leaves_the_html_empty_and_the_job_done` |
 | R4 | `test_offline_arxiv_fails`, `_semanticscholar_`, `_mixed_sources_`, `_openlibrary_`, `_googlebooks_fails`, `test_offline_zotero_only_does_not_fail_early`, `test_online_arxiv_not_blocked` |
 | R5 | `test_run_review_no_papers_found` |
 | R6 | `test_run_review_with_irrelevant_papers`, `test_run_review_successful_workflow`, `test_the_first_three_levels_keep_a_paper_and_the_fourth_discards_it`, `test_the_prompt_names_the_topic_the_title_and_the_abstract` (`test_review_pipeline_gaps.py`) |
-| R7 | `test_run_review_with_relevance_assessment_error` (an error that escapes the assessment keeps the paper), `test_a_model_that_gives_no_answer_discards_the_paper_as_unknown`, `test_a_call_that_raises_discards_the_paper_instead_of_raising`, `test_an_answer_with_no_recognizable_level_counts_as_not_relevant` |
-| R8 | `test_check_zotero_duplicate_simple*`, `test_duplicate_checking_error_with_debug` |
+| R7 | `test_run_review_with_relevance_assessment_error` (an error that escapes the assessment keeps the paper), `test_a_model_that_answers_nothing_fails_the_review_with_a_message_about_the_model`, `test_a_model_that_raises_fails_the_review_the_same_way`, `test_papers_the_model_could_not_judge_are_kept_next_to_ones_it_judged_and_a_warning_says_so` (`test_workflow.py`), `test_a_model_that_gives_no_answer_gives_an_unknown_level`, `test_a_call_that_raises_gives_an_unknown_level_instead_of_raising`, `test_an_answer_with_no_recognizable_level_counts_as_not_relevant` |
+| R8 | `test_check_zotero_duplicate_simple*`, `test_duplicate_checking_error_with_debug`, `test_the_switch_in_the_configuration_builds_the_agent`, `test_with_the_switch_off_there_is_no_agent_and_nothing_is_saved` (`test_review_saves_to_zotero.py`) |
 | R9 | `test_the_models_summary_is_used_when_it_gives_one`, `test_without_a_model_summary_the_abstract_is_used`, `test_a_long_abstract_is_cut_to_500_characters_with_an_ellipsis`, `test_analysis_counts_papers_and_distinct_authors` |
-| R10 | `test_save_papers_to_zotero_*` |
+| R10 | `test_save_papers_to_zotero_*`, `test_a_review_saves_its_kept_papers_into_a_collection_named_for_the_topic`, `test_papers_below_the_configured_confidence_are_not_saved`, `test_a_lower_configured_confidence_lets_the_same_papers_through`, `test_an_empty_topic_saves_into_the_configured_collection`, `test_a_paper_that_passes_the_search_carries_its_confidence_score` (`test_review_saves_to_zotero.py`) |
 | R11 | `test_the_report_has_the_sections_a_reader_expects`, `test_the_report_lists_only_the_top_five_authors`, `test_the_report_carries_a_bibliography_with_at_most_three_authors_then_et_al`, `test_a_research_directory_is_appended_only_when_asked_for` |
 | R12 | `test_run_review_main_exception_handling`, `test_run_review_successful_workflow`, `test_a_failed_review_is_an_error_with_the_coordinators_messages`, `test_an_exception_anywhere_in_the_job_becomes_an_error` |
 
 ## Known gaps
 
-- Auto-saving to Zotero cannot be switched on from the configuration, so reviews never save or de-duplicate against
-  Zotero in practice; see [suspected bugs](../suspected-bugs.md#review-auto-save-and-its-configuration-are-unreachable).
-- The agent that does the Zotero steps cannot reach Zotero at all; see [Zotero agent](zotero-agent.md) and
-  [suspected bugs](../suspected-bugs.md#zoteroagent-cannot-run-its-client-is-never-set).
-- `ReviewRequest.zotero_only` is ignored; see [suspected bugs](../suspected-bugs.md#reviewrequestzotero_only-is-ignored).
-- A review fails at its last step when the output directory does not exist; see
-  [suspected bugs](../suspected-bugs.md#a-literature-review-fails-at-its-last-step-when-the-output-directory-is-missing).
-- When the language model is unreachable, every paper is discarded and the review reports "no relevant papers"
-  instead of an LLM error (R7); see
-  [suspected bugs](../suspected-bugs.md#a-language-model-outage-during-a-review-reads-as-no-relevant-papers).
 
 ## Related
 

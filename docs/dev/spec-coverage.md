@@ -9,7 +9,7 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | Measure | Covered |
 |---|---|
 | Routes (by path) | 93/93 (100%) |
-| Configuration keys | 56/56 (100%) |
+| Configuration keys | 49/50 (98%) |
 | Modules | 84/84 (100%) |
 | Acceptance rows with a test (fully) | 280/280 (100%) |
 | Acceptance rows with a test (partly) | 0/280 (0%) |
@@ -62,7 +62,7 @@ None.
 
 The [configuration reference](../wiki/reference/configuration.md) documents every key for users; this lists keys no behavior spec relies on.
 
-None.
+- `chat.max_tokens`
 
 ## Modules no spec mentions
 
