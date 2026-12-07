@@ -74,7 +74,7 @@ TOOLS: list[ToolSpec] = [
         grounding=True,
         description=(
             "Semantic search over the vault's ChromaDB embedding index — finds "
-            "notes/sources/chats by meaning, not just keyword match. Default "
+            "notes and sources by meaning, not just keyword match. Default "
             "first step for almost any question about the user's notes/papers."
         ),
     ),
@@ -161,11 +161,13 @@ TOOLS: list[ToolSpec] = [
         marker="RECALL",
         handler="_recall",
         description=(
-            "Searches THIS conversation's own history — earlier turns, tool "
-            "results, and claims — for something you saw before but that "
-            "isn't shown above (older turns roll off as the conversation "
-            "grows). Call when you need to remember something specific from "
-            "earlier in this same chat, not for new information from the vault."
+            "Searches this conversation's own history — earlier turns, tool "
+            "results, and claims — and, at a lower rank, the most recently "
+            "active other chats, for something you saw before but that isn't "
+            "shown above (older turns roll off as the conversation grows). "
+            "Call when you need to remember something specific from earlier "
+            "in this chat or a recent one, not for new information from the "
+            "vault."
         ),
     ),
     ToolSpec(

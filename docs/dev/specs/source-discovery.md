@@ -41,7 +41,9 @@ exceeding any source's published request limits.
   validated. Each source's papers are scored with that source's own star rating.
 - **R8.** A paper is rejected unless it has a title of at least 10 characters, at least one author, a venue, an
   abstract of at least 50 characters, and none of the words `blog post`, `social media`, `news article`,
-  `advertisement`, `spam`, `duplicate`, `test document` or `placeholder` anywhere in its title, abstract or venue.
+  `advertisement`, `spam`, `duplicate`, `test document` or `placeholder` as a whole word in its venue or publisher,
+  or as its entire title. These words are statements about the kind of content, so a title or abstract that merely
+  mentions them (a paper about spam detection) is not rejected.
   Publication-year limits (1990 to 2030) exist in the criteria, but no caller passes a year, so they never apply.
 - **R9.** A paper that passes is also rejected when its confidence is below `search.min_confidence_score`
   (default 0.5). Confidence is the share of 1.0 earned from the source's stars (0.06 each, up to 0.30), a long
@@ -82,7 +84,7 @@ Tests are in `tests/unit/agents/test_search_agent_contract.py` unless another fi
 | R5 | `test_sources_are_searched_best_rated_first_when_quality_is_preferred`, `test_the_given_order_is_kept_when_quality_is_not_preferred`, `test_an_unbuilt_source_name_and_zotero_are_skipped_without_a_search_or_an_error`, `test_the_search_uses_the_default_sources_when_none_are_named`, `test_an_unknown_source_counts_as_one_star` |
 | R6 | `test_preflight_keeps_only_the_sources_that_answer`, `test_preflight_passes_its_timeout_to_each_probe` |
 | R7 | `test_invalid_and_low_confidence_papers_are_dropped_and_books_are_never_validated`, `test_validation_can_be_switched_off`, `test_each_star_is_worth_six_hundredths` |
-| R8 | `test_a_complete_paper_is_valid`, `test_each_missing_part_gives_its_own_reason`, `test_a_title_of_exactly_ten_characters_and_an_abstract_of_exactly_fifty_pass`, `test_each_excluded_word_in_the_title_abstract_or_venue_rejects_the_paper`, `test_the_publication_year_limits_exist_but_only_apply_when_a_year_is_given` |
+| R8 | `test_a_complete_paper_is_valid`, `test_each_missing_part_gives_its_own_reason`, `test_a_title_of_exactly_ten_characters_and_an_abstract_of_exactly_fifty_pass`, `test_each_excluded_word_as_a_whole_word_in_the_venue_or_publisher_rejects_the_paper`, `test_a_title_that_is_only_an_excluded_phrase_rejects_the_paper`, `test_an_excluded_word_in_a_title_or_abstract_does_not_reject_a_paper_about_it`, `test_papers_about_spam_and_duplicate_detection_are_accepted`, `test_an_excluded_word_inside_a_longer_word_in_the_venue_is_not_a_match`, `test_the_publication_year_limits_exist_but_only_apply_when_a_year_is_given` |
 | R9 | `test_confidence_adds_stars_title_authors_venue_venue_words_and_abstract`, `test_venue_words_add_five_hundredths_each_up_to_twenty_hundredths`, `test_a_paper_missing_its_parts_scores_lower_by_exactly_their_weights`, `test_a_paper_under_the_minimum_confidence_is_dropped` |
 | R10 | `test_the_same_arxiv_id_is_one_paper_and_the_first_is_kept`, `test_the_same_doi_ignoring_case_and_spaces_is_one_paper`, `test_the_same_title_ignoring_case_is_one_paper`, `test_five_shared_word_stems_make_two_titles_one_paper_and_four_do_not`, `test_books_are_deduplicated_apart_from_papers`, `test_deduplicate_papers` (`test_search_agent.py`) |
 | R11 | `test_the_limit_applies_to_the_whole_result_and_total_found_counts_before_the_cut` |
@@ -90,8 +92,6 @@ Tests are in `tests/unit/agents/test_search_agent_contract.py` unless another fi
 
 ## Known gaps
 
-- The validator rejects a paper whose title or abstract merely contains `spam` or `duplicate`; see
-  [suspected bugs](../suspected-bugs.md#the-academic-validator-rejects-legitimate-papers-on-keyword-substrings).
 - The docstring of `SearchAgent.search` says `limit` is per source; the final cut is overall (R11).
 
 ## Related

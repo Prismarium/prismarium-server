@@ -44,7 +44,9 @@ match. Search reads the vault; it never changes it.
 **Semantic index**
 
 - **R11.** The semantic index holds an embedding per chunk of each Markdown file, except files under `chats/`. A
-  chunk is at most about 200 tokens (4 characters each), split at sentence and paragraph boundaries.
+  chunk is at most about 200 tokens (4 characters each), split at sentence and paragraph boundaries. After a file is
+  re-embedded the index holds exactly its current chunks: a file that became shorter loses the chunks past its new
+  end, and when those cannot be removed the edit is not recorded and is retried.
 - **R12.** Embeddings come from the configured provider: Ollama's `/api/embed`, or an OpenAI-compatible
   `/v1/embeddings` when the provider is `llama_cpp`. A failure returns nothing and skips that file.
 - **R13.** 20 seconds after start the whole vault is scanned; afterwards files changed on disk are re-embedded
@@ -85,7 +87,7 @@ feedback.
 | R7, R10 | `test_uses_ollama_results_when_available` (the name is out of date: no model is called), `test_falls_back_to_graph_ranked_nodes_when_ollama_empty`, `test_falls_back_to_text_search_when_graph_not_built`, `test_the_graph_fallback_adds_up_to_ten_keyword_results_at_30_percent`, `test_with_nothing_from_the_graph_the_answer_is_keyword_search_alone_cut_to_20` |
 | R8 | `test_each_file_appears_once_with_the_better_of_its_scores_and_the_best_15_are_kept`, `test_two_candidates_for_the_same_file_give_one_result` |
 | R9 | `test_a_stem_shared_with_the_query_raises_the_score_by_five_hundredths_each`, `test_the_title_falls_back_to_the_slug_and_the_excerpt_is_the_first_200_characters_of_the_body` |
-| R11 | `test_chunk_markdown_*`, `test_full_index_skips_chats_directory` |
+| R11 | `test_chunk_markdown_*`, `test_full_index_skips_chats_directory`, `test_a_file_that_gets_shorter_loses_the_chunks_past_its_new_end`, `test_editing_one_file_leaves_another_files_chunks_alone`, `test_a_file_that_grows_gains_chunks_and_keeps_none_stale`, `test_when_the_old_chunks_cannot_be_removed_the_edit_is_retried_not_recorded` (on a real in-memory Chroma) |
 | R12 | `test_embed_texts_*`, `test_upsert_file_skips_on_embedding_failure` |
 | R13 | `test_the_manifest_and_the_embedding_model_record_are_kept_under_the_hidden_state_folder`, `test_indexing_leaves_no_chromadb_folder_among_the_vaults_own`, `test_a_manifest_in_the_hidden_folder_is_read_when_the_client_starts`, `test_a_manifest_left_in_the_old_visible_folder_is_not_read`, `test_upsert_file_skips_when_mtime_unchanged`, `test_delete_file_removes_from_manifest`, `test_loop_requeues_the_batch_when_a_cycle_raises`, `test_process_incremental_*` |
 | R14 | `test_full_index_skips_when_lease_denied`, `test_process_incremental_requeues_files_when_lease_denied`, `test_process_incremental_deletion_unaffected_by_lease_denial` |
@@ -94,8 +96,6 @@ feedback.
 
 ## Known gaps
 
-- A file that becomes shorter keeps its old trailing chunks in the semantic index; see
-  [suspected bugs](../suspected-bugs.md#a-shortened-file-keeps-its-old-chunks-in-the-semantic-index).
 - The docstring of `GET /search/deep` said that Ollama reasons over the graph; no model is involved.
 
 ## Related

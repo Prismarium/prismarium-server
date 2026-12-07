@@ -64,13 +64,14 @@ def test_status_reports_an_unreachable_language_model_backend_and_exits_one(home
 
 
 def test_status_exits_zero_when_every_check_passes(home, monkeypatch):
-    _write_config(home, '[sources.zotero]\nenabled = true\napi_key = "k"\nlibrary_id = "1"\n')
+    _write_config(home, '[sources.zotero]\napi_key = "k"\nlibrary_id = "1"\n')
     with patch("requests.get", return_value=MagicMock(status_code=200, json=lambda: {"models": [{}, {}]})), \
          patch("prismarium.integrations.zotero.client.check_web_api_reachable", return_value=True):
         result = CliRunner().invoke(cli, ["status", "--verbose"])
     assert result.exit_code == 0, result.output
     assert "Prismarium is ready" in result.output
     assert "Models available: 2" in result.output
+    assert "Zotero: credentials set" in result.output
 
 
 def test_status_reports_missing_zotero_credentials(home):
@@ -91,7 +92,15 @@ def test_status_names_a_missing_zotero_environment_variable(home):
 
 # ── serve ────────────────────────────────────────────────────────────────────
 
-def test_serve_passes_every_option_to_the_supervisor():
+def test_serve_refuses_to_start_with_an_invalid_config_file(home):
+    path = _write_config(home, '[analysis]\nsummary_length = "huge"\n')
+    with patch("prismarium.server.supervisor.main") as supervisor_main:
+        result = CliRunner().invoke(cli, ["serve"])
+    assert result.exit_code != 0 and str(path) in result.output and "summary_length" in result.output
+    supervisor_main.assert_not_called()
+
+
+def test_serve_passes_every_option_to_the_supervisor(home):
     with patch("prismarium.server.supervisor.main") as supervisor_main:
         result = CliRunner().invoke(cli, [
             "serve", "--host", "0.0.0.0", "--port", "9001", "--web-port", "9002", "--chroma-port", "9003",
@@ -104,7 +113,7 @@ def test_serve_passes_every_option_to_the_supervisor():
     )
 
 
-def test_serve_uses_the_documented_default_ports():
+def test_serve_uses_the_documented_default_ports(home):
     with patch("prismarium.server.supervisor.main") as supervisor_main:
         CliRunner().invoke(cli, ["serve"])
     supervisor_main.assert_called_once_with(
@@ -113,7 +122,7 @@ def test_serve_uses_the_documented_default_ports():
     )
 
 
-def test_serve_without_uvicorn_fails_with_an_install_hint(monkeypatch):
+def test_serve_without_uvicorn_fails_with_an_install_hint(monkeypatch, home):
     monkeypatch.setitem(sys.modules, "uvicorn", None)
     result = CliRunner().invoke(cli, ["serve"])
     assert result.exit_code != 0
@@ -139,6 +148,15 @@ def test_reload_config_says_nothing_changed_and_when_the_supervisor_was_unreacha
         result = CliRunner().invoke(cli, ["reload-config"])
     assert "No config sections changed." in result.output
     assert "supervisor unreachable — not reloaded" in result.output
+
+
+def test_reload_config_reports_a_refused_configuration_and_that_nothing_was_reloaded():
+    reply = MagicMock(status_code=422)
+    reply.json.return_value = {"detail": "invalid config: summary_length"}
+    with patch("requests.post", return_value=reply):
+        result = CliRunner().invoke(cli, ["reload-config"])
+    assert result.exit_code != 0
+    assert "invalid config: summary_length" in result.output and "nothing was reloaded" in result.output
 
 
 def test_reload_config_fails_clearly_when_the_api_is_down():
@@ -267,3 +285,112 @@ def test_status_fails_when_a_required_package_is_missing(home):
         result = CliRunner().invoke(cli, ["status"])
     assert "❌ pyzotero" in result.output
     assert result.exit_code == 1
+
+
+# ── status: each backend the configuration uses is checked the way its provider is reached ──
+
+_ZOTERO = '[sources.zotero]\napi_key = "k"\nlibrary_id = "1"\n'
+
+
+def _status(home, config_text, answers=None, env=None, monkeypatch=None):
+    """Run `prismarium status`; `answers` maps a URL to a status code (anything else refuses the connection)."""
+    _write_config(home, config_text)
+    asked = []
+
+    def get(url, timeout=None):
+        asked.append(url)
+        code = (answers or {}).get(url)
+        if code is None:
+            raise requests.ConnectionError("refused")
+        return MagicMock(status_code=code, json=lambda: {"models": [{}], "data": [{}, {}]})
+
+    for key, value in (env or {}).items():
+        monkeypatch.setenv(key, value)
+    with patch("requests.get", side_effect=get), \
+         patch("prismarium.integrations.zotero.client.check_web_api_reachable", return_value=True):
+        result = CliRunner().invoke(cli, ["status", "--verbose"])
+    return result, asked
+
+
+def test_a_cloud_setup_is_not_reported_as_an_ollama_failure(home, monkeypatch):
+    text = _ZOTERO + (
+        '[llm]\nprovider = "openrouter"\napi_key_env = "OR_KEY"\n'
+        '[chat]\nprovider = "openrouter"\napi_key_env = "OR_KEY"\n'
+        '[retrieval]\nprovider = "llama_cpp"\nollama_base_url = "http://embed:8090"\n'
+    )
+    result, asked = _status(home, text, {"http://embed:8090/v1/models": 200}, {"OR_KEY": "x"}, monkeypatch)
+    assert result.exit_code == 0, result.output
+    assert not any("11434" in url or "/api/tags" in url for url in asked)
+    assert "LLM (knowledge graph): OpenRouter, key in OR_KEY" in result.output
+    assert "Chat: OpenRouter, key in OR_KEY" in result.output
+    assert "Embeddings: llama.cpp: connected (embed:8090)" in result.output
+
+
+def test_a_cloud_provider_with_its_key_variable_unset_fails_and_names_the_variable(home, monkeypatch):
+    monkeypatch.delenv("OR_KEY", raising=False)
+    text = _ZOTERO + '[llm]\nprovider = "openrouter"\napi_key_env = "OR_KEY"\n'
+    result, _ = _status(home, text, {"http://localhost:11434/api/tags": 200}, monkeypatch=monkeypatch)
+    assert result.exit_code == 1 and "key variable OR_KEY is not set" in result.output
+
+
+def test_a_cloud_provider_with_no_key_variable_configured_fails(home, monkeypatch):
+    text = _ZOTERO + '[llm]\nprovider = "openrouter"\n'
+    result, _ = _status(home, text, {"http://localhost:11434/api/tags": 200}, monkeypatch=monkeypatch)
+    assert result.exit_code == 1 and "needs an api_key_env" in result.output
+
+
+def test_a_llama_cpp_backend_is_asked_for_its_openai_model_list(home, monkeypatch):
+    text = _ZOTERO + '[llm]\nprovider = "llama_cpp"\nhost = "gpu:8090"\n[chat]\nprovider = "llama_cpp"\n[retrieval]\nollama_base_url = "http://gpu:8090"\nprovider = "llama_cpp"\n'
+    result, asked = _status(home, text, {"http://gpu:8090/v1/models": 200, "http://localhost:11434/api/tags": 200}, monkeypatch=monkeypatch)
+    assert "http://gpu:8090/v1/models" in asked and "http://gpu:8090/api/tags" not in asked
+    assert "LLM (knowledge graph): llama.cpp: connected (gpu:8090)" in result.output
+    assert "Models available: 2" in result.output
+
+
+def test_a_local_chat_backend_is_probed_on_the_llm_host_unless_chat_has_its_own_url(home, monkeypatch):
+    text = _ZOTERO + '[llm]\nhost = "box:11434"\n[chat]\nprovider = "ollama"\n'
+    result, asked = _status(home, text, {"http://box:11434/api/tags": 200, "http://localhost:11434/api/tags": 200}, monkeypatch=monkeypatch)
+    assert asked.count("http://box:11434/api/tags") == 2 and "Chat: Ollama: connected (box:11434)" in result.output
+
+
+def test_an_unreachable_embeddings_backend_is_reported_and_fails_the_check(home, monkeypatch):
+    text = _ZOTERO + '[llm]\nprovider = "openrouter"\napi_key_env = "OR_KEY"\n[chat]\nprovider = "openrouter"\napi_key_env = "OR_KEY"\n[retrieval]\nollama_base_url = "http://embed:11434"\n'
+    result, _ = _status(home, text, env={"OR_KEY": "x"}, monkeypatch=monkeypatch)
+    assert result.exit_code == 1 and "Embeddings: Ollama: cannot connect to embed:11434" in result.output
+    assert "LLM (knowledge graph): OpenRouter" in result.output
+
+
+def test_a_server_error_from_a_backend_is_reported_with_its_code(home, monkeypatch):
+    result, _ = _status(home, _ZOTERO, {"http://localhost:11434/api/tags": 503}, monkeypatch=monkeypatch)
+    assert result.exit_code == 1 and "server error 503" in result.output
+
+
+# ── a real process with an invalid file: nothing may fail at import, before the command can explain ──
+
+def _cli_in_a_fresh_process(home, args, config_text):
+    import subprocess
+    import sys
+
+    bad = home / "bad.toml"
+    bad.write_text(config_text)
+    env = {**__import__("os").environ, "PRISMARIUM_CONFIG": str(bad), "HOME": str(home), "PYTHONDONTWRITEBYTECODE": "1"}
+    return subprocess.run(
+        [sys.executable, "-c", "from prismarium.cli.prismarium_cli import cli; cli()", *args],
+        capture_output=True, text=True, env=env, timeout=60,
+    )
+
+
+def test_help_still_works_in_a_fresh_process_with_an_invalid_config_file(home):
+    result = _cli_in_a_fresh_process(home, ["--help"], '[analysis]\nsummary_length = "huge"\n')
+    assert result.returncode == 0 and "Traceback" not in result.stderr and "serve" in result.stdout
+
+
+def test_status_explains_an_invalid_config_file_in_a_fresh_process(home):
+    result = _cli_in_a_fresh_process(home, ["status"], '[analysis]\nsummary_length = "huge"\n')
+    assert result.returncode == 1 and "Traceback" not in result.stderr
+    assert "Config error" in result.stdout and "summary_length" in result.stdout
+
+
+def test_serve_refuses_with_a_message_not_a_traceback_in_a_fresh_process(home):
+    result = _cli_in_a_fresh_process(home, ["serve"], '[analysis]\nsummary_length = "huge"\n')
+    assert result.returncode == 1 and "Traceback" not in result.stderr and "summary_length" in result.stderr

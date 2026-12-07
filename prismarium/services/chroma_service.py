@@ -471,6 +471,11 @@ class ChromaIndexer:
         ids = [f"{rel}#{i}" for i in range(len(chunks))]
         metadatas = [{"path": rel, "chunk": i} for i in range(len(chunks))]
         self._collection.upsert(ids=ids, embeddings=embeddings, metadatas=metadatas, documents=chunks)
+        try:
+            self._collection.delete(where={"$and": [{"path": rel}, {"chunk": {"$gte": len(chunks)}}]})
+        except Exception as exc:
+            _log.warning("chroma: could not remove the old chunks of %s, will retry: %s", rel, exc)
+            return False
         with self._lock:
             self._manifest[rel] = mtime
         _log.info("chroma upserted: %s (%d chunks)", rel, len(chunks))

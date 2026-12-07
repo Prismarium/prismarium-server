@@ -17,7 +17,6 @@ class ZoteroConfig(BaseModel):
     """Zotero API configuration"""
     model_config = ConfigDict(arbitrary_types_allowed=True)
     
-    enabled: bool = Field(False, description="Whether Zotero integration is enabled")
     api_key: Optional[str] = Field(None, description="Zotero API key — prefer api_key_env instead")
     api_key_env: Optional[str] = Field(
         None,
@@ -37,18 +36,16 @@ class ZoteroConfig(BaseModel):
         ),
     )
     library_type: str = Field("user", description="Library type: 'user' or 'group'")
-    default_collections: List[str] = Field(default_factory=list, description="Default collections to search")
-    include_notes: bool = Field(False, description="Include notes in results")
-    include_attachments: bool = Field(False, description="Include attachments in results")
-
-    # Legacy local database support
-    library_path: str = Field(
-        default_factory=lambda: str(Path.home() / "Zotero" / "zotero.sqlite"),
-        description="Path to local Zotero database"
+    auto_save_papers: bool = Field(
+        False,
+        description="Literature reviews check Zotero for duplicates and save the papers they keep to a collection",
     )
-    data_directory: str = Field(
-        default_factory=lambda: str(Path.home() / "Zotero"),
-        description="Path to Zotero data directory"
+    auto_save_collection: str = Field(
+        "Prismarium Discoveries",
+        description="Collection a review saves into when its topic is empty (otherwise the collection is named for the topic)",
+    )
+    min_confidence_for_save: float = Field(
+        0.5, ge=0.0, le=1.0, description="A review saves only papers whose confidence score is at least this",
     )
 
     @field_validator('library_type')
@@ -163,7 +160,7 @@ class LLMConfig(BaseModel):
 
 class ChatConfig(BaseModel):
     """Chat module LLM backend configuration (ADR-014: openai SDK, multi-base_url)."""
-    provider: str = Field("ollama", description="ollama | openrouter | anthropic")
+    provider: str = Field("ollama", description="ollama | llama_cpp | openrouter")
     model: str = Field("qwen2.5:7b-32k", description="Model name for the chosen provider")
     base_url: Optional[str] = Field(
         None, description="Override the provider's default base_url; None derives it from provider"
@@ -210,23 +207,14 @@ class ChatConfig(BaseModel):
     @field_validator('provider')
     @classmethod
     def validate_provider(cls, v):
-        if v not in ('ollama', 'llama_cpp', 'openrouter', 'anthropic'):
-            raise ValueError('provider must be "ollama", "llama_cpp", "openrouter", or "anthropic"')
+        if v not in ('ollama', 'llama_cpp', 'openrouter'):
+            raise ValueError('provider must be "ollama", "llama_cpp", or "openrouter"')
         return v
 
 
 class OutputConfig(BaseModel):
     """Output configuration"""
     directory: str = Field("./outputs", description="Output directory")
-    format: str = Field("markdown", description="Output format")
-    
-    @field_validator('format')
-    @classmethod
-    def validate_format(cls, v):
-        valid_formats = ['markdown', 'json', 'yaml', 'txt']
-        if v not in valid_formats:
-            raise ValueError(f'format must be one of {valid_formats}')
-        return v
 
 
 class SourceQuotaConfig(BaseModel):
@@ -336,20 +324,6 @@ class AnalysisConfig(BaseModel):
         return v
 
 
-class LoggingConfig(BaseModel):
-    """Logging configuration"""
-    level: str = Field("INFO", description="Log level")
-    file: str = Field("./logs/prismarium.log", description="Log file path")
-    
-    @field_validator('level')
-    @classmethod
-    def validate_level(cls, v):
-        valid_levels = ['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL']
-        if v.upper() not in valid_levels:
-            raise ValueError(f'level must be one of {valid_levels}')
-        return v.upper()
-
-
 class SourcesConfig(BaseModel):
     """Sources configuration"""
     zotero: ZoteroConfig = Field(default_factory=lambda: ZoteroConfig())
@@ -436,7 +410,6 @@ class PrismariumConfig(BaseModel):
     output: OutputConfig = Field(default_factory=lambda: OutputConfig())
     search: SearchConfig = Field(default_factory=lambda: SearchConfig())
     analysis: AnalysisConfig = Field(default_factory=lambda: AnalysisConfig())
-    logging: LoggingConfig = Field(default_factory=lambda: LoggingConfig())
     retrieval: RetrievalConfig = Field(default_factory=lambda: RetrievalConfig())
     server: ServerConfig = Field(default_factory=lambda: ServerConfig())
 
@@ -451,14 +424,15 @@ class PrismariumConfig(BaseModel):
         return v
 
 
+class ConfigError(ValueError):
+    """The configuration file exists but cannot be used."""
+
+
 class ConfigLoader:
     """Load and validate configuration from TOML files and environment variables."""
 
     def __init__(self, config_path: str | Path | None = None):
-        # Explicit param takes priority over PRISMARIUM_CONFIG/default-location
-        # discovery — for callers (e.g. the CLI's --config flag) that
-        # already have a specific path in hand, rather than needing to set
-        # an env var as a side effect just to point this at it.
+        # An explicit path takes priority over PRISMARIUM_CONFIG and the default locations.
         self.config_path = Path(config_path).expanduser() if config_path else self._get_config_path()
         self.config = self._load_config()
 
@@ -501,35 +475,33 @@ class ConfigLoader:
         return None
     
     def _load_config(self) -> PrismariumConfig:
-        """Load configuration from TOML file with defaults and validation."""
+        """Load configuration from TOML file with defaults and validation.
+
+        A missing file gives the defaults. A file that exists but cannot be read, is not valid
+        TOML, or holds a value that fails validation raises ConfigError, naming the file."""
         user_data = {}
 
         if self.config_path:
             try:
                 with open(self.config_path, 'rb') as f:
                     user_data = tomllib.load(f) or {}
-                logger.debug(f"Loaded config from {self.config_path}")
             except Exception as e:
-                logger.error(f"Failed to load config from {self.config_path}: {e}")
-                logger.warning("Using default configuration")
+                raise ConfigError(f"cannot read {self.config_path}: {e}") from e
+            logger.debug(f"Loaded config from {self.config_path}")
         else:
             logger.debug("No config file found, using defaults")
-        
+
         try:
-            # Create Pydantic config with validation
-            config = PrismariumConfig(**user_data)
-            return config
+            return PrismariumConfig(**user_data)
         except Exception as e:
-            logger.error(f"Configuration validation failed: {e}")
-            logger.warning("Using default configuration")
-            return PrismariumConfig()
-    
+            raise ConfigError(f"invalid configuration in {self.config_path}: {e}") from e
+
     def get(self, key_path: str, default: Any = None) -> Any:
         """
         Get configuration value using dot notation.
         
         Args:
-            key_path: Dot-separated path like 'llm.model' or 'sources.zotero.library_path'
+            key_path: Dot-separated path like 'llm.model' or 'sources.zotero.library_type'
             default: Default value if key not found
             
         Returns:
@@ -578,12 +550,20 @@ class ConfigLoader:
             library_id = zotero_config.resolve_library_id()
         except RuntimeError:
             return False
-        return (
-            zotero_config.enabled and
-            api_key is not None and
-            library_id is not None
-        )
+        return api_key is not None and library_id is not None
 
 
-# Global config instance
-config = ConfigLoader()
+class _LazyConfig:
+    """The shared ConfigLoader, built on first use rather than when this module is imported, so that an invalid
+    configuration file is reported where it is used (and by `prismarium status`) instead of breaking every import."""
+
+    _loader: "ConfigLoader | None" = None
+
+    def __getattr__(self, name):
+        if _LazyConfig._loader is None:
+            _LazyConfig._loader = ConfigLoader()
+        return getattr(_LazyConfig._loader, name)
+
+
+# Shared config instance
+config = _LazyConfig()
