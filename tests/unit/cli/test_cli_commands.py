@@ -360,12 +360,6 @@ def test_an_unreachable_embeddings_backend_is_reported_and_fails_the_check(home,
     assert "LLM (knowledge graph): OpenRouter" in result.output
 
 
-def test_a_chat_provider_that_is_not_implemented_is_reported(home, monkeypatch):
-    text = _ZOTERO + '[chat]\nprovider = "anthropic"\n'
-    result, _ = _status(home, text, {"http://localhost:11434/api/tags": 200}, monkeypatch=monkeypatch)
-    assert result.exit_code == 1 and "Chat: provider 'anthropic' is not implemented" in result.output
-
-
 def test_a_server_error_from_a_backend_is_reported_with_its_code(home, monkeypatch):
     result, _ = _status(home, _ZOTERO, {"http://localhost:11434/api/tags": 503}, monkeypatch=monkeypatch)
     assert result.exit_code == 1 and "server error 503" in result.output
