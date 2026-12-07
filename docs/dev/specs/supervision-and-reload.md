@@ -51,8 +51,9 @@ server.
 
 **Configuration reload**
 
-- **R12.** `POST /reload` reads the configuration file again. A file that does not parse or validate is refused with
-  422 and the running configuration is unchanged.
+- **R12.** `POST /reload` reads the configuration file again. A file that does not parse or validate, or whose
+  `[[compute_pools]]` the supervisor refuses, is answered with 422 before anything is applied, and the running
+  configuration and pools are unchanged. At startup the same faults stop `prismarium serve`.
 - **R13.** It compares the new configuration with the active one and rebuilds only the parts that changed: the
   vault (`vault_root`), Zotero (`sources.zotero`), the retrieval and semantic index (`retrieval`), and chat (`chat`,
   or `llm.host`). Everything else is read when it is used and needs no rebuild. The response lists the sections that
@@ -90,7 +91,7 @@ Tests are in `tests/unit/server/test_supervisor_processes.py` unless another fil
 | R9 | `test_status_lists_each_worker_the_pools_and_the_system`, `test_an_unknown_path_is_404_for_get_and_post` |
 | R10 | `test_restart_of_an_unknown_worker_is_404`, `test_restart_restarts_releases_leases_and_clears_the_give_up_state`, `test_restart_api_worker_responds_before_restarting`, `test_restart_non_api_worker_is_synchronous` (`test_supervisor_restart_route.py`) |
 | R11 | see [Compute pools](compute-pools.md) |
-| R12 | `test_reload_invalid_config_returns_422_and_leaves_active_config` (`test_reload_routes.py`) |
+| R12 | `test_reload_invalid_config_returns_422_and_leaves_active_config`, `test_reload_with_malformed_compute_pools_is_refused_and_applies_nothing` (`test_reload_routes.py`); `test_reload_with_a_malformed_pool_section_answers_422_and_keeps_the_pools`, `test_the_supervisor_does_not_start_with_a_malformed_pool_section` (`test_supervisor_processes.py`); `test_reload_config_reports_a_refused_configuration_and_that_nothing_was_reloaded` (`test_cli_commands.py`) |
 | R13 | `test_reload_single_section_change_calls_only_that_helper`, `test_reload_no_changes_reports_empty`, `test_reload_chat_rebuilds_chat_agent` (`test_reload_routes.py`), `test_config_reload.py` (eight tests) |
 | R14 | `test_reload_supervisor_unreachable_reports_false` (`test_reload_routes.py`) |
 | R15 | `test_reload_vault_points_the_server_at_the_configured_vault`, `test_reload_zotero_rebuilds_the_client_and_reports_its_state`, `test_reload_indexer_stops_the_old_client_and_starts_a_new_one`, `test_reload_chroma_stops_the_old_indexer_and_starts_a_new_one`, `test_reload_chat_rebuilds_chat_agent` (`test_reload_routes.py`), `test_reload_ui_mounts_the_built_ui_when_it_exists` (`test_operations_routes.py`) |
@@ -100,10 +101,6 @@ Tests are in `tests/unit/server/test_supervisor_processes.py` unless another fil
 
 - After a reload removes a pool, the supervisor's status answers with an error; see
   [suspected bugs](../suspected-bugs.md#removing-a-compute-pool-by-reload-breaks-supervisorstatus).
-- At startup an invalid configuration file silently becomes the defaults, unlike `POST /reload`; see
-  [suspected bugs](../suspected-bugs.md#an-invalid-config-file-silently-resets-every-setting).
-- A malformed `[[compute_pools]]` is replaced by a single default pool; see
-  [suspected bugs](../suspected-bugs.md#a-malformed-compute_pools-is-silently-replaced-by-the-default-pool).
 - The module docstring of `supervisor.py` listed three workers; there are four.
 
 ## Related

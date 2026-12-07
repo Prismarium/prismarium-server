@@ -309,3 +309,11 @@ def test_reload_ui_mounts_the_built_ui_when_it_exists(tmp_path, monkeypatch):
     assert "fresh build" in c.get("/app/").text
     (tmp_path / "index.html").write_text("<p>newer build</p>")
     assert "newer build" in c.get("/app/").text
+
+
+def test_status_reports_a_configuration_file_that_does_not_validate(tmp_path, monkeypatch, parts):
+    bad = tmp_path / "bad.toml"
+    bad.write_text('[output]\nformat = "pdf"\n')
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(bad))
+    body = client.get("/status").json()
+    assert body["config"]["ok"] is False and "output.format" in body["config"]["error"]
