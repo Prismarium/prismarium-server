@@ -109,7 +109,7 @@ hand, and sharing the database between processes.
 ## Known gaps
 
 - The process listens on every interface; see
-  [suspected bugs](../suspected-bugs.md#the-knowledge-graph-process-is-reachable-on-every-interface-and-has-no-access-control).
+  [known limitations](../known-limitations.md#access-control-is-not-a-security-boundary-yet).
 
 ## Related
 
