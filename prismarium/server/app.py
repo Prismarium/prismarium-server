@@ -1142,6 +1142,8 @@ def get_logs(
     if concern == "stream":
         if not slug:
             raise HTTPException(status_code=400, detail="slug required when concern=stream")
+        if slug in (".", "..") or any(c in slug for c in "/\\\0"):
+            raise HTTPException(status_code=400, detail="invalid stream slug")
         log_path = lp.streams_dir / f"{slug}.log"
     else:
         log_path = path_map.get(concern)
