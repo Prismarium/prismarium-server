@@ -527,6 +527,7 @@ app.include_router(build_zotero_router(
     get_vault=lambda: _vault,
     get_zotero=lambda: _zotero,
     get_indexer=lambda: _indexer,
+    broadcast_fn=broadcast,
 ))
 
 app.include_router(build_admin_router(
@@ -1393,6 +1394,7 @@ def promote_attachment_to_vault(slug: str, req: PromoteAttachmentRequest):
         _vault.ensure_md_format(note.slug)
     _indexer.mark_stale()
     _activity.info("action=promote_attachment note_slug=%s kind=%s", note.slug, attachment.kind.value)
+    broadcast({"type": "vault_change", "action": "create", "path": note.path.relative_to(_vault.root).as_posix()})
     return PromoteAttachmentResponse(slug=note.slug)
 
 
