@@ -282,23 +282,6 @@ axiom.
   can reach the API can do it, which is anyone on the private network in the default mode.
 - **Verification:** run.
 
-## `ZoteroAgent` cannot run: its client is never set
-
-- **Where:** `prismarium/agents/zotero_agent.py` (`ZoteroAgent.__init__`) and `prismarium/coordinator.py`.
-- **Behavior:** the constructor sets `self.client = None` with the comment "will be initialized when needed", and
-  nothing ever sets it. Every method that reads Zotero (`search_papers`, `get_collections`, `get_library_summary`,
-  `test_connection`) then fails on `None`. The methods also convert the client's replies with
-  `ZoteroItem.from_zotero_data` and `ZoteroCollection.from_zotero_data`, although `ZoteroClient` already returns
-  those model objects. The coordinator builds the agent from `config.get('sources.zotero', {})`, a dictionary, while
-  the constructor expects a `ZoteroConfig`.
-- **Run:** `ZoteroAgent(ZoteroConfig(api_key="k", library_id="1")).search_papers(ZoteroSearchCriteria(query="x"))`
-  raises `AttributeError: 'NoneType' object has no attribute 'search_items'`.
-- **Expected:** the agent builds a `ZoteroClient` from its configuration and uses its results as they are.
-- **Impact:** the Zotero steps of a literature review (the duplicate check and saving) can never work. The
-  coordinator hides this: it catches the error and treats every paper as new. Combined with the unreachable
-  auto-save configuration (see above), a review never reads or writes Zotero.
-- **Verification:** run.
-
 ## Removing a compute pool by reload breaks `/supervisor/status`
 
 - **Where:** `prismarium/server/supervisor.py` — `ResourceManager.status` and `reload_config`.
