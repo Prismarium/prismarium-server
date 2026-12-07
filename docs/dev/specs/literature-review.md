@@ -85,8 +85,6 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 
 - Auto-saving to Zotero cannot be switched on from the configuration, so reviews never save or de-duplicate against
   Zotero in practice; see [suspected bugs](../suspected-bugs.md#review-auto-save-and-its-configuration-are-unreachable).
-- The agent that does the Zotero steps cannot reach Zotero at all; see [Zotero agent](zotero-agent.md) and
-  [suspected bugs](../suspected-bugs.md#zoteroagent-cannot-run-its-client-is-never-set).
 - `ReviewRequest.zotero_only` is ignored; see [suspected bugs](../suspected-bugs.md#reviewrequestzotero_only-is-ignored).
 - A review fails at its last step when the output directory does not exist; see
   [suspected bugs](../suspected-bugs.md#a-literature-review-fails-at-its-last-step-when-the-output-directory-is-missing).
