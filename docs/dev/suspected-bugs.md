@@ -5,14 +5,6 @@ while fact-checking the docs. The docs describe the intended behavior; each entr
 candidate fix on the code side. Verification states which checks were done: **read** means
 the code was read, **run** means the behavior was reproduced.
 
-## Renaming a node leaves links to its old slug broken
-
-- **Where:** `prismarium/services/vault.py` — `rename_node`; `POST /nodes/{slug}/rename`.
-- **Behavior:** the route derives a new slug from the new title and renames the file. No code rewrites `[[old-slug]]`
-  or `![[old-slug]]` in other files, so those links render as broken. This is the one place the code does not follow
-  Axiom 9 of the ontology ("a node's slug never changes, so all DSL links remain valid").
-- **Verification:** read (`vault.rename_node`, the route); links to a renamed node were not exercised.
-
 ## The knowledge-graph process is reachable on every interface and has no access control
 
 - **Where:** `prismarium/server/supervisor.py` (the `kg` worker) and `prismarium/server/kg_app.py`.

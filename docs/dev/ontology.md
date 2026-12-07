@@ -121,7 +121,7 @@ Rules that are always true. Not preferences — invariants.
 
 8. **The knowledge graph indexer re-indexes on save.** After any `Note` or `Source` write, `mark_stale()` is called — the graph is always fresh within one cycle.
 
-9. **`slug` is stable.** Once assigned, a node's slug never changes — all DSL links remain valid.
+9. **DSL links stay valid.** A node's slug changes only when it is renamed, and a rename rewrites every link to the old slug in the vault, so no link is left broken.
 
 10. **Every `Source` has a `.md`; the companion is optional.** The `.md` is always created (manually or via docu-craft). It is what the knowledge graph indexer indexes and what DSL links point to. The companion (`.pdf`, `.html`, `.svg`, …) is the original rich format for human reading.
 
@@ -148,6 +148,3 @@ Concepts that belong to the domain and are defined here, but whose code support 
 - **`AnalysisAgent` confidence persistence** — `confidence_score` is computed during search and not saved to `ZoteroItem` or `Source` frontmatter.
 - **Async rewrite** — `PrismariumCoordinator` and the agents are synchronous; `ThreadPoolExecutor` offloads blocking I/O.
 - **Encryption at rest** — vault files are plaintext; `fscrypt`, `gocryptfs` and `age` are deferred.
-
-Axiom 9 describes a stricter system than the code: a node can be renamed, which changes its slug, and links to the
-old slug are not rewritten. See [suspected bugs](suspected-bugs.md#renaming-a-node-leaves-links-to-its-old-slug-broken).

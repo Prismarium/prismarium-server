@@ -54,7 +54,11 @@ the clients one consistent way to address, read and change those files without l
   contains `..`, or lies in a reserved directory is refused. A companion moves with its node, and a failure moving
   the companion puts the primary file back.
 - **R11.** A rename changes the file name from the new title's slug and the `title` in the front-matter. A chat's
-  `.sess` is renamed the same way. Links written elsewhere in the vault to the old name are not rewritten.
+  `.sess` is renamed the same way. Links written elsewhere in the vault to the old name (`[[old]]`, `[[old#section]]`,
+  `![[old]]`, in the bare, `dir--name` and `vault:/dir/name` forms) are rewritten to the new name, each changed file
+  atomically, and connected clients get a `vault_change` for each. Citations (`[[@citekey]]`) and links to other nodes
+  are left as they are. Only Markdown files are scanned: a link typed inside a saved chat (a `.sess` file) is not
+  rewritten, and would render as broken.
 - **R12.** `DELETE /nodes/{slug}` removes the file and its companion; a missing slug is 404.
 - **R13.** `POST /dirs` creates a folder inside the vault, and `GET /tree` lists the vault as a tree of folders and
   files, including folders that hold nothing the tree lists; it leaves out hidden entries, the chats and streams
@@ -73,7 +77,7 @@ the clients one consistent way to address, read and change those files without l
 
 ## Non-goals
 
-Version history, per-node permissions, link rewriting on rename, and folders outside the vault root (symbolic links
+Version history, per-node permissions, and folders outside the vault root (symbolic links
 inside the vault are followed when walking).
 
 ## Interfaces
@@ -101,7 +105,7 @@ Tests are in `tests/unit/server/test_vault_routes_gaps.py` unless another file i
 | R8 | `test_concurrent_creates_with_the_same_citekey_lock_out_one_of_them`, `test_finds_citekey_even_with_a_huge_frontmatter_block`, the 409 on `POST /notes/sources` (`test_notes_routes.py`) |
 | R9 | `test_upload_companion_rejects_bad_extension`, `_rejects_an_oversized_file`, `_rejects_non_source_slug`, `_attaches_svg`, `test_replacing_extension_removes_stale_companion`, `test_*_reupload_preserves_old_companion_if_write_fails` |
 | R10 | `test_absolute_dest_dir_is_rejected`, `test_dotdot_dest_dir_is_still_rejected`, `test_move_node_*`, `test_rename_node_*companion*`, `test_*_rolls_back_the_primary_if_the_companion_rename_fails`, `test_moving_a_node_onto_an_existing_file_is_409_and_nothing_moves`, `test_renaming_onto_an_existing_name_is_409`, `test_renaming_or_moving_a_node_that_does_not_exist_is_404` |
-| R11 | `test_rename_node_*`, `test_renaming_a_note_leaves_links_to_the_old_name_unchanged_and_broken` |
+| R11 | `test_rename_node_*`, `test_renaming_a_note_points_links_to_it_at_the_new_name` (`test_vault_routes_gaps.py`); `tests/unit/services/test_vault_rename_links.py` (every link form, sections and transclusions, folders, citations left alone, the route and its broadcasts, a chat rename) |
 | R12 | `test_deletes_a_source_companion_too`, `test_deleting_a_node_that_does_not_exist_is_404` |
 | R13 | `test_creating_a_folder_makes_it_inside_the_vault`, `test_creating_a_folder_outside_the_vault_or_in_a_reserved_place_is_400`, `test_the_tree_lists_folders_and_files_and_leaves_out_chats_streams_and_hidden_folders`, `test_a_folder_just_created_appears_in_the_tree_before_it_holds_anything`, `test_a_nested_empty_folder_appears_under_its_parent`, `test_a_folder_holding_only_files_the_tree_does_not_list_still_appears`, `test_assets_of_an_allowed_type_are_served`, `test_an_asset_of_another_type_is_403_and_a_missing_one_is_404`, `test_an_asset_path_that_leaves_the_vault_or_enters_a_reserved_folder_is_403` |
 | R14 | `test_*_holds_its_file_lock_for_its_whole_duration`, `test_resolves_the_companion_again_after_acquiring_its_lock`, `test_*_reresolves_the_chat_path_after_acquiring_the_lock`, `test_edit_source_returns_404_not_500_on_concurrent_delete` |

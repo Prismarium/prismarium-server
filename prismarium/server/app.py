@@ -1643,6 +1643,8 @@ def rename_node(slug: str, req: RenameRequest):
         if old_rel and new_rel:  # None for a chat rename -- .sess isn't synced at all
             broadcast({"type": "vault_change", "action": "sync_delete", "path": old_rel})
             broadcast({"type": "vault_change", "action": "sync_write", "path": new_rel})
+            for rel in _vault.rewrite_links_to(slug, new_slug):
+                broadcast({"type": "vault_change", "action": "save", "path": rel})
         return {"slug": new_slug}
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
