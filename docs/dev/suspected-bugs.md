@@ -18,26 +18,6 @@ the code was read, **run** means the behavior was reproduced.
 - **Related:** the same function carries WSL-specific hints, a platform that is no longer
   supported.
 
-## An invalid config file silently resets every setting
-
-- **Where:** `prismarium/utils/config.py` — `ConfigLoader._load_config`.
-- **Behavior:** a TOML syntax error, or any field failing validation, logs an error and
-  returns `PrismariumConfig()` — the defaults for *all* sections, not just the bad one.
-- **Expected:** fail loudly at startup. Other config paths already do this (`resolve_api_key`
-  raises when a named environment variable is missing).
-- **Impact:** a typo in one value turns a cloud-only deployment into one that looks for Ollama
-  on localhost, with only a log line as evidence.
-- **Verification:** read.
-
-## A malformed `[[compute_pools]]` is silently replaced by the default pool
-
-- **Where:** `prismarium/server/supervisor.py` — `_load_compute_pools`.
-- **Behavior:** any exception while parsing falls back to a single pool named `default`
-  (concurrency 1) and logs a warning.
-- **Expected:** same as above; concurrency limits are what keeps background work from starving
-  interactive chat.
-- **Verification:** read.
-
 ## Configuration that nothing reads
 
 - **`[logging]`** (`level`, `file`): no code consumes these settings. The server's log is
@@ -50,13 +30,6 @@ the code was read, **run** means the behavior was reproduced.
   on their models; no code outside `utils/config.py` reads them.
 - **Verification:** read (searched the package for consumers).
 - **Decision needed:** remove the fields, or wire them up.
-
-## Stale comment about a `--config` flag
-
-- **Where:** `prismarium/utils/config.py` — `ConfigLoader.__init__` mentions "the CLI's --config
-  flag".
-- **Behavior:** no CLI command has such an option; the path is chosen with `PRISMARIUM_CONFIG`.
-- **Verification:** read, and `--help` of every command.
 
 ## `chat.provider = "anthropic"` is accepted but not implemented
 
@@ -307,48 +280,4 @@ axiom.
   `..`, as every other file route does.
 - **Impact:** the read is limited to files named `*.log`, but those include other applications' logs. Anyone who
   can reach the API can do it, which is anyone on the private network in the default mode.
-- **Verification:** run.
-
-## `ZoteroAgent` cannot run: its client is never set
-
-- **Where:** `prismarium/agents/zotero_agent.py` (`ZoteroAgent.__init__`) and `prismarium/coordinator.py`.
-- **Behavior:** the constructor sets `self.client = None` with the comment "will be initialized when needed", and
-  nothing ever sets it. Every method that reads Zotero (`search_papers`, `get_collections`, `get_library_summary`,
-  `test_connection`) then fails on `None`. The methods also convert the client's replies with
-  `ZoteroItem.from_zotero_data` and `ZoteroCollection.from_zotero_data`, although `ZoteroClient` already returns
-  those model objects. The coordinator builds the agent from `config.get('sources.zotero', {})`, a dictionary, while
-  the constructor expects a `ZoteroConfig`.
-- **Run:** `ZoteroAgent(ZoteroConfig(api_key="k", library_id="1")).search_papers(ZoteroSearchCriteria(query="x"))`
-  raises `AttributeError: 'NoneType' object has no attribute 'search_items'`.
-- **Expected:** the agent builds a `ZoteroClient` from its configuration and uses its results as they are.
-- **Impact:** the Zotero steps of a literature review (the duplicate check and saving) can never work. The
-  coordinator hides this: it catches the error and treats every paper as new. Combined with the unreachable
-  auto-save configuration (see above), a review never reads or writes Zotero.
-- **Verification:** run.
-
-## Citations written as `[[@citekey]]` are rendered as wikilinks
-
-- **Where:** `prismarium/services/renderer.py` — `render`, `_WIKILINK_RE` and `_resolve_citations`.
-- **Behavior:** `render` resolves transclusions, then wikilinks, then citations. The wikilink pattern
-  `\[\[([^\]#]+?)(?:#([^\]]+))?\]\]` also matches `[[@smith2024]]`, so every citation is consumed as a wikilink
-  before the citation step runs. `_resolve_citations` itself works when called alone.
-- **Run:** with a source whose citekey is `smith2024`, `render("As shown [[@smith2024]].", vault)` returns
-  `<a class="wikilink" href="#note:@smith2024">@smith2024</a>` and no broken citations. An unknown key such as
-  `[[@nobody1999]]` becomes a broken wikilink and is then matched again by the citation step inside that marker, so it
-  is reported in both `broken_links` and `broken_citations`.
-- **Expected:** `[[@citekey]]` is a citation (link `#source:<slug>`, `data-citekey`, `broken-citation` marker),
-  as the concept and agent-skill documents say.
-- **Impact:** a known citation is never shown as one, and an unknown one is reported twice; a citation link
-  points at `#note:` instead of `#source:`.
-- **Verification:** run.
-
-## A folder created with `POST /dirs` does not appear in the tree
-
-- **Where:** `prismarium/services/vault.py` — `_tree_children`, and `POST /dirs` in `prismarium/server/app.py`.
-- **Behavior:** the tree leaves out every folder that has no files in it (`# omit empty dirs`). `POST /dirs` creates
-  an empty folder.
-- **Run:** `POST /dirs {"path": "brand-new"}` answers `{"ok": true}`, and `GET /tree` does not list `brand-new`
-  until a file is put in it.
-- **Expected:** a folder the user just made shows up so that something can be put in it.
-- **Impact:** the sidebar cannot show a new folder as a move target before it has content.
 - **Verification:** run.
