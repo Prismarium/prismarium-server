@@ -14,7 +14,7 @@ from prismarium.storage.models.vault_models import VaultRef
 _THEME = ThemeManager.load("prisma")
 
 _TRANSCLUSION_RE = re.compile(r"!\[\[([^\]#]+?)(?:#([^\]]+))?\]\]")
-_WIKILINK_RE = re.compile(r"(?<!!)\[\[([^\]#]+?)(?:#([^\]]+))?\]\]")
+_WIKILINK_RE = re.compile(r"(?<!!)\[\[(?!@)([^\]#]+?)(?:#([^\]]+))?\]\]")
 _CITATION_RE = re.compile(r"\[\[@([^\]]+?)\]\]")
 _CITEKEY_INDEX: dict[str, str] | None = None
 
