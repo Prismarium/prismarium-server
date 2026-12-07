@@ -36,7 +36,7 @@ Markdown report the researcher can read and keep. A review is a one-off job; the
   paper is kept the review fails with `No relevant papers found for topic '<topic>' after relevance assessment`.
 - **R7.** A paper whose judgement cannot be obtained (the model gives no answer, or the call raises) is kept as not
   assessed, and the review warns how many were kept that way. When that is the case for every paper, the review
-  fails with an error that says relevance could not be assessed because the model gave no answer, not with "no
+  fails with an error that says relevance could not be assessed because the model gave no usable answer (none, or a level it does not know), not with "no
   relevant papers". An answer that cannot be parsed into a level counts as not relevant.
 - **R8.** When Zotero auto-saving is switched on, each kept paper whose title (case-insensitively) equals the title
   of a result of a Zotero search for it is counted as existing and left out. A failed check treats every paper as

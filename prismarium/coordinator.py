@@ -163,7 +163,7 @@ class PrismariumCoordinator:
                     output_file=config.get('output_file', './relevance_not_assessed.md'),
                     errors=[
                         f"Relevance could not be assessed for any of the {unassessed_papers} papers found: "
-                        "the language model gave no answer. Check that it is reachable."
+                        "the language model gave no usable answer. Check that it is reachable."
                     ],
                     total_duration=time.time() - start_time,
                     pipeline_metadata=PipelineMetadata(
