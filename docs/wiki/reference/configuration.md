@@ -45,9 +45,6 @@ enabled = false                  # not consulted by the server; credentials deci
 api_key = ""                     # or api_key_env = "ZOTERO_API_KEY"
 library_id = ""                  # or library_id_env = "ZOTERO_LIBRARY_ID"
 library_type = "user"            # "user" | "group"
-default_collections = []         # empty = all collections
-include_notes = false
-include_attachments = false
 
 [search]
 default_limit = 10               # 1–1000
@@ -102,7 +99,6 @@ max_output_fraction = 0.25       # share of the context window reserved for outp
 
 [output]
 directory = "./outputs"        # where POST /review writes its report; Prismarium does not create it
-# format is accepted ("markdown" | "json" | "yaml" | "txt") but unused: reports are always Markdown
 
 [analysis]
 summary_length = "medium"        # "short" | "medium" | "long" | "detailed"

@@ -36,7 +36,7 @@ def test_reload_invalid_config_returns_422_and_leaves_active_config(monkeypatch,
     from prismarium.server import app as app_module
 
     bad = tmp_path / "bad.toml"
-    bad.write_text('[output]\nformat = "pdf"\n')
+    bad.write_text('[analysis]\nsummary_length = "huge"\n')
     monkeypatch.setenv("PRISMARIUM_CONFIG", str(bad))
     applied = []
     monkeypatch.setattr(app_module, "_RELOAD_FNS", {k: lambda c, k=k: applied.append(k) for k in app_module._RELOAD_FNS})
@@ -44,7 +44,7 @@ def test_reload_invalid_config_returns_422_and_leaves_active_config(monkeypatch,
 
     with patch("prismarium.server.app.resource_lock.reload_resources", _fake_resources_ok) as _:
         r = client.post("/reload")
-    assert r.status_code == 422 and "output.format" in r.json()["detail"]
+    assert r.status_code == 422 and "summary_length" in r.json()["detail"]
     assert app_module._active_config is before and applied == []
 
 
