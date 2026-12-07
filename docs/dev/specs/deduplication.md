@@ -41,7 +41,8 @@ confirmed.
 **The maintenance endpoint**
 
 - **R8.** `POST /maintenance/deduplicate?dry_run=&max_level=&sensitivity=` is 503 when Zotero is not configured and
-  422 for a sensitivity other than `low`, `medium` or `high`; `max_level` is 1 to 5, default 3. It returns 202 with a
+  422 for a sensitivity other than `low`, `medium` or `high`; `max_level` is 1 to 5, default 3; an omitted `sensitivity` is `analysis.nltk_dedup_sensitivity`; `dry_run` defaults to
+  `false`, so a call that does not set it deletes the duplicates it finds. It returns 202 with a
   `job_id` and runs in the background. `GET /maintenance/deduplicate/{job_id}` returns the job's state; an unknown
   id, or the id of a review job, is 404.
 - **R9.** In each group the item to keep is the one with an abstract, then a DOI, then the most authors, then the
@@ -73,16 +74,13 @@ Merging the fields of duplicates, undoing a deletion, and finding duplicates bet
 | R5 | `test_find_all_duplicates_doi_group`, `_title_group`, `_year_author_match`, `_stem_certain_group`, `_max_level_1_skips_title`, `_max_level_3_skips_stem_matching`, `_max_level_4_skips_llm_entirely`, `_empty_input` |
 | R6 | `test_find_all_duplicates_year_mismatch_no_group`, `test_authors_match_*` |
 | R7 | `test_find_all_duplicates_llm_exception_skips_group_not_whole_run` |
-| R8 | `test_unknown_job_id_returns_404`, `test_review_job_id_returns_404_not_500`, `test_real_dedup_job_returns_its_state`, `test_deduplicate_is_503_when_zotero_is_not_configured`, `test_deduplicate_rejects_a_sensitivity_outside_the_three_names`, `test_deduplicate_max_level_must_be_between_1_and_5`, `test_deduplicate_starts_a_background_job_with_the_given_options`, `test_deduplicate_defaults_to_level_3_and_a_real_run`, `test_deduplicate_without_a_sensitivity_currently_fails_on_a_missing_configuration_method` (which records a known gap) |
+| R8 | `test_unknown_job_id_returns_404`, `test_review_job_id_returns_404_not_500`, `test_real_dedup_job_returns_its_state`, `test_deduplicate_is_503_when_zotero_is_not_configured`, `test_deduplicate_rejects_a_sensitivity_outside_the_three_names`, `test_deduplicate_max_level_must_be_between_1_and_5`, `test_deduplicate_starts_a_background_job_with_the_given_options`, `test_deduplicate_defaults_to_level_3_and_a_real_run`, `test_deduplicate_without_a_sensitivity_uses_the_configured_one`, `test_deduplicate_without_a_sensitivity_and_with_no_configuration_uses_medium` |
 | R9 | `test_the_kept_duplicate_has_an_abstract_then_a_doi_then_the_most_authors_then_the_highest_version` |
 | R10 | `test_run_deduplicate_does_not_count_failed_deletes_as_successful`, `test_a_dry_run_deletes_nothing_and_lists_what_it_would_delete_and_keep`, `test_a_failure_fetching_the_library_ends_the_job_with_an_error` |
 | R11 | `test_real_dedup_job_returns_its_state` |
 
 ## Known gaps
 
-- Calling the endpoint without `sensitivity` fails, because the handler calls a configuration method that does not
-  exist, and `dry_run` defaults to `false`, so a bare call deletes; see
-  [suspected bugs](../suspected-bugs.md#post-maintenancededuplicate-fails-without-an-explicit-sensitivity).
 - A paper found by a stream and a paper found by a review are de-duplicated by different code: a review compares only
   exact titles in Zotero (see [Literature review](literature-review.md)) and does not use this module.
 

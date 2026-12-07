@@ -127,11 +127,21 @@ def test_deduplicate_defaults_to_level_3_and_a_real_run(submitted):
     assert submitted[0][1:] == (False, 3, "medium")
 
 
-def test_deduplicate_without_a_sensitivity_currently_fails_on_a_missing_configuration_method(submitted):
-    """Characterizes the bug in docs/dev/suspected-bugs.md; change this test when it is fixed."""
-    r = TestClient(app, client=("127.0.0.1", 1), raise_server_exceptions=False).post("/maintenance/deduplicate")
-    assert r.status_code == 500
-    assert submitted == []
+def test_deduplicate_without_a_sensitivity_uses_the_configured_one(submitted, tmp_path, monkeypatch):
+    config = tmp_path / "c.toml"
+    config.write_text('[analysis]\nnltk_dedup_sensitivity = "high"\n')
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(config))
+    r = client.post("/maintenance/deduplicate")
+    assert r.status_code == 202
+    assert submitted == [(r.json()["job_id"], False, 3, "high")]
+
+
+def test_deduplicate_without_a_sensitivity_and_with_no_configuration_uses_medium(submitted, tmp_path, monkeypatch):
+    monkeypatch.setenv("PRISMARIUM_CONFIG", str(tmp_path / "does-not-exist.toml"))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.chdir(tmp_path)
+    assert client.post("/maintenance/deduplicate").status_code == 202
+    assert submitted[0][3] == "medium"
 
 
 # ── which duplicate is kept ──────────────────────────────────────────────────
