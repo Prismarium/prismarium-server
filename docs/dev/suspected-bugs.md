@@ -5,17 +5,6 @@ while fact-checking the docs. The docs describe the intended behavior; each entr
 candidate fix on the code side. Verification states which checks were done: **read** means
 the code was read, **run** means the behavior was reproduced.
 
-## The offline write queue is never filled and never flushed at startup
-
-- **Where:** `prismarium/storage/pending_queue.py`.
-- **Behavior:** `PendingWriteQueue.enqueue()` is called only by tests. Nothing in the product
-  queues a write, and the only flush is the manual `POST /zotero/sync-pending`. The module
-  docstring still mentions flushing "on start or via `prismarium sync`", and that command no longer
-  exists.
-- **Impact:** every description of "writes are queued while offline and flushed on the next
-  start" is untrue today.
-- **Verification:** read; searched for every caller of `enqueue` and `flush`.
-
 ## Ontology axioms the code does not follow
 
 The ontology states these as always true. Each needs a decision: change the code, or change the

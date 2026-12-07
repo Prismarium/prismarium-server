@@ -15,7 +15,6 @@ from typing import Callable, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from prismarium.connectivity import monitor as connectivity
 from prismarium.integrations.zotero.client import ZoteroStatus
 from prismarium.integrations.zotero import ZoteroClient
 from prismarium.services import kg_queries
@@ -37,12 +36,6 @@ class ZoteroStatsResponse(BaseModel):
     items_without_abstract: int
     items_without_authors: int
     quality_score: float
-
-
-class SyncPendingResponse(BaseModel):
-    synced: int
-    failed: int
-    pending_before: int
 
 
 def _fetch_pdf_from_url(url: str | None, doi: str | None) -> bytes | None:
@@ -145,23 +138,6 @@ def build_zotero_router(
             items_without_authors=items_without_authors,
             quality_score=quality_score,
         )
-
-    @router.post("/sync-pending", response_model=SyncPendingResponse)
-    def zotero_sync_pending():
-        """Flush the offline pending-write queue (data/pending_writes.json) —
-        the API equivalent of the old `prismarium sync` CLI command. Actions are
-        queued here by the review pipeline (coordinator.py) when a Zotero write
-        fails while offline; nothing else populates this queue today."""
-        from prismarium.storage.pending_queue import PendingWriteQueue
-
-        pending_before = PendingWriteQueue().pending_count
-        if pending_before == 0:
-            return SyncPendingResponse(synced=0, failed=0, pending_before=0)
-        if not connectivity.is_online:
-            raise HTTPException(status_code=503, detail="offline — cannot sync right now")
-
-        synced, failed = PendingWriteQueue().flush(get_zotero())
-        return SyncPendingResponse(synced=synced, failed=failed, pending_before=pending_before)
 
     @router.get("/items")
     def zotero_items(collection: Optional[str] = Query(None), q: Optional[str] = Query(None)):

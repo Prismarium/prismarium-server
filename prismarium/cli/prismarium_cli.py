@@ -9,7 +9,7 @@ against what's loaded and reloads only the affected subsystems), and `auth
 hash-password` (bootstraps server.auth.password_hash before any server/
 password exists).
 Everything else — literature review, research streams, Zotero duplicates/
-stats/status, syncing the offline pending-write queue — is API-only now
+stats/status — is API-only now
 (see docs/wiki/reference/cli.md's "Moved to the API" section for the exact routes).
 """
 
@@ -168,19 +168,7 @@ def status(verbose: bool):
             click.echo(f"  ❌ Config error: {exc}")
             all_good = False
 
-    # 2. Pending write queue
-    click.echo("\n📬 Pending Write Queue:")
-    try:
-        from ..storage.pending_queue import PendingWriteQueue
-        q = PendingWriteQueue()
-        if q:
-            click.echo(f"  ⏳ {q.pending_count} action(s) queued for Zotero sync")
-        else:
-            click.echo("  ✅ Queue empty")
-    except Exception as exc:
-        click.echo(f"  ❌ Queue error: {exc}")
-
-    # 3. Zotero — prismarium only talks to Zotero via its Web API (confirmed
+    # 2. Zotero — prismarium only talks to Zotero via its Web API (confirmed
     # 2026-07-27; there is no local Zotero Desktop integration anymore).
     click.echo("\n📚 Zotero Integration:")
     if config is None:
@@ -222,7 +210,7 @@ def status(verbose: bool):
             click.echo("    Get your user ID at: https://www.zotero.org/settings/keys")
             all_good = False
 
-    # 4. Dependencies
+    # 3. Dependencies
     click.echo("\n📦 Dependencies:")
     for pkg in ['requests', 'pydantic', 'yaml', 'pyzotero', 'click']:
         spec = importlib.util.find_spec(pkg)

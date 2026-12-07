@@ -114,8 +114,6 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
 
 ## Known gaps
 
-- The offline write queue is never filled, so R18's "not queued" is the actual behavior and not a
-  choice recorded anywhere else. See [suspected bugs](../suspected-bugs.md).
 
 ## Related
 

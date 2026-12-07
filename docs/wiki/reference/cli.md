@@ -42,7 +42,7 @@ network are even in a state where `prismarium serve` would succeed.
 prismarium status [--verbose]
 ```
 
-Checks: internet connectivity, config loaded, pending write queue, Zotero
+Checks: internet connectivity, config loaded, Zotero
 Web API credentials + reachability, dependencies, and the three language-model backends the
 configuration uses: `[llm]` (knowledge graph), `[chat]` and `[retrieval]` (embeddings). A local backend
 (Ollama, llama.cpp) is asked for its model list; a cloud provider (OpenRouter) is not contacted and its
@@ -148,7 +148,6 @@ commands. Use the API directly (curl, the UI, or your own script):
 | Zotero connection status | `GET /zotero/status` |
 | Find duplicates in the Zotero library, and delete the extra copies unless `dry_run=true` | `POST /maintenance/deduplicate` (poll `GET /maintenance/deduplicate/{job_id}`) |
 | Zotero library statistics | `GET /zotero/stats` |
-| Replay the local pending-write queue (nothing fills it today) | `POST /zotero/sync-pending` |
 
 ---
 

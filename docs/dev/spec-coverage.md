@@ -8,13 +8,13 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 
 | Measure | Covered |
 |---|---|
-| Routes (by path) | 94/94 (100%) |
+| Routes (by path) | 93/93 (100%) |
 | Configuration keys | 49/50 (98%) |
-| Modules | 85/85 (100%) |
-| Acceptance rows with a test (fully) | 284/284 (100%) |
-| Acceptance rows with a test (partly) | 0/284 (0%) |
-| Acceptance rows with no test | 0/284 (0%) |
-| Requirements with an Acceptance row | 293/293 (100%) |
+| Modules | 84/84 (100%) |
+| Acceptance rows with a test (fully) | 280/280 (100%) |
+| Acceptance rows with a test (partly) | 0/280 (0%) |
+| Acceptance rows with no test | 0/280 (0%) |
+| Requirements with an Acceptance row | 289/289 (100%) |
 
 ## Requirements and their tests, by specification
 
@@ -29,7 +29,7 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | [knowledge-graph-api](specs/knowledge-graph-api.md) | 14 | 14 | 0 | 0 |
 | [knowledge-graph-indexer](specs/knowledge-graph-indexer.md) | 15 | 15 | 0 | 0 |
 | [literature-review](specs/literature-review.md) | 12 | 12 | 0 | 0 |
-| [offline-mode](specs/offline-mode.md) | 8 | 8 | 0 | 0 |
+| [offline-mode](specs/offline-mode.md) | 4 | 4 | 0 | 0 |
 | [operations](specs/operations.md) | 11 | 11 | 0 | 0 |
 | [persisted-formats](specs/persisted-formats.md) | 10 | 10 | 0 | 0 |
 | [rendering-and-safety](specs/rendering-and-safety.md) | 12 | 12 | 0 | 0 |

@@ -14,7 +14,6 @@ from .agents.report_agent import ReportAgent
 from .agents.zotero_agent import ZoteroAgent, ZoteroSearchCriteria
 from .connectivity import monitor as connectivity
 from .storage.models.agent_models import CoordinatorResult, PipelineMetadata
-from .storage.pending_queue import PendingWriteQueue
 from .utils.config import config
 
 logger = logging.getLogger(__name__)
@@ -28,7 +27,6 @@ class PrismariumCoordinator:
         self.search_agent = SearchAgent()
         self.analysis_agent = AnalysisAgent()
         self.report_agent = ReportAgent()
-        self._pending_queue = PendingWriteQueue()
 
         # Initialize Zotero agent for saving papers
         self.zotero_agent = None
@@ -46,8 +44,6 @@ class PrismariumCoordinator:
         if debug:
             print("[DEBUG] Coordinator initialized")
             print(f"[DEBUG] Connectivity: {'online' if connectivity.is_online else 'offline'}")
-            if self._pending_queue:
-                print(f"[DEBUG] Pending queue: {self._pending_queue.pending_count} action(s)")
     
     def run_review(self, config: Dict[str, Any]) -> CoordinatorResult:
         """

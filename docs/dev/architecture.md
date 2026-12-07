@@ -60,7 +60,6 @@ prismarium-server/                       # repo root
 │   │   │   ├── search_models.py         # GraphSearchResult and other search-route response shapes
 │   │   │   ├── api_response_models.py   # Typed API response models (Pydantic)
 │   │   │   └── source_quality.py        # SourceQuality enum, SOURCE_REGISTRY, validation
-│   │   └── pending_queue.py       # Offline write queue (replayed by POST /zotero/sync-pending; nothing enqueues to it today)
 │   ├── cli/
 │   │   ├── prismarium_cli.py          # `serve`, `status`, `reload-config` and two one-time migrations; everything else is the API (see docs/wiki/reference/cli.md)
 │   │   └── commands/
