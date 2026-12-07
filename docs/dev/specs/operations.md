@@ -88,8 +88,6 @@ All tests are in `tests/unit/server/test_operations_routes.py` unless another fi
 
 ## Known gaps
 
-- `config.ok` in `/status` is almost always true: loading an invalid configuration file falls back to the defaults
-  without raising; see [suspected bugs](../suspected-bugs.md#an-invalid-config-file-silently-resets-every-setting).
 
 ## Related
 
