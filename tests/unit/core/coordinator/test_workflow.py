@@ -50,7 +50,7 @@ class TestCoordinatorWorkflow(CoordinatorTestBase):
     def test_run_review_successful_workflow(self, mock_path):
         """Test successful run_review workflow."""
         # Mock file operations - return string instead of Mock
-        mock_path.return_value = "./test_output.md"
+        mock_path.return_value = Mock(__str__=lambda self: "./test_output.md")
         
         # Mock all the agents
         with patch.object(self.coordinator.search_agent, 'search') as mock_search, \
@@ -173,7 +173,7 @@ class TestCoordinatorWorkflow(CoordinatorTestBase):
             mock_report.return_value = mock_report_obj
             
             # Mock Path
-            mock_path.return_value = "./test_output.md"
+            mock_path.return_value = Mock(__str__=lambda self: "./test_output.md")
             
             config = {
                 'topic': 'neural networks',
@@ -187,3 +187,71 @@ class TestCoordinatorWorkflow(CoordinatorTestBase):
             # Should still succeed - papers kept when relevance assessment fails
             self.assertTrue(result.success)
             self.assertEqual(result.papers_analyzed, 3)  # All papers kept as fallback
+
+class TestReviewReportFile(CoordinatorTestBase):
+    """The report is written to a real path: nothing about the file system is replaced."""
+
+    def _run(self, output_file):
+        report = Mock(content="# The report")
+        with patch.object(self.coordinator.search_agent, 'search', return_value=self.sample_search_result), \
+             patch.object(self.coordinator.analysis_agent, 'analyze', return_value=self.sample_analysis_result), \
+             patch.object(self.coordinator.report_agent, 'generate', return_value=report):
+            return self.coordinator.run_review(
+                {'topic': 'neural networks', 'sources': ['arxiv'], 'limit': 10, 'output_file': str(output_file)})
+
+    def test_the_report_is_written_into_a_directory_that_does_not_exist_yet(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "outputs" / "nested" / "literature_review_x.md"
+            result = self._run(target)
+            self.assertTrue(result.success, result.errors)
+            self.assertEqual(target.read_text(encoding="utf-8"), "# The report")
+            self.assertEqual(result.output_file, str(target))
+
+    def test_the_report_is_written_into_a_directory_that_exists(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "report.md"
+            self.assertTrue(self._run(target).success)
+            self.assertEqual(target.read_text(encoding="utf-8"), "# The report")
+
+class TestReviewWhenTheLanguageModelDoesNotAnswer(CoordinatorTestBase):
+    """The real AnalysisAgent runs; only the language model call (the network) is replaced."""
+
+    def setUp(self):
+        super().setUp()
+        self.coordinator = PrismariumCoordinator(debug=False)         # the real assess_relevance, not the base class's mock
+        self.config = {'topic': 'neural networks', 'sources': ['arxiv'], 'limit': 10, 'output_file': './test_output.md'}
+
+    def test_a_model_that_answers_nothing_fails_the_review_with_a_message_about_the_model(self):
+        with patch.object(self.coordinator.search_agent, 'search', return_value=self.sample_search_result), \
+             patch.object(self.coordinator.analysis_agent, '_call_llm', return_value=None):
+            result = self.coordinator.run_review(self.config)
+        self.assertFalse(result.success)
+        self.assertIn("could not be assessed", result.errors[0])
+        self.assertIn("language model", result.errors[0])
+        self.assertNotIn("No relevant papers", result.errors[0])
+        self.assertEqual(result.pipeline_metadata.papers_found, 3)
+
+    def test_a_model_that_raises_fails_the_review_the_same_way(self):
+        with patch.object(self.coordinator.search_agent, 'search', return_value=self.sample_search_result), \
+             patch.object(self.coordinator.analysis_agent, '_call_llm', side_effect=ConnectionError("refused")):
+            result = self.coordinator.run_review(self.config)
+        self.assertFalse(result.success)
+        self.assertIn("could not be assessed", result.errors[0])
+
+    def test_papers_the_model_could_not_judge_are_kept_next_to_ones_it_judged_and_a_warning_says_so(self):
+        answers = iter([None, "RELEVANCE: RELEVANT\nCONFIDENCE: HIGH\nREASONING: fits", "RELEVANCE: NOT_RELEVANT\nCONFIDENCE: HIGH\nREASONING: no"])
+        report = Mock(content="# Report")
+        with patch.object(self.coordinator.search_agent, 'search', return_value=self.sample_search_result), \
+             patch.object(self.coordinator.analysis_agent, '_call_llm', side_effect=lambda *a, **k: next(answers)), \
+             patch.object(self.coordinator.analysis_agent, 'analyze', return_value=self.sample_analysis_result) as analyze, \
+             patch.object(self.coordinator.report_agent, 'generate', return_value=report), \
+             patch('prismarium.coordinator.Path'), patch('builtins.open', mock_open()):
+            result = self.coordinator.run_review(self.config)
+        self.assertTrue(result.success)
+        kept = analyze.call_args.args[0]
+        self.assertEqual([p.title for p in kept], [self.sample_papers[0].title, self.sample_papers[1].title])
+        self.assertTrue(any("could not be assessed for 1 papers" in w for w in result.warnings))
