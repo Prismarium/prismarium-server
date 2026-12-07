@@ -9,11 +9,11 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | Measure | Covered |
 |---|---|
 | Routes (by path) | 93/93 (100%) |
-| Configuration keys | 49/50 (98%) |
+| Configuration keys | 50/50 (100%) |
 | Modules | 84/84 (100%) |
-| Acceptance rows with a test (fully) | 280/280 (100%) |
-| Acceptance rows with a test (partly) | 0/280 (0%) |
-| Acceptance rows with no test | 0/280 (0%) |
+| Acceptance rows with a test (fully) | 281/281 (100%) |
+| Acceptance rows with a test (partly) | 0/281 (0%) |
+| Acceptance rows with no test | 0/281 (0%) |
 | Requirements with an Acceptance row | 289/289 (100%) |
 
 ## Requirements and their tests, by specification
@@ -21,7 +21,7 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | Spec | Rows | Tested | Partly | Untested |
 |---|---|---|---|---|
 | [access-control](specs/access-control.md) | 13 | 13 | 0 | 0 |
-| [chat](specs/chat.md) | 22 | 22 | 0 | 0 |
+| [chat](specs/chat.md) | 23 | 23 | 0 | 0 |
 | [cli](specs/cli.md) | 11 | 11 | 0 | 0 |
 | [compute-pools](specs/compute-pools.md) | 15 | 15 | 0 | 0 |
 | [configuration](specs/configuration.md) | 9 | 9 | 0 | 0 |
@@ -62,7 +62,7 @@ None.
 
 The [configuration reference](../wiki/reference/configuration.md) documents every key for users; this lists keys no behavior spec relies on.
 
-- `chat.max_tokens`
+None.
 
 ## Modules no spec mentions
 
