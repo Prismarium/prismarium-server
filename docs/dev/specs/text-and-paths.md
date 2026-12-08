@@ -54,4 +54,4 @@ None known.
 
 ## Related
 
-[Duplicate detection](deduplication.md), [Sync](sync.md), [Source](../concepts/source.md).
+[Duplicate detection](deduplication.md), [Sync](sync.md), [Source](../ontology.md#source).

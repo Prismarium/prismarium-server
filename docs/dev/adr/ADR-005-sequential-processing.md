@@ -156,8 +156,8 @@ Job status states:
 ---
 
 **Related ADRs**: 
-- [ADR-001: Simple Pipeline Architecture](./ADR-001-simple-pipeline-architecture.md)
-- [ADR-003: Direct Composition](./ADR-003-direct-composition.md)
+- [ADR-001: Simple Pipeline Architecture](ADR-001-simple-pipeline-architecture.md)
+- [ADR-003: Direct Composition](ADR-003-direct-composition.md)
 ```
 
 ### Agent Communication Flow

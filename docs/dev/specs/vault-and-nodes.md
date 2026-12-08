@@ -87,8 +87,8 @@ inside the vault are followed when walking).
   `GET /notes/{slug}/view`, `POST /notes/{slug}/md`, `GET /notes/apa`, `GET /tree`, `POST /nodes/{slug}/move`,
   `POST /nodes/{slug}/rename`, `DELETE /nodes/{slug}`, `POST /nodes/{slug}/taint`, `POST /dirs`,
   `GET /vault/assets/{path}`.
-- Concepts: [Note](../concepts/note.md), [Source](../concepts/source.md), [Chat](../concepts/chat.md),
-  [Stream](../concepts/stream.md).
+- Concepts: [Note](../ontology.md#note), [Source](../ontology.md#source), [Chat](../ontology.md#chat),
+  [Stream](../ontology.md#stream).
 
 ## Acceptance
 

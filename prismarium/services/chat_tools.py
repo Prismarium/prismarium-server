@@ -270,7 +270,7 @@ def system_prompt_tool_section(has_native_reasoning: bool = True, zotero_availab
 def system_prompt_footnote_section() -> str:
     """ADR-017: mark, per claim, whether it's traceable to a specific vault
     document or is the model's own inference -- mirroring academic citation
-    practice. See docs/dev/concepts/claim.md for the full field reference;
+    practice. See docs/dev/data-models.md for the full field reference;
     this is the operational instruction, not the design rationale."""
     return "\n".join([
         "For every substantive claim in your answer (not filler like "

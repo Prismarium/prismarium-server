@@ -103,5 +103,5 @@ importing a whole collection in one call, and syncing Zotero notes or annotation
 
 ## Related
 
-[Source](../concepts/source.md), [Zotero item](../concepts/zotero-item.md),
+[Source](../ontology.md#source), [Zotero item](../ontology.md#zoteroitem),
 [Vault and nodes](vault-and-nodes.md), [Sync](sync.md).

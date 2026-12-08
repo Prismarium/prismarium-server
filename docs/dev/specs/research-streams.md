@@ -17,7 +17,7 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
 - **R1.** A stream is a vault node stored as `streams/<slug>.yaml` with `title`, `query`, `status`
   (`active`, `paused`, `archived`), `refresh_frequency` (`daily`, `weekly`, `monthly`, `manual`),
   `collection_key`, `total_papers`, `last_updated`, `next_update`, and optionally `description` and
-  `tags`. See [Stream](../concepts/stream.md).
+  `tags`. See [Stream](../ontology.md#stream).
 - **R2.** Creating a stream writes its file and does nothing else. It does not contact Zotero; the
   collection is created by the first run.
 - **R3.** A stream's slug is derived from its title and is unique among streams.
@@ -78,7 +78,7 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
 ## Non-goals
 
 - Tagging saved papers. Streams save without tags; the tagging model in
-  [SmartTag](../concepts/smart-tag.md) is not built.
+  [SmartTag](../ontology.md#smarttag) is not built.
 - Writing to the vault. Sources enter the vault only by deliberate import
   (`POST /zotero/import/{key}`).
 - Per-paper summaries during a run. Those belong to the literature review.
@@ -117,7 +117,7 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
 
 ## Related
 
-[Stream](../concepts/stream.md), [ZoteroCollection](../concepts/zotero-collection.md),
-[ZoteroItem](../concepts/zotero-item.md); ontology axioms 2, 4, 12, 13, 14 and 15;
+[Stream](../ontology.md#stream), [ZoteroCollection](../ontology.md#zoterocollection),
+[ZoteroItem](../ontology.md#zoteroitem); ontology axioms 2, 4, 12, 13, 14 and 15;
 [ADR-007](../adr/ADR-007-research-streams-architecture.md). The user-facing description is
 [Research streams](../../wiki/using/streams.md).

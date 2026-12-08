@@ -7,12 +7,11 @@ Each kind of knowledge has one home:
 
 | Kind | Home | Answers |
 |---|---|---|
-| Ontology | [ontology.md](../ontology.md) | What exists, and which rules always hold |
-| Concepts | [concepts/](../concepts/) | One page per entity: what it is, its fields, its relations |
+| Ontology | [ontology.md](../ontology.md) | What exists, how it relates, and which rules always hold |
 | **Specification** | **this folder** | **What each feature does and must do** |
 | Decision | [adr/](../adr/README.md) | Why a significant choice was made |
 
-A spec does not repeat an entity's fields (those are in the concept page and the model) and does
+A spec does not repeat an entity's fields (those are in [Data models](../data-models.md#entity-fields) and the model) and does
 not argue for a decision (that is an ADR). It links to both.
 
 ## Index
@@ -79,7 +78,7 @@ A table of requirement → test. A requirement with no test says so.
 Behavior that differs from the requirements, linking to suspected-bugs.md.
 
 ## Related
-Concept pages, ontology axioms and ADRs.
+The ontology, data models and ADRs.
 ```
 
 Requirements describe behavior, not code structure. If the code and a requirement disagree, either

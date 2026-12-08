@@ -97,4 +97,4 @@ Tests are in `tests/unit/agents/test_search_agent_contract.py` unless another fi
 ## Related
 
 [Sources](../../wiki/using/sources.md), [Research streams](research-streams.md), [Literature review](literature-review.md),
-[Source](../concepts/source.md), [Paper metadata](../concepts/paper-metadata.md).
+[Source](../ontology.md#source), [Paper metadata](../ontology.md#papermetadata).

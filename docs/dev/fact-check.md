@@ -97,10 +97,10 @@ concept field table (`test_concept_fields.py`), and that every code-style name i
   12 to 15 hold (read); axioms 1, 3, 5, 9 and 11 do not (see [suspected bugs](suspected-bugs.md)); axiom 16's
   machinery was read (claim parsing, validation, verification), but "every claim" depends on what the model writes
   and was not checked.
-- **concepts/:** every page was read and checked. Field tables (test); named code (test); prose was corrected
-  where the code disagreed. Not checked: the field descriptions of `claim.md` beyond what its prose states; the
-  media-rendering and per-chat-model-override notes in `chat.md`; the dedup behavior in `zotero-item.md` beyond the
-  relevance endpoint, which was read and matches.
+- **Entity pages (since folded into ontology.md and data-models.md):** every page was read and checked. Field
+  tables (test); named code (test); prose was corrected where the code disagreed. Not checked: the field
+  descriptions of the claim tables beyond what their prose states; the media-rendering and per-chat-model-override
+  notes for Chat; the dedup behavior for ZoteroItem beyond the relevance endpoint, which was read and matches.
 - **specs/ (all of them):** each spec names the commit it was read against and, row by row in its Acceptance
   table, which requirement is covered by a named test and which is not. Every claim in a spec was read in the code
   it describes; behavior that was only read, not run, is not marked as run. These were also **run**: the stream run

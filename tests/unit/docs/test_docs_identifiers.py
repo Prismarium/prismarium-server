@@ -7,8 +7,8 @@ from .helpers import DOCS, REPO
 
 # Named in the docs as design that is not built; each page says so.
 DESIGN_ONLY = {
-    "SmartTag", "TagCategory",   # concepts/smart-tag.md
-    "exclude_tags", "since_date",  # concepts/search-criteria.md: the intended SearchCriteria model
+    "SmartTag", "TagCategory",   # ontology.md: SmartTag is a design
+    "exclude_tags", "since_date",  # ontology.md: the intended SearchCriteria model
     # specs/chat-session-graph.md names these as design; its verification notes say what the code has instead.
     "PINNED_IN", "RECALLS", "RebuttalNode",
 }
@@ -43,7 +43,6 @@ def _corpus() -> str:
 
 def _doc_files():
     files = sorted((DOCS / "wiki").rglob("*.md"))
-    files += sorted((DOCS / "dev" / "concepts").glob("*.md"))
     files += sorted((DOCS / "dev" / "specs").glob("*.md"))
     files += [DOCS / "dev" / "ontology.md", DOCS / "dev" / "architecture.md", DOCS / "dev" / "data-models.md"]
     return files

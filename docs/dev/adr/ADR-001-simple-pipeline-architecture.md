@@ -116,9 +116,9 @@ Research Stream Config → Research Assistant →
 2. Shared configurations
 3. Optional advanced orchestration
 
-For detailed folder structure, see [ADR-006: Multi-Phase Project Folder Structure](./ADR-006-simple-folder-structure.md).
+For detailed folder structure, see [ADR-006: Multi-Phase Project Folder Structure](ADR-006-simple-folder-structure.md).
 
-For detailed folder structure, see [ADR-006: Multi-Phase Project Folder Structure](./ADR-006-simple-folder-structure.md).
+For detailed folder structure, see [ADR-006: Multi-Phase Project Folder Structure](ADR-006-simple-folder-structure.md).
 
 ## Benefits of Multi-Agent Approach
 

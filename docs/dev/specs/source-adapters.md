@@ -115,4 +115,4 @@ Full-text retrieval, following citations, and querying a service more than once 
 ## Related
 
 [Source discovery](source-discovery.md), [Sources](../../wiki/using/sources.md),
-[Paper metadata](../concepts/paper-metadata.md).
+[Paper metadata](../ontology.md#papermetadata).

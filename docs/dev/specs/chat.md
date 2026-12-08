@@ -121,7 +121,7 @@ LaTeX or draw.io attachments as diagrams (they show as code), and a model choice
   [Zotero access, import and promotion](zotero-import.md).
 - Configuration: `[chat]` (`provider`, `model`, `base_url`, `api_key_env`, `pool`, `context_window`, `max_tokens`) and the files
   named in R14 and R16.
-- Concepts: [Chat](../concepts/chat.md), [Claim](../concepts/claim.md), [Citation](../concepts/citation.md).
+- Concepts: [Chat](../ontology.md#chat), [Claim](../ontology.md#claim), [Citation](../ontology.md#citation).
 
 ## Acceptance
 
@@ -159,7 +159,7 @@ LaTeX or draw.io attachments as diagrams (they show as code), and a model choice
 
 ## Related
 
-[Chat session graph](chat-session-graph.md), [Claim](../concepts/claim.md), [Chat](../concepts/chat.md),
+[Chat session graph](chat-session-graph.md), [Claim](../ontology.md#claim), [Chat](../ontology.md#chat),
 [ADR-014](../adr/ADR-014-chat-llm-backend-interface.md), [ADR-015](../adr/ADR-015-chat-excerpt-context-model.md),
 [ADR-017](../adr/ADR-017-claim-attribution-and-footnote-model.md), [ADR-019](../adr/ADR-019-persisted-format-governance-and-migrations.md),
 [ADR-020](../adr/ADR-020-apa-citation-formatting.md).

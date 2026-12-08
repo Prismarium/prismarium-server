@@ -57,24 +57,293 @@ The key separation:
 
 | Entity | What it is |
 |---|---|
-| [Stream](concepts/stream.md) | Named, persistent search subscription |
-| [SearchCriteria](concepts/search-criteria.md) | Query + source filters for a stream |
-| [PaperMetadata](concepts/paper-metadata.md) | Raw search result from any source (transient) |
-| [PaperSummary](concepts/paper-summary.md) | LLM-analyzed paper with key findings |
-| [SmartTag](concepts/smart-tag.md) | Auto-applied label derived from paper content |
-| [ZoteroItem](concepts/zotero-item.md) | Bookmark — "we know this paper exists" |
-| [ZoteroCollection](concepts/zotero-collection.md) | Stream acceptance journal — papers a stream's LLM gate approved |
-| [Source](concepts/source.md) | External content deliberately imported into the vault |
-| [Note](concepts/note.md) | Personal, editable synthesis — the intellectual layer |
-| [Chat](concepts/chat.md) | Saved LLM session grounded in vault nodes |
-| [LiteratureReviewReport](concepts/literature-review-report.md) | Output of the full review pipeline |
-| [WikiLink](concepts/wiki-link.md) | `[[slug]]` DSL — navigate to a vault node |
-| [Transclusion](concepts/transclusion.md) | `![[slug]]` DSL — embed node content inline |
-| [Citation](concepts/citation.md) | `[[@citekey]]` DSL — reference a Source |
-| [Claim](concepts/claim.md) | Per-claim attribution node (`CitedClaimNode`/`InferenceNode`) on a Chat turn — what kind of sourcing backs this claim, and which document(s) |
-| [Chat session graph](specs/chat-session-graph.md) | A Chat's own internal flow as nodes/edges (turns, tool calls, claims, thinking steps) rather than a flat message list — distinct from the knowledge graph below |
-| [GraphNode](concepts/graph-node.md) | Design: a vault node as a vertex in the knowledge graph. The code builds a graph of LLM-extracted entities instead |
-| [Job](concepts/job.md) | Async literature review task (server-side) |
+| [Stream](#stream) | Named, persistent search subscription |
+| [SearchCriteria](#searchcriteria) | Query and source filters for a stream |
+| [PaperMetadata](#papermetadata) | Raw search result from any source (transient) |
+| [PaperSummary](#papersummary) | LLM-analyzed paper with key findings |
+| [SmartTag](#smarttag) | Auto-applied label derived from paper content (design) |
+| [ZoteroItem](#zoteroitem) | Bookmark: "we know this paper exists" |
+| [ZoteroCollection](#zoterocollection) | Stream acceptance journal: papers a stream's LLM gate approved |
+| [Source](#source) | External content deliberately imported into the vault |
+| [Note](#note) | Personal, editable synthesis: the intellectual layer |
+| [Chat](#chat) | Saved LLM session grounded in vault nodes |
+| [Claim](#claim) | Per-claim attribution node (`CitedClaimNode` or `InferenceNode`) on a chat turn |
+| [GraphNode](#graphnode) | Design: a vault node as a vertex of the knowledge graph. The code builds a graph of LLM-extracted entities instead |
+| [WikiLink](#wikilink) | `[[slug]]`: navigate to a vault node |
+| [Transclusion](#transclusion) | `![[slug]]`: embed a node's content inline |
+| [Citation](#citation) | `[[@citekey]]`: reference a Source |
+| [LiteratureReviewReport](#literaturereviewreport) | Output of the full review pipeline |
+| [Job](#job) | Async literature review task (server side) |
+
+The chat's own internal flow, as nodes and edges (turns, tool calls, claims, thinking steps), is the
+[chat session graph](specs/chat-session-graph.md). It is distinct from the knowledge graph.
+Each entity's fields are in [Data models](data-models.md#entity-fields).
+
+### Discovery
+
+#### Stream
+
+A **Stream** is a named, persistent search subscription. You define a topic and a query once; the stream
+remembers it and re-runs on a schedule, accumulating papers over time. It is the only entity that drives automatic
+discovery.
+
+- Each run adds items to the stream's [ZoteroCollection](#zoterocollection) and never removes what an earlier run
+  found.
+- Streams are vault nodes (`NodeType.stream`) stored as `.yaml` in `vault/streams/`, deliberately not Markdown:
+  the knowledge graph indexes only Markdown, and stream metadata should not pollute it.
+- A stream owns one collection, created on its first run, and does not create [Source](#source) nodes: that is a
+  deliberate user action.
+- Behavior: [Research streams](specs/research-streams.md). Axioms 2, 4, 12, 13, 14.
+
+#### SearchCriteria
+
+**SearchCriteria** is the query and filter configuration that drives `SearchAgent` on each run. In the code it is a
+plain `query` string on the [Stream](#stream), plus `sources` and `default_limit` from `SearchConfig`. Unreachable
+sources are skipped and listed in `StreamRunResult.sources_skipped`.
+
+Designed, not built: a richer model with tags, date and item-type filters.
+
+| Field | Type | Description |
+|---|---|---|
+| `query` | str | Free-text search string |
+| `tags` | list[str] | Must-have tags to filter results |
+| `exclude_tags` | list[str] | Tags that disqualify a result |
+| `item_types` | list[str] | Zotero item types to include (`journalArticle`, `preprint`, ...) |
+| `since_date` | date \| None | Only results published after this date |
+| `max_results` | int | Upper bound per run (default `SearchConfig.default_limit`) |
+
+#### PaperMetadata
+
+**PaperMetadata** is the transient, normalised output of `SearchAgent` for one academic paper. It is never stored.
+It exists between the moment a source returns it and the moment it is bookmarked as a [ZoteroItem](#zoteroitem) or
+discarded. `BookMetadata` plays the same role for books (`openlibrary`, `googlebooks`).
+
+The Zotero library is not a `SearchAgent` source. The stream runner searches the library itself and handles the
+results as ZoteroItems, which go through the same relevance check as papers found on the internet.
+
+Produced by `SearchAgent.search()`; passed to `AnalysisAgent` to produce a [PaperSummary](#papersummary) during a
+review. Screening and the per-candidate pipeline: [Source discovery](specs/source-discovery.md),
+[Research streams](specs/research-streams.md).
+
+#### PaperSummary
+
+A **PaperSummary** is a [PaperMetadata](#papermetadata) enriched by `AnalysisAgent` through an LLM call: a summary,
+key findings and a methodology description. Summaries are collected into an `AnalysisResult` that feeds `ReportAgent`
+to produce a [LiteratureReviewReport](#literaturereviewreport). It is an in-memory intermediate, never stored on
+its own.
+
+Designed, not built: a PaperSummary per item during stream runs. It is produced only by `POST /review`.
+
+#### SmartTag
+
+A **SmartTag** is a label applied automatically to a [ZoteroItem](#zoteroitem) or [Source](#source) from content
+analysis, so items are categorised without manual tagging. It is a design: nothing applies SmartTags, and the
+`SmartTag` model and `TagCategory` enum do not exist in the code.
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | str | Tag value |
+| `category` | `TagCategory` | Classification of the tag |
+| `auto_generated` | bool | `True` for SmartTags, `False` for tags applied by hand |
+| `description` | str \| None | Why the tag was applied |
+
+| Category | Examples |
+|---|---|
+| `prismarium` | Internal labels (`prismarium-stream`, `prismarium-reviewed`) |
+| `temporal` | `recent-2024`, `foundational-pre-2010` |
+| `methodology` | `empirical`, `survey`, `theoretical`, `benchmark` |
+| `status` | `to-read`, `in-progress`, `archived` |
+| `quality` | `high-citation`, `peer-reviewed`, `preprint` |
+| `source` | `arxiv`, `semanticscholar`, `pubmed` |
+
+### Zotero
+
+#### ZoteroItem
+
+A **ZoteroItem** is a bookmark in the Zotero library: the record that a paper exists and one of Prismarium's
+searches found it. It does not mean you have read it, that any stream finds it relevant, or that you are working
+with it.
+
+- The library is a **shared cache across all streams**. A later stream can find a bookmarked paper by library
+  search instead of calling external APIs again, and the item is already enriched with abstract, authors and often a
+  PDF.
+- Its `collections` field lists the streams that accepted it. In the library with no collection means found but not
+  accepted by any stream.
+- **Bookmark-first:** a paper is saved to the library as soon as an academic search finds it, before the relevance
+  gate. Bookmarking records discovery, not acceptance.
+- **Promotion:** `POST /zotero/import/{key}` turns an item into a [Source](#source) with `zotero_key` pointing back.
+  It is a deliberate action.
+- Created from a [PaperMetadata](#papermetadata) at the bookmark step of a stream run.
+- Triage: `GET /zotero/items/relevance` scores items by how many knowledge-graph entity labels appear in their
+  text. An item is scored, never written to the graph.
+- Axioms 11, 12, 13, 14.
+
+#### ZoteroCollection
+
+A **ZoteroCollection** is a stream's acceptance journal in Zotero. It records which papers the stream's relevance
+gate approved. It is not a folder of everything about a topic; it is the record of what this stream judged relevant
+to its own query.
+
+```
+Zotero library (global, shared)
+├── ZoteroItem "Attention Is All You Need"
+│     in collection "Transformers"  (stream A accepted it)
+│     in collection "NLP Survey"    (stream B also accepted it)
+└── ZoteroItem "U-Net for Image Segmentation"
+      in collection "Super Resolution"  (stream C accepted it)
+      not in "NLP Survey"  (stream B rejected it or has not seen it)
+```
+
+In the library means discovered. In a collection means accepted by that stream.
+
+- Owned 1-to-1 by a [Stream](#stream); its key is stored as `Stream.collection_key`.
+- An item in another collection does not affect whether it belongs here: each collection is evaluated on its own.
+- Items can be imported as [Sources](#source); the collection itself stays in Zotero.
+- Axioms 4, 13, 15.
+
+### Vault
+
+#### Source
+
+A **Source** is external content deliberately imported into the vault. It is the second-brain layer: it means *I am
+actively working with this.* It normally comes from a [ZoteroItem](#zoteroitem); it can also be made by hand
+(`POST /notes/sources`), in which case it has no `zotero_key`. From then on the vault owns a local, searchable,
+linkable copy.
+
+- Every Source has exactly one `.md` file (new ones in `vault/Zotero Imported/`). It is what the knowledge graph
+  indexes and what `[[@citekey]]` points to. An optional companion (`<slug>.pdf`, `.html`, `.svg`, ...) is the
+  original rich format, served by `GET /notes/{slug}/original`.
+- Its bibliographic fields can be edited in place (`PATCH /notes/{slug}/source`). You annotate and synthesise in
+  [Notes](#note).
+- Created by `POST /zotero/import/{key}`: [Zotero import](specs/zotero-import.md).
+- Optionally tied to a [Stream](#stream) by `stream_id` (informational).
+- Cited by [Notes](#note) and [Chats](#chat) through [Citations](#citation); indexed by the knowledge graph.
+- Axioms 1, 10, 11.
+
+#### Note
+
+A **Note** is personal, editable content in the vault: synthesis, ideas, connections, working hypotheses. Notes are
+what *you* produce; Sources are what others produced. It is the only vault entity routinely written and revised by
+the user.
+
+- Created in `vault/notes/` as `.md`. It can carry a companion file: an HTML output produced by docu-craft, or a
+  `.jpg`, `.pdf`, `.svg`, `.tex` or `.drawio` promoted from a chat attachment
+  (`POST /chats/{slug}/attachments/promote`). `COMPANION_EXTS` in `prismarium/services/vault.py` is the authoritative
+  list, and `original_ext` reports which one exists.
+- Cites Sources with `[[@citekey]]`, links with `[[slug]]`, embeds with `![[slug]]`.
+- Promoted from a [Chat](#chat) in two unrelated ways: as the chat's Excerpt (pointed to by `Chat.excerpt_slug`),
+  or as a plain Note carrying a promoted attachment, which is not linked back to the chat.
+- Indexed by the knowledge graph.
+- Axioms 3, 8.
+
+#### Chat
+
+A **Chat** is a saved LLM session grounded in vault nodes. You bring Sources and Notes as context; the model reasons
+over them and can pull in more of the vault at answer time through tool calls. The tools search your vault, and
+`zotero_search` also queries your Zotero library; nothing else is fetched from the internet at chat time.
+
+- Stored as JSON in a `.sess` file in `vault/chats/`, one of two vault node types that are not Markdown (streams
+  are the other). Only the Excerpt is prose; everything else a chat persists is structured, typed data.
+- Pinned turns are distilled into a single [Note](#note), the chat's **Excerpt**, not promoted piecemeal.
+- `messages` is the main line of the [chat session graph](specs/chat-session-graph.md); tool calls, reasoning,
+  claims, regeneration attempts and recalls branch off each turn. Behavior: [Chat](specs/chat.md).
+- Not indexed by the knowledge graph (it walks `.md` only). Chat-derived knowledge reaches the graph through the
+  Excerpt Note.
+- Axioms 5, 16. Persisted format: [ADR-019](adr/ADR-019-persisted-format-governance-and-migrations.md).
+
+Designed, not built: rendering of `svg`, `latex` and `drawio` media (they show as an unstyled code block, and nothing
+generates media); vision input (an image attachment is stored and shown, but the model cannot see it); a sticky
+per-chat model override (only a one-off regenerate override exists).
+
+#### Claim
+
+A **Claim** is a per-claim attribution record on a turn of a [Chat](#chat): a branch node off the turn that asserted
+it (`ASSERTS` edge), not flat data. Where the chat's grounding (Axiom 5) limits what context the model may draw on,
+a claim makes visible, for each claim, *what kind* of sourcing backs it and *which* documents. What is self-made is
+never left indistinguishable from what belongs to someone else.
+
+Two node types, not one class with a variant field ([why](specs/chat-session-graph.md#node-types)):
+
+- **`CitedClaimNode`**: traceable to specific vault documents. Always has `sources` and a meaningful
+  `faithfulness_checked`.
+- **`InferenceNode`**: the model's own reasoning, traceable to no document. It has neither `sources` nor anything
+  for `faithfulness_checked` to check.
+
+A claim renders as a superscript marker inline (`...prior work[^1]`) and as an entry in a claim list at the end of
+the turn:
+
+| Rendered | Meaning |
+|---|---|
+| `...prior work[^1]` | Inline marker: the claim ending here is claim 1, coloured by its relation or kind; clickable, it jumps to the list entry |
+| `1. [citation] Smith 2024, "Attention..."` | List entry: relation or kind, and the linked document (clickable, opens the source) |
+
+The `sources` of a `CitedClaimNode` are the same vault nodes a [Citation](#citation) or [WikiLink](#wikilink) would
+resolve to. How claims are produced, validated and checked is specified in [Chat](specs/chat.md) and the
+[chat session graph](specs/chat-session-graph.md); the history is in
+[ADR-017](adr/ADR-017-claim-attribution-and-footnote-model.md) and
+[ADR-019](adr/ADR-019-persisted-format-governance-and-migrations.md). Axioms 5, 16.
+
+#### GraphNode
+
+The ontology's idea of a vault node as a vertex of the knowledge graph is a design. The code does not model vault
+nodes as vertices, and it does not turn `[[links]]`, transclusions or citations into edges.
+
+What the code builds instead: `KnowledgeGraphService`, in the `kg` process, extracts **entities** and the
+**relationships** between them with an LLM, from each Markdown file of the vault (`kg.index_extensions`), one section
+at a time, and stores them in an embedded Kùzu database. The chat tools `graph_context`, `expand_node`, `god_nodes`,
+`surprising_connections` and `suggest_questions`, `GET /search/deep`, `GET /zotero/items/relevance` and the status
+panel use it. See [Knowledge graph indexer](specs/knowledge-graph-indexer.md).
+
+- Built from the `.md` files of [Sources](#source), [Notes](#note) and Chat Excerpts. Chats (`.sess`) and streams
+  (`.yaml`) are not indexed.
+- Re-indexed when `mark_stale()` is called after a vault write (Axiom 8).
+
+Designed, not built: semantic-similarity edges ([ADR-009](adr/ADR-009-hybrid-retrieval-architecture.md)), graph
+clusters, and edges derived from links, citations or co-authorship.
+
+### Notation
+
+The DSL is written in Markdown bodies of Notes, Sources and Chats and resolved by the server before display. See
+[Rendering and safety](specs/rendering-and-safety.md).
+
+#### WikiLink
+
+A **WikiLink** is a navigational link from one vault node to another, `[[slug]]` or `[[slug#section]]`. If the
+target does not exist, it renders as a visible broken-link warning and is listed in `RenderedNode.broken_links`.
+The form `[[slug|Display text]]` is not supported: the whole text is taken as the slug, so it renders as a broken
+link. Axioms 6, 9.
+
+#### Transclusion
+
+A **Transclusion** embeds the content, or one named section, of another vault node inline: `![[slug]]` or
+`![[slug#section]]`. The renderer resolves transclusions recursively, to a depth of at most 5, so circular embeds
+cannot crash it. Axiom 7.
+
+#### Citation
+
+A **Citation** references a [Source](#source) by its citekey, `[[@citekey]]`, and connects personal synthesis
+([Note](#note), [Chat](#chat)) to the literature. With no matching Source it renders as a visible warning and is
+listed in `RenderedNode.broken_citations`. A page locator such as `[[@smith2024, p. 42]]` is not supported: the whole
+text is taken as the citekey, so it renders as a broken citation, on purpose. Citekeys come from the first author's
+last name and the year (`vaswani2017`), or the first word of the title when there is no author
+([Zotero import](specs/zotero-import.md)). Axiom 6.
+
+### Review
+
+#### LiteratureReviewReport
+
+A **LiteratureReviewReport** is the output of `POST /review`: `SearchAgent`, then `AnalysisAgent`, then
+`ReportAgent`. It is a structured Markdown document with an executive summary, per-paper summaries, key findings and
+a bibliography. It is written to `{output.directory}/literature_review_<topic>.md` and rendered in the job result. It
+is a file, not a [Note](#note) (Axiom 3). Produced from [PaperSummary](#papersummary)s; tracked by a [Job](#job).
+See [Literature review](specs/literature-review.md).
+
+#### Job
+
+A **Job** is the server-side task that tracks one `POST /review` run. The pipeline is synchronous and can take
+minutes, so the server runs it in a `ThreadPoolExecutor` and returns a `job_id` at once; the client polls
+`GET /review/{job_id}` until the job is done. Jobs are in memory and do not survive a restart. On completion a job
+holds a [LiteratureReviewReport](#literaturereviewreport) written to a file.
 
 ---
 
@@ -88,7 +357,7 @@ The key separation:
 | **Vault import** | `POST /zotero/import/{key}` → `ZoteroItem` + PDF (from Zotero, else fetched from the item's URL or DOI) → `Source` (.md + companion) |
 | **Literature review** | topic → `SearchAgent` → `AnalysisAgent` → `ReportAgent` → `LiteratureReviewReport`, written to a file and rendered in the job result (not saved as a `Note`; see Axiom 3) |
 | **DSL rendering** | markdown body → resolve `WikiLink` / `Transclusion` / `Citation` → HTML (server-side, before display) |
-| **Knowledge graph indexing** | any vault write → `KnowledgeGraphService.mark_stale()` → background re-index of the entity graph (see [GraphNode](concepts/graph-node.md)) |
+| **Knowledge graph indexing** | any vault write → `KnowledgeGraphService.mark_stale()` → background re-index of the entity graph (see [GraphNode](ontology.md#graphnode)) |
 | **Excerpt** | pinning or unpinning turns in a chat regenerates that chat's single Excerpt `Note` (ADR-015); `POST /chats/{slug}/attachments/promote` turns an attachment into a `Note` |
 | **Stream scheduling** | `StreamScheduler` daemon checks every 5 min; runs any `Stream` whose `next_update` is empty or `≤ now`, with `status == active` and `refresh_frequency != manual` |
 | **docu-craft conversion** | companion file (PDF, HTML, …) → docu-craft → `.md` body for the knowledge graph indexer + HTML view for UI |
@@ -135,7 +404,7 @@ Rules that are always true. Not preferences — invariants.
 
 15. **Collection membership is the acceptance record.** A `ZoteroItem` being in a stream's collection is the only record that the stream's LLM gate accepted it. Absence from a collection means either: the stream hasn't run yet, the paper wasn't found, or the LLM rejected it. These three cases are not distinguished — they are all "not accepted by this stream."
 
-16. **Claims are footnoted.** Distinct from Axiom 5 (`grounded` = the *chat's context is scoped to vault nodes*), every claim in an assistant turn that asserts something must carry a [Claim](concepts/claim.md) node marking *what kind* of sourcing backs it — a direct citation, an attributed paraphrase, a cross-document synthesis, or the model's own inference with no vault source at all — and *which* `Note`/`Source` document(s), if any. Mirrors the academic-writing norm the ontology is named for: what is self-made is never left indistinguishable from what belongs to someone else. See ADR-017, ADR-019.
+16. **Claims are footnoted.** Distinct from Axiom 5 (`grounded` = the *chat's context is scoped to vault nodes*), every claim in an assistant turn that asserts something must carry a [Claim](ontology.md#claim) node marking *what kind* of sourcing backs it — a direct citation, an attributed paraphrase, a cross-document synthesis, or the model's own inference with no vault source at all — and *which* `Note`/`Source` document(s), if any. Mirrors the academic-writing norm the ontology is named for: what is self-made is never left indistinguishable from what belongs to someone else. See ADR-017, ADR-019.
 
 ---
 

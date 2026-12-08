@@ -188,5 +188,5 @@ output_format: "markdown"
 ---
 
 **Related ADRs**: 
-- [ADR-001: Simple Pipeline Architecture](./ADR-001-simple-pipeline-architecture.md)
-- [ADR-005: Sequential Processing](./ADR-005-sequential-processing.md)
+- [ADR-001: Simple Pipeline Architecture](ADR-001-simple-pipeline-architecture.md)
+- [ADR-005: Sequential Processing](ADR-005-sequential-processing.md)
