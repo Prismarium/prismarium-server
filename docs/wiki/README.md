@@ -17,6 +17,7 @@ For people who run and use Prismarium. If you want to change Prismarium, see the
 - [Research streams](using/streams.md) — scheduled searches that fill a Zotero collection
 - [Sources](using/sources.md) — the academic sources, validation and quality ratings
 - [Zotero](using/zotero.md) — connecting your library
+- [Glossary](using/glossary.md) — the words Prismarium uses
 
 ## Community
 

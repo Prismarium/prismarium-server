@@ -93,4 +93,4 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 ## Related
 
 [Research streams](research-streams.md), [Source discovery](source-discovery.md),
-[Literature review report](../concepts/literature-review-report.md), [Job](../concepts/job.md).
+[Literature review report](../ontology.md#literaturereviewreport), [Job](../ontology.md#job).

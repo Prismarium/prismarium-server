@@ -113,5 +113,5 @@ hand, and sharing the database between processes.
 
 ## Related
 
-[Search](search.md), [Graph node](../concepts/graph-node.md), [ADR-013](../adr/ADR-013-native-knowledge-graph.md),
+[Search](search.md), [Graph node](../ontology.md#graphnode), [ADR-013](../adr/ADR-013-native-knowledge-graph.md),
 [ADR-016](../adr/ADR-016-chunking-and-structured-extraction-tooling.md).

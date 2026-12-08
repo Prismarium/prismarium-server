@@ -19,14 +19,13 @@ Each kind of knowledge has one home.
 
 | Kind | Home | Answers |
 |---|---|---|
-| Ontology | [ontology.md](ontology.md) | What exists, and which rules always hold |
-| Concepts | [concepts/](concepts/) | One page per entity |
+| Ontology | [ontology.md](ontology.md) | What exists, how it relates, and which rules always hold |
 | Specifications | [specs/](specs/README.md) | What each feature does and must do |
-| Architecture | [architecture.md](architecture.md), [diagrams/](diagrams/) | How the parts fit together |
+| Architecture | [architecture.md](architecture.md), [diagrams/](diagrams) | How the parts fit together |
 | Data models | [data-models.md](data-models.md) | The shape of each persisted type |
 | Decisions | [adr/](adr/README.md) | Why each significant choice was made |
 
 ## Evidence
 
-- [research/](research/) — dated measurements and evaluations behind configuration choices
+- [research/](research) — dated measurements and evaluations behind configuration choices
   (LLM concurrency, extraction quality, benchmarks). They record what was true when they were run.

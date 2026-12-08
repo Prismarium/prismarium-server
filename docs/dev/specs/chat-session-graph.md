@@ -10,7 +10,7 @@
 
 ## What it is
 
-How a [Chat](../concepts/chat.md) represents its own internal structure — not another vault node type, the
+How a [Chat](../ontology.md#chat) represents its own internal structure — not another vault node type, the
 actual shape of what's inside `Chat.messages` since schema version 2 (ADR-019). Before this,
 a `Chat` was a flat `messages: list[ChatMessage]`, each carrying a flat `tool_calls` *summary*
 (name + args, no result) and, since turn regeneration, an `alternates` list. Two things were
@@ -25,9 +25,9 @@ competing with it for position in a flat list. This is what makes selective cont
 possible: the [`SessionOrchestrator`](#sessionorchestrator) walks the main line for free and only
 follows a branch edge when a turn actually needs it, instead of "everything within a token
 budget, oldest-first" (the pre-ADR-019 fixed formula) or "everything pre-compressed into one
-Summary" (the [Excerpt](../concepts/chat.md), [ADR-015](../adr/ADR-015-chat-excerpt-context-model.md)).
+Summary" (the [Excerpt](../ontology.md#chat), [ADR-015](../adr/ADR-015-chat-excerpt-context-model.md)).
 
-Not a rename of the [knowledge graph](../concepts/graph-node.md) — that graph connects vault-wide *content*
+Not a rename of the [knowledge graph](../ontology.md#graphnode) — that graph connects vault-wide *content*
 (entities/relationships extracted from Notes/Sources across the whole vault, queried via
 `GRAPH_CONTEXT`). This graph is scoped to *one chat session's own internal flow* — one graph per
 `.sess` file — but `RECALL` (below) is not: it also searches a bounded set of
@@ -73,7 +73,7 @@ around whenever a turn's position shifts.
 | `TurnNode` | `id`, `role`, `content: RichContent`, `timestamp`, `model`, `system_prompt_index`, `system_prompt_text`, plus the branch lists below (`tool_calls`, `thoughts`, `claims`, `alternates`, `recalls`), plus `media`, `attachments`, `attached_slugs` | the pre-ADR-019 `ChatMessage` — `tool_calls`/`footnotes`/`alternates` moved from flat fields to typed branches | Shipped |
 | `ToolCallNode` | `id`, `tool`, `args`, `result`, `status` | the pre-ADR-019 `ToolCallRecord` — now with a persisted `result`, which the old flat summary discarded | Shipped |
 | `ThinkingNode` | `id`, `thought`, `thought_number`, `revises`, `branches_from` | new — see "Thinking blocks" below. Filled in by the `THINK` marker; `revises` and `branches_from` are never set | Shipped |
-| `CitedClaimNode` | `id`, `index`, `claim_text`, `sources`, `relation` (`citation`\|`paraphrase`\|`attribution`\|`relational`), `faithfulness_checked`, `qualifier`, `warrant`, `rebuts` | the sourced relations of the pre-ADR-019 [Footnote](../concepts/claim.md) — see below | Shipped |
+| `CitedClaimNode` | `id`, `index`, `claim_text`, `sources`, `relation` (`citation`\|`paraphrase`\|`attribution`\|`relational`), `faithfulness_checked`, `qualifier`, `warrant`, `rebuts` | the sourced relations of the pre-ADR-019 [Footnote](../ontology.md#claim) — see below | Shipped |
 | `InferenceNode` | `id`, `index`, `claim_text`, `qualifier`, `warrant`, `rebuts` | the pre-ADR-019 `ai-inference` relation — see below | Shipped |
 | `WarrantNode` | `id`, `text`, `backing` | new — see [Argumentation structure](#argumentation-structure-toulmin) | Shipped |
 | `InlineMediaNode` | `id`, `kind` (`svg`\|`latex`\|`drawio`), `value`, `caption` | new — see [Media nodes](#media-nodes) and [Attachments](#attachments-human-turn-input) (both directions) | Shipped (`ATTACHES`/human-input direction only — see [Media nodes](#media-nodes) for the still-missing `PRODUCES` generator) |
@@ -92,7 +92,7 @@ this codebase's other typed-modeling work (`RichContent`, the `Chat`/`ChatMessag
 argues against. Splitting into `CitedClaimNode`/`InferenceNode` also folded the
 inferred-vs-citation visual distinction (previously its own open item) into this work for free —
 the UI distinction is a consequence of rendering two different node types, not a separate styling
-decision layered on top of one uniform shape. See [Claim](../concepts/claim.md) for the full field reference.
+decision layered on top of one uniform shape. See [Claim](../ontology.md#claim) for the full field reference.
 
 ## Edge types
 
@@ -184,7 +184,7 @@ Migration v2→v3 (`_migrate_chat_v2_to_v3`) is a no-op identity function — ev
 and optional with a default, so there's nothing to restructure, only a version-number step
 `VersionedModel` requires one callable per version for.
 
-**Population and validation** (mirrors [Claim](../concepts/claim.md)'s `sources`/`relation` handling):
+**Population and validation** (mirrors [Claim](../ontology.md#claim)'s `sources`/`relation` handling):
 `FOOTNOTES_JSON` entries may optionally carry `qualifier`, `warrant`
 (`{"text": ..., "backing": [...]}`), and `rebuts` (an integer — the *index* of another `[^N]`
 footnote in the **same answer**, the only handle the model's self-report has; it never sees
@@ -331,7 +331,7 @@ No new node types — this reuses both shapes already on the table, only adding 
   client-side (pasted source) instead of uploaded as a file.
 - `POST /chats/{slug}/attachments/promote` — the L1/L2 → L3 step described below. Takes any
   attachment (an already-uploaded `AssetMediaNode`, or a client-built `InlineMediaNode`) and
-  writes it as a real vault [Note](../concepts/note.md) with a companion file
+  writes it as a real vault [Note](../ontology.md#note) with a companion file
   (`VaultService.create_note()` + a `<slug>.<ext>` companion, `COMPANION_EXTS` extended with
   `.jpg`/`.jpeg`/`.tex`/`.drawio` for this). Stays plain `type: note` — not auto-promoted to
   `type: source`, since that needs bibliographic fields this endpoint has no way to know; the
@@ -494,21 +494,21 @@ inside `RECALL` itself.
 
 ## Relations
 
-- Generalizes structure formerly flat inside [Chat](../concepts/chat.md) (`ChatMessage.tool_calls`/
-  `alternates`) and replaces the pre-ADR-019 [Footnote](../concepts/claim.md)/`FootnoteRelation`
+- Generalizes structure formerly flat inside [Chat](../ontology.md#chat) (`ChatMessage.tool_calls`/
+  `alternates`) and replaces the pre-ADR-019 [Footnote](../ontology.md#claim)/`FootnoteRelation`
   (`CitedClaimNode`/`InferenceNode`, see "Node types" above).
 - `CITES` edges (from `CitedClaimNode`, not `TurnNode`) point into
-  [Note](../concepts/note.md)/[Source](../concepts/source.md)/`Chat` — the same resolution target as the pre-ADR-019
+  [Note](../ontology.md#note)/[Source](../ontology.md#source)/`Chat` — the same resolution target as the pre-ADR-019
   `Footnote.sources`. `WARRANTS`/`REBUTS`/`PRODUCES`/`ATTACHES` edges (see above) stay entirely
   within the session graph — they don't point into the vault.
-- `PINNED_IN` edges point at a chat's Excerpt [Note](../concepts/note.md), same as `pinned_turns`/
+- `PINNED_IN` edges point at a chat's Excerpt [Note](../ontology.md#note), same as `pinned_turns`/
   `excerpt_slug` (unchanged in shape by this redesign).
 - **Attachment promotion crosses that boundary deliberately** — `POST /chats/{slug}/attachments/
   promote` (see [Attachments](#attachments-human-turn-input)) turns a session-local `MediaNode`
-  into a real vault [Note](../concepts/note.md). Not a graph edge either direction: once promoted, the session
+  into a real vault [Note](../ontology.md#note). Not a graph edge either direction: once promoted, the session
   graph's only trace is whatever `attached_slugs` a later turn adds — the session graph and the
   vault stay two separate structures, same posture as `RECALL` never touching Kùzu.
-- Distinct from the vault-wide [GraphNode](../concepts/graph-node.md) knowledge graph — see "What it is"
+- Distinct from the vault-wide [GraphNode](../ontology.md#graphnode) knowledge graph — see "What it is"
   above. `RECALL`'s NetworkX-backed traversal is deliberately a separate structure from Kùzu's
   vault-wide graph, not an extension of it.
 

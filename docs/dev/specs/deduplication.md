@@ -86,5 +86,5 @@ Merging the fields of duplicates, undoing a deletion, and finding duplicates bet
 
 ## Related
 
-[Research streams](research-streams.md), [Zotero item](../concepts/zotero-item.md),
+[Research streams](research-streams.md), [Zotero item](../ontology.md#zoteroitem),
 [Source discovery](source-discovery.md).

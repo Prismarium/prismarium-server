@@ -4,7 +4,7 @@
 **Author:** CServinL
 **Status:** Implemented (2026-07-31, `faithfulness_checked` added 2026-08-03,
 persistence + UI interactivity fixed 2026-08-04) — data model, ontology
-(Axiom 16, `docs/dev/concepts/claim.md`), `ChatAgent` self-segmentation/self-
+(Axiom 16, `docs/dev/ontology.md#claim`), `ChatAgent` self-segmentation/self-
 report, `ChatToolbox._graph_context` wiring, UI rendering, automated
 `faithfulness_checked` verification, and durable per-message persistence are
 all built. Rich reply rendering (tables/code/links, 2026-08-04) is built on
@@ -12,7 +12,7 @@ the backend (sanitized HTML per message) but not yet wired into the
 frontend — see that section below. The single-class `Footnote`/
 `FootnoteRelation` model this ADR built was later split into
 `CitedClaimNode`/`InferenceNode` (ADR-019, 2026-08-05) — see
-`docs/dev/concepts/claim.md`, which documents the current shape; this page is
+`docs/dev/ontology.md#claim` and `docs/dev/data-models.md`, which document the current shape; this page is
 kept as the historical record of the original decision.
 
 ### Implementation notes (added 2026-07-31, not part of the original decision)
@@ -148,7 +148,7 @@ landing — held back deliberately rather than shipped un-tested.
 
 ## Context
 
-cservinl raised a concern with how Chat responses (see `docs/dev/concepts/chat.md`,
+cservinl raised a concern with how Chat responses (see `docs/dev/ontology.md#chat`,
 Axiom 5 — "Chats are grounded") actually read: a response can be entirely
 grounded (context scoped to vault nodes only, no external retrieval) and
 still blend the model's own synthesis/inference with claims that trace to a
@@ -273,7 +273,7 @@ actual source).
 - Axiom 5 (`docs/dev/ontology.md`) — grounding (input scope), the axis this
   explicitly does not overload.
 - Axiom 16 (`docs/dev/ontology.md`) — the axiom this ADR implements.
-- `docs/dev/concepts/claim.md` — the entity-level documentation (current shape; this ADR's original `Footnote` class was later split, see the Status line above).
+- `docs/dev/ontology.md#claim` and `docs/dev/data-models.md` — the entity-level documentation (current shape; this ADR's original `Footnote` class was later split, see the Status line above).
 - ADR-009 — hybrid retrieval architecture; `relational` footnotes are the
   natural label for `GRAPH_CONTEXT` tool output.
 - ADR-014 — Chat module's LLM backend interface (whatever backend eventually

@@ -15,12 +15,12 @@ line below its source link, landed same day as a follow-on once cservinl
 asked about it directly — not deferred after all. Deliberately deferred out of the
 ADR-019 session-graph work (task tracking: "Add APA citation formatting for
 claims") — a separate formatting concern layered on top of
-[Claim](../concepts/claim.md)'s existing `CitedClaimNode.sources: list[str]`
+[Claim](../ontology.md#claim)'s existing `CitedClaimNode.sources: list[str]`
 resolution, not a change to that model.
 
 ## Context
 
-Every [Claim](../concepts/claim.md) (`CitedClaimNode`) already carries `sources: list[str]` —
+Every [Claim](../ontology.md#claim) (`CitedClaimNode`) already carries `sources: list[str]` —
 vault slugs, never free text, enforced today at the system-prompt level
 (`system_prompt_footnote_section()`, `chat_tools.py`): "Only cite documents you actually saw...
 their exact slug... Never invent a slug." The UI renders each source as a clickable button that
@@ -56,7 +56,7 @@ references, with the machinery to go both directions between a slug and its APA 
    `CitedClaimNode.sources` has no Pydantic validator confirming each slug resolves to a real vault
    node — the only existing safety net is `_verify_claim`'s faithfulness check noting
    `faithfulness_checked = None` for "an unresolvable source slug" (soft signal, not a rejection).
-   The `[[@citekey]]` DSL ([Citation](../concepts/citation.md)) has its own, separate resolution
+   The `[[@citekey]]` DSL ([Citation](../ontology.md#citation)) has its own, separate resolution
    path (`resolved: bool`, broken citations surface in `RenderedNode.broken_citations`) — exact
    citekey match, unrelated machinery from `CitedClaimNode.sources`. cservinl's first bullet
    ("verify that we enforce referencing, to slug") is asking whether `CitedClaimNode.sources`
@@ -119,15 +119,15 @@ skips sources with no `zotero_key` or already-populated fields, re-fetches the r
 3. **What does "instruct the model to use APA in references" actually change?** → **Nothing about
    the model.** Resolved as (a) from the original options — `system_prompt_footnote_section()` is
    untouched; APA rendering is purely a `format_apa()` call at claim-list render time, same
-   rendering model [Claim](../concepts/claim.md) already had.
+   rendering model [Claim](../ontology.md#claim) already had.
 4. **Backfill for existing sources** → **One-time backfill command**, not accept-degraded. See
    phase list above.
 
 ## Related
 
-- [Claim](../concepts/claim.md) — `CitedClaimNode.sources` is what this ADR formats; not
+- [Claim](../ontology.md#claim) — `CitedClaimNode.sources` is what this ADR formats; not
   changed in shape by this work, only rendered differently.
-- [Citation](../concepts/citation.md) — the `[[@citekey]]` DSL's existing exact-match
+- [Citation](../ontology.md#citation) — the `[[@citekey]]` DSL's existing exact-match
   resolution was the precedent for hard-validating `CitedClaimNode.sources` too (open question 1).
 - [ADR-017](ADR-017-claim-attribution-and-footnote-model.md) /
   [ADR-019](ADR-019-persisted-format-governance-and-migrations.md) — where `CitedClaimNode` and

@@ -86,10 +86,8 @@ Editing entities or relationships, answering free-text questions (that is [Searc
 
 - Two files with the same name in different folders collapse into one entity row, so a concept that appears only as a
   bare mention in one of them can be lost from the timeline.
-- Edited files keep entities from their old text, so these views can show entities a note no longer mentions; see
-  [suspected bugs](../suspected-bugs.md#edited-files-keep-the-entities-extracted-from-their-old-text).
 
 ## Related
 
 [Knowledge-graph indexer](knowledge-graph-indexer.md), [Search](search.md), [Chat](chat.md),
-[Graph node](../concepts/graph-node.md).
+[Graph node](../ontology.md#graphnode).

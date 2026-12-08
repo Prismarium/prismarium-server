@@ -57,4 +57,4 @@ Writing to Zotero, and anything the server's own Zotero client already offers.
 ## Related
 
 [Literature review](literature-review.md), [Zotero access, import and promotion](zotero-import.md),
-[Zotero item](../concepts/zotero-item.md).
+[Zotero item](../ontology.md#zoteroitem).

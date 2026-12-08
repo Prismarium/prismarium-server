@@ -108,8 +108,8 @@ For now, this simple structure serves our MVP needs perfectly.
 ---
 
 **Related ADRs**: 
-- [ADR-001: Simple Pipeline Architecture](./ADR-001-simple-pipeline-architecture.md)
-- [ADR-004: Simple CLI Interface](./ADR-004-simple-cli-interface.md)
+- [ADR-001: Simple Pipeline Architecture](ADR-001-simple-pipeline-architecture.md)
+- [ADR-004: Simple CLI Interface](ADR-004-simple-cli-interface.md)
 ├── FOLDER_STRUCTURE.md
 ├── .gitignore
 ├── pyproject.toml                    # Python project configuration

@@ -113,6 +113,6 @@ substitute for escaping where the UI shows model text (see [Chat](chat.md), R22)
 
 ## Related
 
-[Chat](chat.md), [Vault and nodes](vault-and-nodes.md), [Wiki link](../concepts/wiki-link.md),
-[Transclusion](../concepts/transclusion.md), [Citation](../concepts/citation.md),
+[Chat](chat.md), [Vault and nodes](vault-and-nodes.md), [Wiki link](../ontology.md#wikilink),
+[Transclusion](../ontology.md#transclusion), [Citation](../ontology.md#citation),
 [ADR-017](../adr/ADR-017-claim-attribution-and-footnote-model.md), [ADR-020](../adr/ADR-020-apa-citation-formatting.md).
