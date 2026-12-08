@@ -72,7 +72,7 @@ The fields of each entity in the [ontology](ontology.md#entities). A test (`test
 | `body` | str | Raw markdown with DSL notation |
 | `status` | `NoteStatus` | `draft` \| `active` \| `archived` |
 | `excerpt_of_chat` | str \| None | Chat slug if this note is that chat's Excerpt (see [Chat](ontology.md#chat)) |
-| `original_ext` | str \| None | Extension of the companion file alongside this Note's `.md` (`.html`, `.jpg`, `.pdf`, `.svg`, `.tex`, `.drawio`, …), `None` if there isn't one. Computed the same way `Source.original_ext` already was (`vault.py`'s `_companion_ext()`) — `get_note()` didn't do this until 2026-08-17, found while building attachment promotion, whose whole point is a servable companion |
+| `original_ext` | str \| None | Extension of the companion file alongside this Note's `.md` (`.html`, `.jpg`, `.pdf`, `.svg`, `.tex`, `.drawio`, …), `None` if there isn't one. Computed the same way `Source.original_ext` already was (`vault.py`'s `_companion_ext()`) |
 | `tags` | list[str] | `#tag` markers |
 
 ### Source
@@ -153,13 +153,11 @@ this table is just the fields directly on `TurnNode` itself.
 
 ### Claim
 
-#### Fields
-
 ##### `CitedClaimNode`
 
 | Field | Type | Description |
 |---|---|---|
-| `id` | str | Stable node id (uuid4) — this and every other node type in the session graph got one 2026-08-05 so branches can be referenced without positional fragility |
+| `id` | str | Stable node id (uuid4) — every node type in the session graph has one, so branches can be referenced without relying on position |
 | `kind` | `"claim"` | Discriminator that tells a `CitedClaimNode` from an `InferenceNode` when a turn's `claims` are loaded |
 | `index` | int | Sequential per turn, 1-based — the superscript number shown inline |
 | `claim_text` | str | The specific span of the turn's content this claim covers — extracted deterministically (the sentence preceding the `[^N]` marker), not model self-reported. Used as `faithfulness_checked`'s verification input; not separately rendered |
