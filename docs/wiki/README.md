@@ -13,6 +13,7 @@ For people who run and use Prismarium. If you want to change Prismarium, see the
 
 ## Use
 
+- [What it is for](using/purpose.md) — the four things Prismarium helps with
 - [Features](using/features.md) — vault, chat, search, knowledge graph
 - [Research streams](using/streams.md) — scheduled searches that fill a Zotero collection
 - [Sources](using/sources.md) — the academic sources, validation and quality ratings

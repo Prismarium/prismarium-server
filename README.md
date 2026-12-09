@@ -3,7 +3,7 @@
 </p>
 
 # Prismarium
-*A research workspace: a Markdown vault of your notes and papers that you can search and chat with, kept growing by research streams from Zotero and academic sources.*
+*A research workspace for finding and organizing literature, and for keeping notes you can consult and check against it.*
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-CServinL-ea4aaa?logo=github)](https://github.com/sponsors/CServinL)
 
@@ -13,19 +13,33 @@
 Prismarium is early-stage software. It runs as a server on an always-on Linux host, and you use it from a
 browser, an installable PWA, or the Linux desktop app.
 
+## What it is for
+
+1. **Find literature.** Research streams run saved searches over academic sources on a schedule and keep
+   the papers that fit, each with a summary and the reason it matches.
+2. **Organize literature.** One library: Zotero items and imported files become sources with stable
+   citation keys, duplicates are caught, and the original file is always kept.
+3. **Keep knowledge you can build on.** Notes, sources, claims, links and citations stay connected and
+   traceable to where they came from.
+4. **Consult and validate.** Ask the vault questions and check statements against it. Each claim in a
+   chat reply is tagged with what supports it: a source, or an inference.
+
+The chat is consultative, not generative: it answers from your material and does not write for you.
+Prismarium is also not a general note-taking app and does not replace Zotero. See the
+[vision](docs/dev/vision.md) for the principles behind this.
+
 ## What it does
 
 - **Vault.** Notes, sources, chats and streams are plain Markdown and YAML files you own, with no
   database behind them. The search and graph indexes are built from those files.
-- **Chat with your vault.** A grounded assistant searches your notes, sources and past chats, can
-  follow the knowledge graph, and tags each claim in a reply with what supports it: a source, or
-  an inference.
-- **Search.** Keyword search, and semantic search re-ranked by the knowledge graph.
-- **Knowledge graph.** Entities and relationships extracted from your files by an LLM.
 - **Research streams.** Saved searches that run on a schedule over the sources you enable (arXiv and
   Semantic Scholar by default; PubMed, OpenLibrary, Google Books and IEEE Xplore optionally), drop
   duplicates and papers the LLM judges irrelevant, and add the rest to a Zotero collection.
 - **Zotero stays your reference library.** Prismarium adds to it; it does not replace it.
+- **Search.** Keyword search, and semantic search re-ranked by the knowledge graph.
+- **Knowledge graph.** Entities and relationships extracted from your files by an LLM.
+- **Chat with your vault.** A grounded assistant searches your notes, sources and past chats, can
+  follow the knowledge graph, and tags each claim in a reply with what supports it.
 
 Indexing and streams are long-running background work; Prismarium fills your vault over time. See
 [Features](docs/wiki/using/features.md).

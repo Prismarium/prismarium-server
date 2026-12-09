@@ -9,6 +9,7 @@ For people who change Prismarium. To run it, see the [user documentation](../wik
 - [Known limitations](known-limitations.md) — what the product does not do yet, such as a real security boundary
 - [Suspected bugs](suspected-bugs.md) — places where the code disagrees with the documentation
 - [Fact-check ledger](fact-check.md) — what each document was checked against, and what was not
+- [Vision](vision.md) — what Prismarium is for, what it is not, and its principles
 - [Plan](plan.md) — what must be true before the project is ready for a community
 - [Roadmap](roadmap.md)
 - [Quality rubric](software-engineering-quality-aspects.md) — what to evaluate refactoring against

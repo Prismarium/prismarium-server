@@ -183,6 +183,23 @@ are separate, not-yet-started work.
 
 ---
 
+## Phase 7 — Generation and productivity (future)
+
+Not started, and not goals yet (see [Vision](vision.md)): they wait until finding, organizing, keeping and
+consulting hold up.
+
+- **Productivity tools for production** — tools that help turn what the vault holds into work you produce. What they
+  are depends on the delivery: a video script, a magazine article, a conference talk, a class and a tutorial each have a
+  different pipeline (structure, length, citation style, media, output format) and different tools. So production is
+  organized per delivery target, not as one generic export. What the targets share is the vault side: gathering
+  and citing material, and checking it against the sources. Which targets come first, and whether each is a plugin, wait
+  for a real need and for the plugin trust model (see [known limitations](known-limitations.md)). They support the
+  user's work; they do not write it.
+- **Generation** — drafting text from the vault, with each statement traceable to a source. The chat stays
+  consultative until this is designed.
+
+---
+
 ## Development Principles
 
 - Core first — get a feature solidly working before layering the next one on
