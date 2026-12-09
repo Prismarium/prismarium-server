@@ -1,7 +1,7 @@
 # Slugs and forms
 
-- **Status:** draft. The code knows part of this; the rest is design. Implementation is staged, and follows the Forge
-  upgrade tests of the whole app.
+- **Status:** draft. The code knows part of this; the rest is design. Implementation is staged, and follows the upgrade
+  tests of the whole app on a real deployment.
 - **Verified against code:** `services/vault.py` (`unique_slug`, `_companion_ext`, `rename_node`, `move_node`,
   `delete_node`, `find_file`, `ensure_md_format`) was read and the behaviors under "Today" were run in a temporary
   vault. The design is not checked against code.

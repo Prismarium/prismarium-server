@@ -22,7 +22,7 @@ active feature work, not "is this usable yet." Core pipeline:
 
 The order of the next work, and why. Each step names what it depends on.
 
-1. **Forge upgrade tests of the whole app.** Nothing merged since `v0.4.1` has run on a real deployment: the bug-fix
+1. **Upgrade tests of the whole app on a real deployment.** Nothing merged since `v0.4.1` has run on a real deployment: the bug-fix
    series, the stricter configuration loading (an invalid file now refuses to start), the removal of the review
    pipeline and the stream run records. They are tested together on a clean baseline, before a large refactor is
    stacked on top. Before the upgrade:
@@ -42,7 +42,7 @@ The order of the next work, and why. Each step names what it depends on.
 3. **Slugs and forms, stage 1** ([Slugs and forms](specs/slugs-and-forms.md)). One unit answers which files belong to a
    slug, and create, rename, move and delete use it. This fixes the stray file adopted by a new node, the files left
    behind, and the links that carry the folder after a move. It changes no route and no stored file, so an existing
-   vault needs no migration. The vault is backed up before it reaches Forge. One pull request.
+   vault needs no migration. The vault is backed up before it reaches a real deployment. One pull request.
 4. **Slugs and forms, stage 2.** Recording which form is primary, the registry of converters, explicit conversions in
    the UI, and client-made renditions. It waits for the open questions in the spec: how the primary is recorded, where
    a dashboard sits, the word companion, and bundles.
@@ -137,7 +137,7 @@ integration path exists.
   server registry (recent items, stream findings, vault stats) that loads on its own with progress and error
   display. The user adds dashboards anywhere in the vault; the welcome page is the built-in one and is not editable.
   Plugins that add block types wait for a trust model (see [known limitations](known-limitations.md)), and a Zotero
-  block belongs to a Zotero plugin. Not built; implementation follows the Forge upgrade tests of the whole app.
+  block belongs to a Zotero plugin. Not built; implementation follows the upgrade tests of the whole app.
   Spec: [Dashboards](specs/dashboards.md); decision: [ADR-022](adr/ADR-022-dashboards-as-mdd-files.md).
 - Better collection hierarchy management
 - Mendeley, EndNote, RefWorks integration
