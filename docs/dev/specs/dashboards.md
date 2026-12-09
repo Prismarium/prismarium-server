@@ -16,8 +16,7 @@ This is design. None of it is built, and none of it has tests.
 
 **The file**
 
-- A dashboard is a `.mdd` file: Markdown with fenced blocks. Any `.mdd` file in the vault is a dashboard, and it is
-  the dashboard form of its slug ([Names and forms](../ontology.md#names-and-forms)).
+- A dashboard is a `.mdd` file: Markdown with fenced blocks. Any `.mdd` file in the vault is a dashboard.
 - The indexers, search and sync take `.md` files, so a `.mdd` file is not indexed, searched or synced unless one of
   them is changed to take it.
 - A dashboard writes nothing: its blocks only read ([Axiom 4](../ontology.md) is unaffected).
@@ -64,9 +63,9 @@ text.
 
 ## Open questions
 
-- **A slug with only a dashboard.** A dashboard is the dashboard form of a slug, in the same namespace as the other
-  forms ([Names and forms](../ontology.md#names-and-forms)), so resume.md and resume.mdd are one slug. What `[[name]]`
-  resolves to when the slug has no text form, only a dashboard, is not decided.
+- **Where a dashboard sits.** A dashboard has content of its own, so a slug with a `.md` and a `.mdd` would have two
+  authored forms, which [Slugs and forms](slugs-and-forms.md) does not allow: a slug has exactly one primary form.
+  Either a dashboard is a node of its own with its own slug, or the rule is relaxed for it. Open.
 - **Front matter.** May a `.mdd` file carry front matter (a title)? If it does, it is a persisted format and needs a
   `schema_version` ([Persisted formats](persisted-formats.md)).
 - **Where it is listed.** How the vault tree and the open and save routes list and handle the extension, and whether a

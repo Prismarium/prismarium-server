@@ -120,11 +120,12 @@ Tests are in `tests/unit/server/test_vault_routes_gaps.py` unless another file i
   the renderer reports them as broken; bare `[[name]]` links keep working. A rename rewrites them (R11).
 - A slug is meant to hold several files in different forms (text, original, image, dashboard), but the code knows one
   companion per Source or Note, so R9, R10 and R12 move and delete only that one. See
-  [Names and forms](../ontology.md#names-and-forms) and [Suspected bugs](../suspected-bugs.md).
+  [Slugs and forms](slugs-and-forms.md) and [Suspected bugs](../suspected-bugs.md).
 - Creating a node checks only `.md` and `.sess` files for a free slug (R6), so a stray file with the same stem and
   another extension becomes its companion.
 - ADR-021 describes an `.html` file as a node with a companion `.md`; this spec and the ontology describe the `.md` as
-  the node with an optional `.html` companion. The code resolves both.
+  the node with an optional `.html` companion. The code resolves both; [Slugs and forms](slugs-and-forms.md) treats
+  both as forms of one slug.
 
 ## Related
 

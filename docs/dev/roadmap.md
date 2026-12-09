@@ -92,6 +92,13 @@ integration path exists.
   summary of each and why it matches the stream's query. This replaces the planned email newsletter. Every run already
   reports each accepted paper with a summary and a reason and keeps them in a record file; what is missing is the page.
   Spec: [Welcome page](specs/welcome-page.md).
+- **Slugs and forms** — a slug names a node that holds several forms: exactly one primary form, renditions made on
+  demand (an HTML view, a diagram's image, a PDF from LaTeX, an EPUB's reader view) and preserved originals of what
+  arrived rendered; a form can be a main file plus its assets. Conversions are explicit and standardized, and nothing
+  converts automatically at intake yet. Staged: first reserve slugs and make rename, move and delete act on the whole
+  node (this fixes the suspected bugs about stray files and left-behind files), then record the primary form and add a
+  registry of converters, then the explicit conversions in the UI. Not built. Spec:
+  [Slugs and forms](specs/slugs-and-forms.md); decision: [ADR-023](adr/ADR-023-slugs-and-forms.md).
 - **Dashboards** — a dashboard is a `.mdd` file: Markdown with fenced blocks, each block a first-party type from a
   server registry (recent items, stream findings, vault stats) that loads on its own with progress and error
   display. The user adds dashboards anywhere in the vault; the welcome page is the built-in one and is not editable.

@@ -26,3 +26,4 @@ Each ADR documents a significant design decision: what was decided, why, and wha
 | [ADR-020](ADR-020-apa-citation-formatting.md) | APA Citation Formatting — slug↔APA converters, `Source` metadata completeness, validator, referencing-to-slug enforcement | Implemented |
 | [ADR-021](ADR-021-vault-node-identifiers.md) | Vault Node Identifiers — bare `slug`, vault-relative `path`, `vault:` interchange URI (`VaultRef`) | Implemented |
 | [ADR-022](ADR-022-dashboards-as-mdd-files.md) | Dashboards as `.mdd` Files with Domain Blocks | Proposed |
+| [ADR-023](ADR-023-slugs-and-forms.md) | Slugs and Forms: One Primary Form, Renditions, Preserved Originals | Proposed |

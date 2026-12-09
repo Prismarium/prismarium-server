@@ -12,7 +12,7 @@ the code was read, **run** means the behavior was reproduced.
   count, so `create_note("Resume")` gets the slug `resume`, and the node reports `original_ext = .pdf`: the unrelated
   file has become its companion, and is moved and deleted with it.
 - **Expected:** a new node reserves the stem against every file with it, whatever the extension
-  ([Names and forms](ontology.md#names-and-forms), rule 5).
+  ([Slugs and forms](specs/slugs-and-forms.md), identity).
 - **Verification:** run.
 
 ## Rename, move and delete take only one of a slug's other files
@@ -23,7 +23,7 @@ the code was read, **run** means the behavior was reproduced.
   gives `cv.md` and `cv.pdf` and leaves `resume.png` and `resume.mdd` under the old name; moving it to another folder
   leaves them behind. `.png` is not in `COMPANION_EXTS` at all.
 - **Expected:** every form of a slug moves, renames and is deleted together, and the list of forms is not a fixed list
-  of extensions ([Names and forms](ontology.md#names-and-forms), rules 1 and 4).
+  of extensions ([Slugs and forms](specs/slugs-and-forms.md), operations on the whole node).
 - **Verification:** run (delete, rename and move).
 
 ## A move does not rewrite links that carry the folder

@@ -50,8 +50,8 @@ left out of all of them without a rule to maintain, and "is this a dashboard" is
 - The vault tree, the file open and save routes and the UI must learn the extension; today the tree lists only
   `.md`, `.html` and stream YAML.
 - Editors do not know `.mdd`: no Markdown highlighting until associated with it.
-- A dashboard is one form of a slug, beside the text form and the original: see [Names and forms](../ontology.md#names-and-forms).
-  Rename, move and delete must therefore take it along, which the code does not yet do for any second file of a slug.
+- Where a dashboard sits among the forms of a slug is open: see [ADR-023](ADR-023-slugs-and-forms.md) and the
+  [Slugs and forms](../specs/slugs-and-forms.md) spec.
 - Sync takes `.md` files and stream YAML only, so dashboards are not synced to the desktop copy unless sync is
   extended.
 - A new persisted format falls under [ADR-019](ADR-019-persisted-format-governance-and-migrations.md).
