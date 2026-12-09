@@ -35,3 +35,26 @@ the code was read, **run** means the behavior was reproduced.
 - **Expected:** [Axiom 9](ontology.md#axioms): links stay valid when a node's address changes.
 - **Verification:** read.
 
+## A stream run needs NLTK data that the image does not contain
+
+- **Where:** `Dockerfile`; `prismarium/utils/text.py` — `significant_words`.
+- **Behavior:** the image has the NLTK library but not its `punkt_tab` and `stopwords` data. The first stream run on a
+  new volume downloads them while the request is open. When that download fails (a name-resolution error, no outbound
+  access), the run ends with HTTP 500 and `LookupError: Resource punkt_tab not found`, and a retry downloads again.
+  Observed on a real deployment: `stopwords` downloaded, `punkt_tab` failed with `Network is unreachable`, and the same
+  call succeeded a minute later.
+- **Expected:** a container that starts has what its features need, or a missing download is reported as such, not as a
+  server error. The data is small, so building it into the image is the simpler of the two.
+- **Verification:** run.
+
+## `prismarium status` reports Zotero as unreachable on any failure of a 2-second probe
+
+- **Where:** `prismarium/integrations/zotero/client.py` — `check_web_api_reachable`; `prismarium/cli/prismarium_cli.py`.
+- **Behavior:** the probe has a 2-second timeout and returns false for every exception, and the CLI then prints
+  "Unreachable — check credentials and internet connectivity". A slow or failed name lookup gives the same message as a
+  wrong key, and makes `prismarium status` exit with an error. Seen once on a real deployment a few seconds after the
+  container started: `prismarium status` reported Zotero unreachable while `GET /zotero/status` and the next two
+  `prismarium status` runs reported it reachable.
+- **Expected:** the message names the cause (rejected credentials, no route, timeout), and a transient failure does not
+  read as a configuration error.
+- **Verification:** read; the transient failure was observed, not reproduced on demand.
