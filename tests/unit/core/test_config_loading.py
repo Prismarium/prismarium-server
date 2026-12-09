@@ -117,11 +117,14 @@ def test_each_section_accepts_its_listed_values(model, field, good):
 
 
 def test_settings_that_nothing_reads_are_no_longer_part_of_the_model(tmp_path):
-    from prismarium.utils.config import OutputConfig, ZoteroConfig
+    from prismarium.utils.config import ZoteroConfig
 
     assert not hasattr(PrismariumConfig(), "logging")
-    assert not hasattr(OutputConfig(), "format")
-    for gone in ("library_path", "data_directory", "default_collections", "include_notes", "include_attachments"):
+    assert not hasattr(PrismariumConfig(), "output")
+    for gone in (
+        "library_path", "data_directory", "default_collections", "include_notes", "include_attachments",
+        "auto_save_papers", "auto_save_collection", "min_confidence_for_save",
+    ):
         assert not hasattr(ZoteroConfig(), gone), gone
 
 
@@ -129,10 +132,10 @@ def test_a_file_that_still_has_the_removed_settings_loads_and_ignores_them(isola
     old = tmp_path / "old.toml"
     old.write_text(
         'vault_root = "/my/vault"\n[logging]\nlevel = "DEBUG"\n[output]\nformat = "json"\ndirectory = "reports"\n'
-        '[sources.zotero]\nlibrary_path = "/x"\ninclude_notes = true\n'
+        '[sources.zotero]\nlibrary_path = "/x"\ninclude_notes = true\nauto_save_papers = true\n'
     )
     loaded = ConfigLoader(old).config
-    assert loaded.vault_root == "/my/vault" and loaded.output.directory == "reports"
+    assert loaded.vault_root == "/my/vault" and not hasattr(loaded, "output")
 
 
 def test_search_limits_are_bounded():

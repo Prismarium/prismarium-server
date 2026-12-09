@@ -67,8 +67,11 @@ def test_status_reports_every_part(vault, parts):
 
 
 def test_status_counts_only_pending_and_running_jobs(vault, parts, monkeypatch):
+    def job(status):
+        return app_module.DedupJobState(status=status, dry_run=True, max_level=3, sensitivity="medium")
+
     monkeypatch.setattr(app_module, "_jobs", {
-        "a": {"status": "pending"}, "b": {"status": "running"}, "c": {"status": "done"}, "d": {"status": "error"},
+        "a": job("pending"), "b": job("running"), "c": job("done"), "d": job("error"),
     })
     assert client.get("/status").json()["pending_jobs"] == 2
 

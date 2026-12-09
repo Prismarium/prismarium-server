@@ -5,8 +5,9 @@ from typing import Callable
 
 from prismarium.integrations.zotero import ZoteroClient
 from prismarium.services.dedup import build_index, find_duplicate
+from prismarium.services.stream_runs import save_run_record
 from prismarium.services.vault import VaultService
-from prismarium.storage.models.vault_models import StreamRunResult
+from prismarium.storage.models.vault_models import AcceptedPaper, RejectedPaper, StreamRunRecord, StreamRunResult
 from prismarium.utils.text import significant_words
 
 
@@ -44,6 +45,20 @@ def run_stream(
     _slog.info("--- run start --- force=%s", force)
 
     stream = vault.get_stream(slug)
+    started_at = datetime.now()
+    rejected: list[RejectedPaper] = []
+
+    def _finish(result: StreamRunResult) -> StreamRunResult:
+        record = StreamRunRecord(
+            slug=slug, query=stream.query, forced=force, started_at=started_at, finished_at=datetime.now(),
+            result=result, rejected=rejected,
+        )
+        try:
+            save_run_record(vault.root, record)
+        except OSError as exc:
+            _log.warning("stream run record not saved: slug=%r: %s", slug, exc)
+            result.errors.append(f"run record not saved: {exc}")
+        return result
 
     _query_stems = significant_words(stream.query)
     _STEM_PREFILTER = 2
@@ -70,6 +85,7 @@ def run_stream(
         )
 
     cfg = ConfigLoader().get_search_config()
+    summary_length = ConfigLoader().get_analysis_config().summary_length
     agent = SearchAgent()
     requested = list(cfg.sources)
     _slog.info("preflight check for sources: %s", requested)
@@ -79,14 +95,14 @@ def run_stream(
 
     if not available:
         _slog.warning("all sources failed preflight — aborting")
-        return StreamRunResult(
+        return _finish(StreamRunResult(
             slug=slug,
             papers_found=0,
             papers_saved=0,
             sources_used=[],
             sources_skipped=skipped,
             errors=["all sources failed preflight"],
-        )
+        ))
 
     _slog.info("searching internet sources (limit=%s)", cfg.default_limit)
     result = agent.search(stream.query, sources=available, limit=cfg.default_limit)
@@ -95,6 +111,19 @@ def run_stream(
     papers_saved = 0
     papers_skipped_llm = 0
     errors: list[str] = []
+    accepted: list[AcceptedPaper] = []
+
+    def _record_accepted(key, title, abstract, authors, url):
+        analysis = _get_analysis()
+        verdict = analysis.assess_relevance(title, abstract or "", stream.query)
+        accepted.append(AcceptedPaper(
+            key=key,
+            title=title,
+            authors=authors,
+            url=url,
+            summary=analysis.summarize(title, abstract, summary_length) if abstract else "",
+            reason=verdict.reasoning if verdict.is_relevant else "",
+        ))
 
     collection_key = stream.collection_key
     if zotero.is_available():
@@ -172,6 +201,7 @@ def run_stream(
                 _slog.info("library %r → relevant=%s", lib_item.title, is_relevant)
                 if not is_relevant:
                     papers_skipped_llm += 1
+                    rejected.append(RejectedPaper(title=lib_item.title, url=lib_item.url))
                     continue
                 try:
                     zotero.add_item_to_collection(lib_item.key, collection_key)
@@ -184,6 +214,8 @@ def run_stream(
                 except Exception as exc:
                     _slog.error("add_item_to_collection failed for key=%r: %s", lib_item.key, exc)
                     errors.append(str(exc))
+                    continue
+                _record_accepted(lib_item.key, lib_item.title, lib_item.abstract_note, lib_item.authors, lib_item.url)
 
     # Source 2: Internet — Phase 2a: dedup + bookmark
     _slog.info("source=internet papers=%d", len(result.papers))
@@ -230,6 +262,7 @@ def run_stream(
             _slog.info("internet %r → relevant=%s", paper.title, is_relevant)
             if not is_relevant:
                 papers_skipped_llm += 1
+                rejected.append(RejectedPaper(title=paper.title, url=paper.url))
                 continue
             try:
                 zotero.add_item_to_collection(library_item.key, collection_key)
@@ -242,6 +275,8 @@ def run_stream(
             except Exception as exc:
                 _slog.error("add_item_to_collection failed for %r: %s", paper.title, exc)
                 errors.append(str(exc))
+                continue
+            _record_accepted(library_item.key, paper.title, paper.abstract, paper.authors, paper.url)
 
     freq_map = {"daily": 1, "weekly": 7, "monthly": 30, "manual": 0}
     days = freq_map.get(stream.refresh_frequency.value, 7)
@@ -272,7 +307,7 @@ def run_stream(
         next_update,
     )
 
-    return StreamRunResult(
+    return _finish(StreamRunResult(
         slug=slug,
         papers_found=len(result.papers) + library_papers_found,
         papers_saved=papers_saved,
@@ -280,4 +315,5 @@ def run_stream(
         sources_used=available,
         sources_skipped=skipped,
         errors=errors,
-    )
+        accepted=accepted,
+    ))

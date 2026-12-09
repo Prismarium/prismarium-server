@@ -17,6 +17,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from prismarium.services.stream_runner import run_stream
+from prismarium.storage.models.api_response_models import LLMRelevanceResult
 from prismarium.services.vault import VaultService
 
 
@@ -32,6 +33,8 @@ def _paper(title, doi=None, abstract=""):
     p.title = title
     p.doi = doi
     p.abstract = abstract
+    p.authors = ["A. Author"]
+    p.url = "https://example.org/paper"
     return p
 
 
@@ -42,7 +45,19 @@ def _zotero_item(key, title, doi=None, version=1, collections=None):
     item.doi = doi
     item.version = version
     item.collections = collections or []
+    item.abstract_note = "An abstract."
+    item.authors = ["A. Author"]
+    item.url = None
     return item
+
+
+def _analysis_agent():
+    agent = MagicMock()
+    agent.assess_relevance.return_value = LLMRelevanceResult(
+        is_relevant=True, relevance_level="RELEVANT", reasoning="It matches.", confidence=0.9, semantic_score=0.9,
+    )
+    agent.summarize.return_value = "A summary."
+    return agent
 
 
 def _search_config(sources=("arxiv",), default_limit=10):
@@ -124,7 +139,7 @@ def test_saves_relevant_new_paper_via_zotero_online(vault):
     mock_search_agent.preflight.return_value = ["arxiv"]
     mock_search_agent.search.return_value = MagicMock(papers=[_paper("Paper One")])
 
-    mock_analysis_agent = MagicMock()
+    mock_analysis_agent = _analysis_agent()
     mock_analysis_agent.batch_relevance_check.return_value = [True]
 
     with patch("prismarium.agents.search_agent.SearchAgent", return_value=mock_search_agent), \
@@ -157,7 +172,7 @@ def test_dedup_skips_paper_already_in_collection(vault):
     mock_search_agent.preflight.return_value = ["arxiv"]
     mock_search_agent.search.return_value = MagicMock(papers=[_paper("Duplicate Paper")])
 
-    mock_analysis_agent = MagicMock()
+    mock_analysis_agent = _analysis_agent()
 
     with patch("prismarium.agents.search_agent.SearchAgent", return_value=mock_search_agent), \
          patch("prismarium.utils.config.ConfigLoader") as MockConfigLoader, \
@@ -184,7 +199,7 @@ def test_llm_relevance_check_rejects_paper(vault):
     mock_search_agent.preflight.return_value = ["arxiv"]
     mock_search_agent.search.return_value = MagicMock(papers=[_paper("Irrelevant Paper")])
 
-    mock_analysis_agent = MagicMock()
+    mock_analysis_agent = _analysis_agent()
     mock_analysis_agent.batch_relevance_check.return_value = [False]
 
     with patch("prismarium.agents.search_agent.SearchAgent", return_value=mock_search_agent), \
@@ -216,7 +231,7 @@ def test_library_search_source_saves_relevant_existing_item(vault):
     mock_search_agent.preflight.return_value = ["arxiv"]
     mock_search_agent.search.return_value = MagicMock(papers=[])  # no internet results
 
-    mock_analysis_agent = MagicMock()
+    mock_analysis_agent = _analysis_agent()
     mock_analysis_agent.batch_relevance_check.return_value = [True]
 
     with patch("prismarium.agents.search_agent.SearchAgent", return_value=mock_search_agent), \
@@ -233,7 +248,7 @@ def _run_with(vault, stream, zotero, relevant=True):
     mock_search_agent = MagicMock()
     mock_search_agent.preflight.return_value = ["arxiv"]
     mock_search_agent.search.return_value = MagicMock(papers=[])
-    mock_analysis_agent = MagicMock()
+    mock_analysis_agent = _analysis_agent()
     mock_analysis_agent.batch_relevance_check.side_effect = lambda q, cands: [relevant] * len(cands)
     with patch("prismarium.agents.search_agent.SearchAgent", return_value=mock_search_agent), \
          patch("prismarium.utils.config.ConfigLoader") as MockConfigLoader, \

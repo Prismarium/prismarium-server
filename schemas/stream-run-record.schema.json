@@ -1,0 +1,190 @@
+{
+  "$defs": {
+    "AcceptedPaper": {
+      "description": "A paper a stream run added to the stream's collection.",
+      "properties": {
+        "authors": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Authors",
+          "type": "array"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "key",
+        "title"
+      ],
+      "title": "AcceptedPaper",
+      "type": "object"
+    },
+    "RejectedPaper": {
+      "description": "A paper a stream run found and the relevance check rejected.",
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "RejectedPaper",
+      "type": "object"
+    },
+    "StreamRunResult": {
+      "properties": {
+        "accepted": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AcceptedPaper"
+          },
+          "title": "Accepted",
+          "type": "array"
+        },
+        "errors": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Errors",
+          "type": "array"
+        },
+        "papers_found": {
+          "title": "Papers Found",
+          "type": "integer"
+        },
+        "papers_saved": {
+          "title": "Papers Saved",
+          "type": "integer"
+        },
+        "papers_skipped_llm": {
+          "default": 0,
+          "title": "Papers Skipped Llm",
+          "type": "integer"
+        },
+        "slug": {
+          "title": "Slug",
+          "type": "string"
+        },
+        "sources_skipped": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources Skipped",
+          "type": "array"
+        },
+        "sources_used": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources Used",
+          "type": "array"
+        }
+      },
+      "required": [
+        "slug",
+        "papers_found",
+        "papers_saved",
+        "sources_used",
+        "sources_skipped"
+      ],
+      "title": "StreamRunResult",
+      "type": "object"
+    }
+  },
+  "description": "What one stream run did, kept on disk under `.vault-files/stream-runs/<slug>/`.",
+  "properties": {
+    "finished_at": {
+      "format": "date-time",
+      "title": "Finished At",
+      "type": "string"
+    },
+    "forced": {
+      "title": "Forced",
+      "type": "boolean"
+    },
+    "query": {
+      "title": "Query",
+      "type": "string"
+    },
+    "rejected": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RejectedPaper"
+      },
+      "title": "Rejected",
+      "type": "array"
+    },
+    "result": {
+      "$ref": "#/$defs/StreamRunResult"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "slug": {
+      "title": "Slug",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "slug",
+    "query",
+    "forced",
+    "started_at",
+    "finished_at",
+    "result"
+  ],
+  "title": "StreamRunRecord",
+  "type": "object"
+}

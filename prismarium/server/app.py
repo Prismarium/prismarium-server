@@ -50,10 +50,6 @@ from prismarium.server.cors import extra_origins
 from prismarium.server.upload_utils import read_upload_bounded_async
 _t("fastapi ok")
 
-_t("importing coordinator")
-from prismarium.coordinator import PrismariumCoordinator
-_t("coordinator ok")
-
 _t("importing connectivity")
 from prismarium.connectivity import monitor as connectivity
 _t("connectivity ok")
@@ -545,17 +541,10 @@ app.include_router(build_search_router(
 ))
 
 _executor = ThreadPoolExecutor(max_workers=2)
-_jobs: dict[str, object] = {}  # review jobs: dict (JobStatus-shaped); dedup jobs: DedupJobState instance
+_jobs: dict[str, "DedupJobState"] = {}
 
 
 # ── Request / response models ─────────────────────────────────────────────────
-
-class ReviewRequest(BaseModel):
-    topic: str
-    sources: Optional[list[str]] = None
-    limit: Optional[int] = None
-    include_authors: bool = False  # appends a per-author research-directory section
-
 
 class RenderRequest(BaseModel):
     markdown: str
@@ -598,61 +587,6 @@ class RegenerateTurnRequest(BaseModel):
 
 class SetTurnPinnedRequest(BaseModel):
     pinned: bool
-
-
-class JobStatus(BaseModel):
-    job_id: str
-    status: str            # pending | running | done | error
-    papers_analyzed: int = 0
-    authors_found: int = 0
-    output_file: str = ""
-    content_html: str = ""
-    errors: list[str] = Field(default_factory=list)
-
-
-# ── Background worker ─────────────────────────────────────────────────────────
-
-def _run_review(job_id: str, req: ReviewRequest) -> None:
-    _jobs[job_id]["status"] = "running"
-    try:
-        from prismarium.utils.config import ConfigLoader
-        cfg = ConfigLoader()
-        search_cfg = cfg.get_search_config()
-        output_cfg = cfg.get_output_config()
-
-        topic_safe = req.topic.replace(" ", "_").replace("/", "_")
-        review_config = {
-            "topic": req.topic,
-            "sources": req.sources or search_cfg.sources,
-            "limit": req.limit or search_cfg.default_limit,
-            "output_file": f"{output_cfg.directory}/literature_review_{topic_safe}.md",
-            "stream_name": None,
-            "include_authors": req.include_authors,
-            "zotero_collections": None,
-            "zotero_recent_years": None,
-        }
-
-        result = PrismariumCoordinator().run_review(review_config)
-
-        content_html = ""
-        if result.success and result.output_file:
-            try:
-                html, _, _ = vault_render(Path(result.output_file).read_text(encoding="utf-8"), _vault)
-                content_html = html
-            except Exception as exc:
-                _log.warning("review job=%s: rendering output_file to HTML failed: %s", job_id, exc)
-
-        _jobs[job_id].update(
-            status="done" if result.success else "error",
-            papers_analyzed=result.papers_analyzed,
-            authors_found=result.authors_found,
-            output_file=result.output_file,
-            content_html=content_html,
-            errors=result.errors,
-        )
-    except Exception as exc:
-        _log.exception("review job=%s failed", job_id)
-        _jobs[job_id].update(status="error", errors=[str(exc)])
 
 
 # ── Reload helpers ────────────────────────────────────────────────────────────
@@ -1096,10 +1030,7 @@ def status():
     return {
         "online": connectivity.is_online,
         "config": {"ok": config_ok, "error": config_error},
-        "pending_jobs": sum(
-            1 for j in _jobs.values()
-            if (j["status"] if isinstance(j, dict) else j.status) in ("pending", "running")
-        ),
+        "pending_jobs": sum(1 for j in _jobs.values() if j.status in ("pending", "running")),
         "knowledge_graph": _indexer.status(),
         "chroma": _chroma.status(),
         "vault": vault_stats,
@@ -1856,27 +1787,6 @@ class DedupJobStatusResponse(DedupJobState):
 @app.get("/maintenance/deduplicate/{job_id}", response_model=DedupJobStatusResponse)
 def deduplicate_status(job_id: str):
     job = _jobs.get(job_id)
-    # _jobs is shared with /review (job entries stored as plain dicts there) --
-    # a review job_id passed to this dedup-specific endpoint isn't a dedup
-    # job, so treat it the same as "not found" rather than raising on
-    # job.model_dump() not existing on a dict.
-    if job is None or not isinstance(job, DedupJobState):
-        raise HTTPException(status_code=404, detail="job not found")
-    return {"job_id": job_id, **job.model_dump()}
-
-
-@app.post("/review", response_model=JobStatus, status_code=202)
-def start_review(req: ReviewRequest):
-    job_id = str(uuid.uuid4())
-    _jobs[job_id] = {"status": "pending", "papers_analyzed": 0, "authors_found": 0,
-                     "output_file": "", "content_html": "", "errors": []}
-    _executor.submit(_run_review, job_id, req)
-    return JobStatus(job_id=job_id, status="pending")
-
-
-@app.get("/review/{job_id}", response_model=JobStatus)
-def get_review(job_id: str):
-    job = _jobs.get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="job not found")
-    return JobStatus(job_id=job_id, **job)
+    return {"job_id": job_id, **job.model_dump()}

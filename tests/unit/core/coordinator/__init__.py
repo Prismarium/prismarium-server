@@ -1,3 +1,0 @@
-"""
-Coordinator test package initialization.
-"""

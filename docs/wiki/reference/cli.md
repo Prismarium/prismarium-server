@@ -2,7 +2,7 @@
 
 The CLI is deliberately minimal — it only covers what can't be an HTTP call
 (starting the server, checking readiness before/without one running, and
-bootstrapping auth). Everything else — literature review, research streams,
+bootstrapping auth). Everything else — research streams,
 Zotero library management — is API-only. See "Everything else is the API" below for
 the exact routes.
 
@@ -135,12 +135,11 @@ prismarium backfill-source-metadata [--vault PATH] [--apply]
 
 ## Everything else is the API
 
-Research streams, literature review, and Zotero library management have no CLI
+Research streams and Zotero library management have no CLI
 commands. Use the API directly (curl, the UI, or your own script):
 
 | Task | API route |
 |---|---|
-| Generate a literature review | `POST /review` (poll `GET /review/{job_id}`) |
 | Create a stream | `POST /streams` |
 | List streams | `GET /streams` |
 | Show a stream | `GET /streams/{slug}` |

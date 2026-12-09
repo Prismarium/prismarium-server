@@ -645,6 +645,16 @@ class RenderedNode(BaseModel):
     item_type: str | None = None
 
 
+class AcceptedPaper(BaseModel):
+    """A paper a stream run added to the stream's collection."""
+    key: str
+    title: str
+    authors: list[str] = []
+    url: str | None = None
+    summary: str = ""
+    reason: str = ""
+
+
 class StreamRunResult(BaseModel):
     slug: str
     papers_found: int
@@ -653,3 +663,23 @@ class StreamRunResult(BaseModel):
     sources_used: list[str]
     sources_skipped: list[str]
     errors: list[str] = []
+    accepted: list[AcceptedPaper] = []
+
+
+class RejectedPaper(BaseModel):
+    """A paper a stream run found and the relevance check rejected."""
+    title: str
+    url: str | None = None
+
+
+class StreamRunRecord(VersionedModel):
+    """What one stream run did, kept on disk under `.vault-files/stream-runs/<slug>/`."""
+    SCHEMA_VERSION = 1
+
+    slug: str
+    query: str
+    forced: bool
+    started_at: datetime
+    finished_at: datetime
+    result: StreamRunResult
+    rejected: list[RejectedPaper] = []

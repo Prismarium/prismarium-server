@@ -39,7 +39,7 @@ A contributor can set up a development environment, run the tests and open a PR.
 
 ### A. Identity and cleanup
 - One product statement across README, pyproject, CLI help, GOVERNANCE, CONTRIBUTING, SECURITY.
-- Decide the fate of the legacy discovery/review pipeline; mark or remove it.
+- The legacy review pipeline is removed; research streams are the only discovery path.
 - Remove leftover WSL code and docs.
 
 ### C. Contributor path
@@ -61,7 +61,6 @@ resource use.
 
 ## Open questions
 
-- Fate of the legacy pipeline (keep, demote, remove).
 - First audience: self-hosters, university labs with IT support, or both.
 - OpenAI-compatible endpoints are reachable today only through `base_url` overrides, and for
   `[llm]` only with `provider = "openrouter"` (see `suspected-bugs.md`). Decide on a

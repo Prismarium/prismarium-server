@@ -8,13 +8,13 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 
 | Measure | Covered |
 |---|---|
-| Routes (by path) | 93/93 (100%) |
-| Configuration keys | 50/50 (100%) |
-| Modules | 84/84 (100%) |
-| Acceptance rows with a test (fully) | 281/281 (100%) |
-| Acceptance rows with a test (partly) | 0/281 (0%) |
-| Acceptance rows with no test | 0/281 (0%) |
-| Requirements with an Acceptance row | 289/289 (100%) |
+| Routes (by path) | 91/91 (100%) |
+| Configuration keys | 46/46 (100%) |
+| Modules | 82/82 (100%) |
+| Acceptance rows with a test (fully) | 265/265 (100%) |
+| Acceptance rows with a test (partly) | 0/265 (0%) |
+| Acceptance rows with no test | 0/265 (0%) |
+| Requirements with an Acceptance row | 273/273 (100%) |
 
 ## Requirements and their tests, by specification
 
@@ -28,12 +28,11 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | [deduplication](specs/deduplication.md) | 11 | 11 | 0 | 0 |
 | [knowledge-graph-api](specs/knowledge-graph-api.md) | 14 | 14 | 0 | 0 |
 | [knowledge-graph-indexer](specs/knowledge-graph-indexer.md) | 15 | 15 | 0 | 0 |
-| [literature-review](specs/literature-review.md) | 12 | 12 | 0 | 0 |
 | [offline-mode](specs/offline-mode.md) | 4 | 4 | 0 | 0 |
 | [operations](specs/operations.md) | 11 | 11 | 0 | 0 |
 | [persisted-formats](specs/persisted-formats.md) | 10 | 10 | 0 | 0 |
 | [rendering-and-safety](specs/rendering-and-safety.md) | 12 | 12 | 0 | 0 |
-| [research-streams](specs/research-streams.md) | 15 | 15 | 0 | 0 |
+| [research-streams](specs/research-streams.md) | 18 | 18 | 0 | 0 |
 | [search](specs/search.md) | 15 | 15 | 0 | 0 |
 | [source-adapters](specs/source-adapters.md) | 14 | 14 | 0 | 0 |
 | [source-discovery](specs/source-discovery.md) | 12 | 12 | 0 | 0 |
@@ -41,7 +40,6 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | [sync](specs/sync.md) | 12 | 12 | 0 | 0 |
 | [text-and-paths](specs/text-and-paths.md) | 5 | 5 | 0 | 0 |
 | [vault-and-nodes](specs/vault-and-nodes.md) | 15 | 15 | 0 | 0 |
-| [zotero-agent](specs/zotero-agent.md) | 7 | 7 | 0 | 0 |
 | [zotero-import](specs/zotero-import.md) | 13 | 13 | 0 | 0 |
 
 A row groups related requirements, so these are rows of the Acceptance tables, not individual requirements. Specs written before the Acceptance format (chat, chat session graph) are not included.

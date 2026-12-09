@@ -1,14 +1,7 @@
-"""
-Agents package for Prismarium literature review system.
-
-This package contains the 3 core agents:
-- SearchAgent: Searches academic databases (PubMed, ArXiv)
-- AnalysisAgent: Analyzes papers using Ollama LLM
-- ReportAgent: Generates final literature review reports
-"""
+"""Agents: SearchAgent searches the academic sources, AnalysisAgent asks the language model about papers, and
+ChatAgent answers chat turns."""
 
 from .search_agent import SearchAgent
 from .analysis_agent import AnalysisAgent
-from .report_agent import ReportAgent
 
-__all__ = ['SearchAgent', 'AnalysisAgent', 'ReportAgent']
+__all__ = ['SearchAgent', 'AnalysisAgent']

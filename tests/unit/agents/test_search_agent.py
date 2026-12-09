@@ -24,7 +24,7 @@ class TestSearchAgent(unittest.TestCase):
     def test_initialization(self):
         """Test SearchAgent builds its source registry correctly."""
         expected = {"arxiv", "semanticscholar", "openlibrary", "googlebooks", "pubmed", "ieee_xplore"}
-        self.assertEqual(self.search_agent.available_sources, expected)
+        self.assertEqual(set(self.search_agent._sources), expected)
 
     @patch('prismarium.integrations.sources.arxiv.requests.get')
     def test_search_success(self, mock_get):

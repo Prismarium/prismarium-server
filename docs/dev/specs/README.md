@@ -24,7 +24,7 @@ not argue for a decision (that is an ADR). It links to both.
 | [Vault and nodes](vault-and-nodes.md) | implemented; read, with tests |
 | [Vault sync](sync.md) | implemented (server side) |
 | [Zotero access, import and promotion](zotero-import.md) | implemented |
-| [Literature review](literature-review.md) | implemented |
+| [Welcome page](welcome-page.md) | draft; the page exists in basic form, the rest is design |
 | [Source discovery and validation](source-discovery.md) | implemented |
 | [Duplicate detection](deduplication.md) | implemented |
 | [Rendering, citations and untrusted content](rendering-and-safety.md) | implemented |
@@ -38,7 +38,6 @@ not argue for a decision (that is an ADR). It links to both.
 | [Persisted formats and their schemas](persisted-formats.md) | implemented |
 | [Source adapters](source-adapters.md) | implemented |
 | [Text helpers and indexed paths](text-and-paths.md) | implemented |
-| [Zotero agent (review pipeline)](zotero-agent.md) | partly implemented: the criteria, filters and exports work, but the agent cannot |
 | [Research streams](research-streams.md) | implemented, verified |
 | [Chat](chat.md) | implemented; read, with tests |
 | [Chat session graph](chat-session-graph.md) | implemented; tables, graph and schema versions verified, the UI not |

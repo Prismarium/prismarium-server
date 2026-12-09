@@ -1,7 +1,7 @@
 # Source discovery and validation
 
 - **Status:** implemented
-- **Modules:** `agents/search_agent.py`, `storage/models/source_quality.py`, `services/rate_limiter.py`
+- **Modules:** `agents/search_agent.py`, `storage/models/source_quality.py`, `storage/models/agent_models.py`, `services/rate_limiter.py`
 - **Verified against code:** `main` at `d16891d`; read `agents/search_agent.py`, `integrations/sources/base.py` and
   `__init__.py`, `storage/models/source_quality.py` and `services/rate_limiter.py`; the individual source modules
   were not read beyond their tests. Checked against `tests/unit/agents/test_search_agent.py`,
@@ -65,11 +65,11 @@ the topic.
 
 ## Interfaces
 
-- Python: `SearchAgent.search`, `SearchAgent.preflight`, `SearchAgent.available_sources`, `build_sources`,
+- Python: `SearchAgent.search`, `SearchAgent.preflight`, `build_sources`,
   `validate_academic_content`, `get_academic_confidence_score`, `RateLimiter`.
 - Configuration: `[search]` (`sources`, `default_limit`, `min_confidence_score`, `prefer_high_quality`,
   `require_academic_validation`, `source_overrides`). See [Sources](../../wiki/using/sources.md).
-- Used by [Literature review](literature-review.md) and [Research streams](research-streams.md).
+- Used by [Research streams](research-streams.md).
 
 ## Acceptance
 
@@ -96,5 +96,5 @@ Tests are in `tests/unit/agents/test_search_agent_contract.py` unless another fi
 
 ## Related
 
-[Sources](../../wiki/using/sources.md), [Research streams](research-streams.md), [Literature review](literature-review.md),
+[Sources](../../wiki/using/sources.md), [Research streams](research-streams.md),
 [Source](../ontology.md#source), [Paper metadata](../ontology.md#papermetadata).

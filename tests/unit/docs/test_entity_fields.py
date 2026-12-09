@@ -16,6 +16,9 @@ COMMON = set(V.VaultNodeBase.model_fields)
 # (entity, heading regex, model, may omit the common vault-node fields)
 CASES = [
     ("Stream", r"^Fields$", V.Stream, True),
+    ("AcceptedPaper", r"^Fields$", V.AcceptedPaper, False),
+    ("StreamRunRecord", r"^Fields$", V.StreamRunRecord, False),
+    ("RejectedPaper", r"^Fields$", V.RejectedPaper, False),
     ("Note", r"^Fields$", V.Note, True),
     ("Source", r"^Fields$", V.Source, True),
     ("Chat", r"^Fields$", V.Chat, True),
@@ -25,9 +28,6 @@ CASES = [
     ("ZoteroItem", r"^Fields$", Z.ZoteroItem, False),
     ("ZoteroCollection", r"^Fields$", Z.ZoteroCollection, False),
     ("PaperMetadata", r"^Fields$", A.PaperMetadata, False),
-    ("PaperSummary", r"^Fields$", A.PaperSummary, False),
-    ("LiteratureReviewReport", r"^Fields$", A.LiteratureReviewReport, False),
-    ("LiteratureReviewReport", r"^ReportMetadata fields$", A.ReportMetadata, False),
     ("Citation", r"^Fields$", V.Citation, False),
     ("WikiLink", r"^Fields$", V.WikiLink, False),
     ("Transclusion", r"^Fields$", V.Transclusion, False),

@@ -26,7 +26,6 @@ browser, an installable PWA, or the Linux desktop app.
   Semantic Scholar by default; PubMed, OpenLibrary, Google Books and IEEE Xplore optionally), drop
   duplicates and papers the LLM judges irrelevant, and add the rest to a Zotero collection.
 - **Zotero stays your reference library.** Prismarium adds to it; it does not replace it.
-- **Literature review.** A one-off report on a topic, from the same sources.
 
 Indexing and streams are long-running background work; Prismarium fills your vault over time. See
 [Features](docs/wiki/using/features.md).

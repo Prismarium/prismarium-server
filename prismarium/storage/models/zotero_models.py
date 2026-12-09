@@ -3,7 +3,7 @@ Data models for Zotero integration using Pydantic
 
 This module defines Pydantic models for representing Zotero items,
 collections, and related metadata in a consistent format for use throughout
-the Prismarium literature review system.
+Prismarium.
 """
 
 from typing import List, Dict, Any, Optional, Union

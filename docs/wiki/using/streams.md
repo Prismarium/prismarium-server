@@ -64,7 +64,15 @@ curl -X POST "http://127.0.0.1:8765/streams/neural-networks/run?force=true"
 ```
 
 The response reports `papers_found`, `papers_saved`, `papers_skipped_llm` (judged irrelevant),
-`sources_used`, `sources_skipped` and `errors`.
+`sources_used`, `sources_skipped`, `errors` and `accepted`: for each paper the run added to the collection, its
+Zotero key, title, authors and URL, a short summary written by the model from the title and abstract, and the
+model's reason for why it matches the stream's query. The summary's length follows `analysis.summary_length`. If the
+model gives neither, the paper is still saved and those two fields are empty.
+
+Every run, scheduled or started by hand, also writes a record of itself as a JSON file in
+`.vault-files/stream-runs/<stream slug>/` inside the vault: what it found, the papers it accepted with their
+summaries and reasons, the papers it rejected, and any errors. Prismarium never deletes these files, not even when you
+delete the stream. The folder is internal: it is not listed in the vault, indexed or synced.
 
 ## The schedule
 

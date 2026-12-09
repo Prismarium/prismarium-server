@@ -34,7 +34,6 @@ every other route needs `Authorization: Bearer <token>` (from
 | DELETE | `/nodes/{slug}` | Delete a vault node |
 | GET | `/vault/assets/{asset_path}` | Serve a static/vault asset (extension allow-listed) |
 | POST | `/maintenance/deduplicate` / GET `/maintenance/deduplicate/{job_id}` | Zotero dedup job (start / poll) |
-| POST | `/review` / GET `/review/{job_id}` | Literature review generation job (start / poll) |
 
 ### Chat (`app.py`)
 

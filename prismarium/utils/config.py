@@ -36,18 +36,6 @@ class ZoteroConfig(BaseModel):
         ),
     )
     library_type: str = Field("user", description="Library type: 'user' or 'group'")
-    auto_save_papers: bool = Field(
-        False,
-        description="Literature reviews check Zotero for duplicates and save the papers they keep to a collection",
-    )
-    auto_save_collection: str = Field(
-        "Prismarium Discoveries",
-        description="Collection a review saves into when its topic is empty (otherwise the collection is named for the topic)",
-    )
-    min_confidence_for_save: float = Field(
-        0.5, ge=0.0, le=1.0, description="A review saves only papers whose confidence score is at least this",
-    )
-
     @field_validator('library_type')
     @classmethod
     def validate_library_type(cls, v):
@@ -208,11 +196,6 @@ class ChatConfig(BaseModel):
         if v not in ('ollama', 'llama_cpp', 'openrouter'):
             raise ValueError('provider must be "ollama", "llama_cpp", or "openrouter"')
         return v
-
-
-class OutputConfig(BaseModel):
-    """Output configuration"""
-    directory: str = Field("./outputs", description="Output directory")
 
 
 class SourceQuotaConfig(BaseModel):
@@ -405,7 +388,6 @@ class PrismariumConfig(BaseModel):
     llm: LLMConfig = Field(default_factory=lambda: LLMConfig())
     kg: KGConfig = Field(default_factory=lambda: KGConfig())
     chat: ChatConfig = Field(default_factory=lambda: ChatConfig())
-    output: OutputConfig = Field(default_factory=lambda: OutputConfig())
     search: SearchConfig = Field(default_factory=lambda: SearchConfig())
     analysis: AnalysisConfig = Field(default_factory=lambda: AnalysisConfig())
     retrieval: RetrievalConfig = Field(default_factory=lambda: RetrievalConfig())
@@ -522,10 +504,10 @@ class ConfigLoader:
     def get_search_config(self) -> SearchConfig:
         """Get search configuration."""
         return self.config.search
-    
-    def get_output_config(self) -> OutputConfig:
-        """Get output configuration."""
-        return self.config.output
+
+    def get_analysis_config(self) -> AnalysisConfig:
+        """Get analysis configuration."""
+        return self.config.analysis
     
     def get_zotero_config(self) -> ZoteroConfig:
         """Get Zotero configuration for API integration."""

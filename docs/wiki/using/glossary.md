@@ -43,7 +43,3 @@ sources to the vault on their own. See [Zotero](zotero.md).
 **Knowledge graph.** A map of the things and relationships a language model finds in your notes and sources. Chat
 uses it to answer questions that span documents, and it can help rank search results. It is rebuilt in the
 background after you change the vault.
-
-**Literature review.** A report a language model writes about a topic from the papers it finds. You start it, it
-runs for a few minutes as a job you can follow, and the report is saved as a file; it is not added to your vault
-unless you copy it in.

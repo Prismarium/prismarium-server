@@ -51,15 +51,6 @@ class SearchAgent:
             self.require_academic_validation = True
             self._sources = build_sources()
 
-    @property
-    def available_sources(self) -> set[str]:
-        """Names of every discovery source actually wired up (excludes
-        'zotero', which is handled separately, not a Source). Used by
-        callers that need to know which requested source names actually
-        require internet access, without hardcoding a second copy of this
-        list (see PrismariumCoordinator.run_review's offline check)."""
-        return set(self._sources.keys())
-
     def preflight(self, sources: List[str], timeout: float = 5.0) -> List[str]:
         """Return only sources that respond within *timeout* seconds."""
         available: List[str] = []
@@ -199,7 +190,6 @@ class SearchAgent:
                 rejected += 1
                 continue
 
-            paper.confidence_score = confidence
             logger.debug("%s paper accepted with confidence: %.2f", paper.source, confidence)
             accepted.append(paper)
         return accepted, rejected

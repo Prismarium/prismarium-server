@@ -9,13 +9,10 @@ modules not shown here.
 ```
 prismarium-server/                       # repo root
 ├── prismarium/                    # Python package (`prismarium` console script)
-│   ├── coordinator.py         # Literature review pipeline orchestrator
 │   ├── connectivity.py        # Network monitor (online/offline detection)
 │   ├── agents/
 │   │   ├── search_agent.py        # Multi-source paper/book search
-│   │   ├── analysis_agent.py      # LLM relevance + deep analysis
-│   │   ├── report_agent.py        # Report synthesis and generation
-│   │   ├── zotero_agent.py        # Zotero search and item creation
+│   │   ├── analysis_agent.py      # LLM relevance and identity checks
 │   │   ├── chat_agent.py          # Bounded, pattern-based tool loop (ADR-014/019) — the chat turn lifecycle
 │   │   ├── session_orchestrator.py # Per-turn context assembly + in-memory session graph builder (ADR-019)
 │   │   └── session_graph.py       # networkx graph construction from a Chat's TurnNode history
@@ -73,32 +70,6 @@ prismarium-server/                       # repo root
     ├── vite.config.js           # Vite build config (no Tauri-specific overrides)
     ├── svelte.config.js         # adapter-static (SPA mode, fallback: index.html)
     └── build/                   # Output of `npm run build` — served at /app by prismarium serve
-```
-
-## Pipeline Data Flow
-
-```
-POST /review {"topic": ...}
-       │
-       ▼
-PrismariumCoordinator.run_review()
-       │
-       ├─ SearchAgent.search()
-       │      ├─ the configured sources (arXiv, Semantic Scholar, PubMed, IEEE Xplore,
-       │      │   OpenLibrary, Google Books) ──→ validate → deduplicate → PaperMetadata[]
-       │      └─ (Zotero — dedup only)
-       │
-       ├─ AnalysisAgent.assess_relevance()  (per paper, via the configured [llm] backend)
-       │      └─ discard irrelevant papers
-       │
-       ├─ ZoteroAgent._check_zotero_duplicate_simple()  (per paper)
-       │      └─ skip papers already in Zotero
-       │
-       ├─ AnalysisAgent.analyze()  (deep LLM analysis on remaining papers)
-       │
-       ├─ ZoteroAgent / ZoteroClient.save_items()  (only if sources.zotero.auto_save_papers is set)
-       │
-       └─ ReportAgent.generate() → Markdown file
 ```
 
 ## Research Streams Data Flow
