@@ -5,6 +5,13 @@
 Podman or Docker, and persistent storage for the vault and indexes. Prismarium runs as a set of
 supervised processes (API, web UI, ChromaDB, knowledge graph) inside one container.
 
+## Outbound network access
+
+The host needs outbound HTTPS. Searches call the sources, and the first research stream run downloads two
+small NLTK data sets (`punkt_tab` and `stopwords`) into `~/nltk_data` (`/data/nltk_data` in the container, so on the
+persistent volume). The image does not contain them. While the download cannot complete, a stream run fails with an HTTP
+500 error; the download is tried again on the next run, and once the files exist no network is needed for them.
+
 ## LLM access
 
 Prismarium needs access to an LLM backend and does not bundle one. It can use:
