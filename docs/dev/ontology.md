@@ -67,6 +67,7 @@ The key separation:
 | [Note](#note) | Personal, editable synthesis: the intellectual layer |
 | [Chat](#chat) | Saved LLM session grounded in vault nodes |
 | [Claim](#claim) | Per-claim attribution node (`CitedClaimNode` or `InferenceNode`) on a chat turn |
+| [Dashboard](#dashboard) | Design: a `.mdd` file, Markdown with domain blocks that load live data |
 | [GraphNode](#graphnode) | Design: a vault node as a vertex of the knowledge graph. The code builds a graph of LLM-extracted entities instead |
 | [WikiLink](#wikilink) | `[[slug]]`: navigate to a vault node |
 | [Transclusion](#transclusion) | `![[slug]]`: embed a node's content inline |
@@ -272,6 +273,14 @@ resolve to. How claims are produced, validated and checked is specified in [Chat
 [chat session graph](specs/chat-session-graph.md); the history is in
 [ADR-017](adr/ADR-017-claim-attribution-and-footnote-model.md) and
 [ADR-019](adr/ADR-019-persisted-format-governance-and-migrations.md). Axioms 5, 16.
+
+#### Dashboard
+
+A **Dashboard** is a `.mdd` file: Markdown with fenced blocks, each block a first-party type (recent items, stream
+findings, vault stats) that loads its own data and shows progress or an error. The welcome page is the built-in root
+dashboard; users add their own anywhere in the vault. It is a design: no `.mdd` file is read, and no block type exists
+in the code. It is not indexed by the knowledge graph or search, because those take `.md` files. See
+[Dashboards](specs/dashboards.md) and [ADR-022](adr/ADR-022-dashboards-as-mdd-files.md).
 
 #### GraphNode
 

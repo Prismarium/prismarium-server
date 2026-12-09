@@ -1,8 +1,7 @@
 # Welcome page
 
-- **Status:** draft. The page exists in a basic form; most of what is described under Direction is not built.
-- **Verified against code:** `GET /home` read in `server/app.py` at `main` at `2b65d23`. Direction is design, not
-  checked against code.
+- **Status:** draft. The page exists in a basic form; the rest is design.
+- **Verified against code:** `GET /home` read in `server/app.py`. The design is not checked against code.
 
 ## Goal
 
@@ -15,36 +14,38 @@ only displays it. The desktop app has no page of its own: it loads the web UI.
 `GET /home` returns the rendered page. What it shows, and the `notes/home.md` override, are requirement R8 of
 [Status, logs and the home page](operations.md). It has no requirements of its own yet.
 
-## Direction
+## Design
 
 This is design. None of it is built, and none of it has tests.
 
-- **The page is managed by the server.** It is the default dashboard (see the [roadmap](../roadmap.md)). A note named
-  `home` no longer replaces it.
-- **Recent activity:** recently changed notes, sources and chats, newest first. The data is local, and the vault
-  listing already sorts by modification time.
-- **Recently added Zotero bookmarks,** newest first. This is a call to the Zotero API, so it can be slow or fail. It
-  must never stop the page from loading: when Zotero is not configured, unreachable or offline, the section is left
-  out or says so, and the rest of the page is rendered.
-- **What streams found:** for each stream run since the visitor last looked, the papers it accepted, a short summary
-  of each, and why it matches the stream's query. Every run keeps this in its record file, with the stream and the
-  time of the run ([Research streams](research-streams.md), R19 to R21), so the page only has to read the records.
-- **The page writes nothing to the vault** (ontology axiom 4). Stream results are read from the run records.
+- **The welcome page is the built-in root [dashboard](dashboards.md).** Its source is a `.mdd` file shipped with the
+  server. It is not read from the vault, and a note named `home` no longer replaces it. A user's own pages are
+  dashboards in the vault.
+- **Its content** is a heading, a `vault-stats` block, a `stream-findings` block for the last 7 days and a
+  `recent-items` block. Each block loads on its own.
+- **"What's new" is a time window.** `stream-findings` shows the runs that finished in the last `days` days (7 by
+  default, set in the block). The server keeps no record of who has looked, so the page is the same on every device
+  and reloading it never hides a result.
+- **Stream results come from the run records.** Every run keeps one ([Research streams](research-streams.md), R19 to
+  R21), so the page only reads them.
+- **Zotero is not part of it.** Recently added Zotero bookmarks are a block of a Zotero plugin, with its own progress
+  and error display, and are added to a dashboard like any other block.
+- **The page writes nothing to the vault** (ontology axiom 4).
 
 ## Non-goals
 
-Email or any other push delivery. A user-editable page and plugins: those belong to dashboards, which are on the
-roadmap and not designed.
+Email or any other push delivery. A user-editable welcome page: editing is for the user's own dashboards. Plugins.
 
 ## Open questions
 
-- What "since the visitor last looked" means, and where that is stored: per user, or per client.
-- Whether a page should read the record files directly or through a new route. There is no route that lists them yet.
+- Whether a page needs a route that lists the run records, or the block reads them directly.
+- The questions about the file format and routes in [Dashboards](dashboards.md).
 
 ## Interfaces
 
-`GET /home` exists. Any new route for the sections above is not designed.
+`GET /home` exists. The routes for the rendered shell and for block data are not designed.
 
 ## Related
 
+[Dashboards](dashboards.md), [ADR-022](../adr/ADR-022-dashboards-as-mdd-files.md),
 [Status, logs and the home page](operations.md), [Research streams](research-streams.md), [Roadmap](../roadmap.md).

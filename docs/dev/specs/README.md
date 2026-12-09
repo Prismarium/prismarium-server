@@ -25,6 +25,7 @@ not argue for a decision (that is an ADR). It links to both.
 | [Vault sync](sync.md) | implemented (server side) |
 | [Zotero access, import and promotion](zotero-import.md) | implemented |
 | [Welcome page](welcome-page.md) | draft; the page exists in basic form, the rest is design |
+| [Dashboards](dashboards.md) | draft; design only |
 | [Source discovery and validation](source-discovery.md) | implemented |
 | [Duplicate detection](deduplication.md) | implemented |
 | [Rendering, citations and untrusted content](rendering-and-safety.md) | implemented |

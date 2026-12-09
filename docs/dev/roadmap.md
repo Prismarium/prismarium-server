@@ -87,17 +87,17 @@ integration path exists.
 ## Phase 4 — Zotero & Library
 
 - Scheduled stream updates (cron-based, not just on-demand)
-- **Welcome page: what's new** — the server-managed welcome page (`GET /home`) shows recent notes, sources and
-  chats, recently added Zotero bookmarks, and what streams found since the user last looked: the papers each run
-  accepted, a short summary of each, why it matches the stream's query and, once Phase 5's author analysis is used
-  for it, who wrote it. This replaces the planned email newsletter. Every run reports each accepted paper with a
-  summary and a reason and keeps them in a record file; what is missing is the page, and a route to read the records.
+- **Welcome page: what's new** — the welcome page (`GET /home`) is the built-in root dashboard (next item). It shows
+  recent notes, sources and chats and what streams found in the last 7 days: the papers each run accepted, a short
+  summary of each and why it matches the stream's query. This replaces the planned email newsletter. Every run already
+  reports each accepted paper with a summary and a reason and keeps them in a record file; what is missing is the page.
   Spec: [Welcome page](specs/welcome-page.md).
-- **Customizable dashboards** — the welcome page becomes the default dashboard. A dashboard is a vault node (a new
-  node type, stored as YAML) made of widgets from a registry of server-approved types. The user can reorder, hide and
-  configure widgets, add approved ones, keep several dashboards and reset the default; editing the default saves the
-  user's own copy. Plugins that add widgets wait for a trust model (see [known limitations](known-limitations.md)).
-  Not designed yet.
+- **Dashboards** — a dashboard is a `.mdd` file: Markdown with fenced blocks, each block a first-party type from a
+  server registry (recent items, stream findings, vault stats) that loads on its own with progress and error
+  display. The user adds dashboards anywhere in the vault; the welcome page is the built-in one and is not editable.
+  Plugins that add block types wait for a trust model (see [known limitations](known-limitations.md)), and a Zotero
+  block belongs to a Zotero plugin. Not built; implementation follows the Forge upgrade tests of the whole app.
+  Spec: [Dashboards](specs/dashboards.md); decision: [ADR-022](adr/ADR-022-dashboards-as-mdd-files.md).
 - Better collection hierarchy management
 - Mendeley, EndNote, RefWorks integration
 
