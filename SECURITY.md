@@ -4,7 +4,7 @@
 
 This policy mixes what Prismarium does today with goals. What is true today:
 
-- **Versions:** `VERSION` reads `0.4.1`; the first release, `v0.4.1`, is a pre-release. Only the latest `main` is maintained.
+- **Versions:** `VERSION` reads `0.5.0`; the latest release, `v0.4.1`, is a pre-release. Only the latest `main` is maintained.
 - **Authentication:** an optional password mode (a bcrypt hash and a signed session token) for clients on private
   network addresses. The default mode is `none`, which lets anyone on the private network in; connections from
   public addresses are always rejected, unless the request carries an `X-Forwarded-For` header naming a private or

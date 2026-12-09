@@ -126,7 +126,7 @@ concept field table (`test_concept_fields.py`), and that every code-style name i
   The rest is policy, not fact, and is **not checked**: it describes roles and processes that do not exist yet
   (subject matter experts, an RFC process where decisions are recorded as ADRs, beta and release-candidate
   phases, a six-month support window for the previous major version, monthly, quarterly and annual
-  communications). The version is `0.4.1` in `VERSION`.
+  communications). The version is `0.5.0` in `VERSION`.
 - **SECURITY.md:** a "Current state" section was added from verified facts: no encryption code exists, the
   servers use no TLS options, there is no Dependabot configuration, and the repository settings (read through
   the GitHub API) show private vulnerability reporting disabled, Dependabot security updates disabled, and
