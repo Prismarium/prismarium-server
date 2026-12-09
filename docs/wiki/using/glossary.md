@@ -25,6 +25,10 @@ several documents) or the model's own reasoning, which has no document behind it
 carry a check of whether the answer represents the document faithfully. That check is done by a model, so it can be
 wrong.
 
+**Name (slug).** What a note, source or chat is called: its file name without the extension. Links and the API use
+it. A source's original file, such as a PDF, an HTML page or an image, is kept next to it with the same name and a
+different extension, and `.md` is the text Prismarium reads and indexes. Today a name holds one such original.
+
 **Link, embed and citation.** Three ways to connect notes. `[[name]]` links to another node. `![[name]]` shows
 that node's content in place. `[[@citekey]]` cites a source by its short key, such as `vaswani2017`. A link or
 citation that points at nothing is shown as a visible warning, never dropped quietly. Renaming a node updates the

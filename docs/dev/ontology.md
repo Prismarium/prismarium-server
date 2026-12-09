@@ -77,6 +77,44 @@ The chat's own internal flow, as nodes and edges (turns, tool calls, claims, thi
 [chat session graph](specs/chat-session-graph.md). It is distinct from the knowledge graph.
 Each entity's fields are in [Data models](data-models.md#entity-fields).
 
+### Names and forms
+
+A **slug** is the name of a node: its file name without the extension, with the folders in front of it written with
+`--` when needed (`papers--smith2020`). It names a place, not a file. The same slug can hold several files, each a
+different **form** of one thing, told apart by extension. A person walks the vault by slug and picks a form.
+
+One slug, `resume`, with four forms:
+
+| File | Form | Role |
+|---|---|---|
+| resume.md | text | What the indexers, search and chat read, and what `[[resume]]` links to |
+| resume.pdf | original | The PDF version, for reading; not indexed |
+| resume.mdd | dashboard | A [dashboard](#dashboard) about the same subject, for example how its content changes over time |
+| resume.png | image | A graphical print of it; not indexed |
+
+The rules of the model:
+
+1. A form is told by its extension, and a slug has at most one file per extension.
+2. The **text form**, `.md`, is the node as the program reads it. A `[[slug]]`, a `![[slug]]` and a `[[@citekey]]`
+   resolve to it. A Source must have one ([Axiom 10](#axioms)); for anything else it is optional.
+3. The other forms are not read by the knowledge graph or search, whatever they contain.
+4. An operation on a slug acts on all of its forms: renaming, moving or deleting a slug takes every file with that
+   stem along, and none is left behind under the old name or place.
+5. Creating a node reserves its slug against every existing file with that stem, whatever the extension, so a new
+   node never adopts an unrelated file.
+
+This is the model, and the code does not follow all of it yet:
+
+- Only one original is recognized per slug, from a fixed list of extensions (`COMPANION_EXTS`, which has `.jpg` and
+  `.jpeg` but not `.png`). Rules 1 and 4 fail for the other files: rename, move and delete take the text form and
+  that one original, and leave the rest behind.
+- Creating a node checks only `.md` and `.sess` files, so rule 5 fails: a stray `resume.pdf` becomes the original of
+  a new note called Resume.
+- Dashboards are not built.
+
+Both failures are in [Suspected bugs](suspected-bugs.md). The first user-visible statement of the model is in the
+[Glossary](../wiki/using/glossary.md); it says only what works today.
+
 ### Discovery
 
 #### Stream
@@ -276,7 +314,8 @@ resolve to. How claims are produced, validated and checked is specified in [Chat
 
 #### Dashboard
 
-A **Dashboard** is a `.mdd` file: Markdown with fenced blocks, each block a first-party type (recent items, stream
+A **Dashboard** is the dashboard form of a slug (see [Names and forms](#names-and-forms)): a `.mdd` file, Markdown
+with fenced blocks, each block a first-party type (recent items, stream
 findings, vault stats) that loads its own data and shows progress or an error. The welcome page is the built-in root
 dashboard; users add their own anywhere in the vault. It is a design: no `.mdd` file is read, and no block type exists
 in the code. It is not indexed by the knowledge graph or search, because those take `.md` files. See
@@ -373,7 +412,7 @@ Rules that are always true. Not preferences — invariants.
 
 9. **DSL links stay valid.** A node's slug changes only when it is renamed, and a rename rewrites every link to the old slug in the vault, so no link is left broken.
 
-10. **Every `Source` has a `.md`; the companion is optional.** The `.md` is always created (manually or via docu-craft). It is what the knowledge graph indexer indexes and what DSL links point to. The companion (`.pdf`, `.html`, `.svg`, …) is the original rich format for human reading.
+10. **Every `Source` has a `.md`; the companion is optional.** The `.md` is always created (manually or via docu-craft). It is what the knowledge graph indexer indexes and what DSL links point to. The companion (`.pdf`, `.html`, `.svg`, …) is the original rich format for human reading. See [Names and forms](#names-and-forms) for the general model.
 
 11. **A `Source` imported from Zotero has a `zotero_key`.** The key is the permanent back-link to the `ZoteroItem`. A `Source` made by hand (`POST /notes/sources`) has none.
 
