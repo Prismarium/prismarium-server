@@ -8,7 +8,7 @@ from prismarium.schema_gov import RichContent
 from prismarium.schema_gov import export_schemas as _export_schemas
 from prismarium.storage.models.vault_models import (
     AssetMediaNode, CitedClaimNode, InferenceNode, InlineMediaNode, RecallRef, ThinkingNode,
-    ToolCallNode, TurnNode, WarrantNode,
+    StreamRunRecord, ToolCallNode, TurnNode, WarrantNode,
 )
 from prismarium.storage.type_registry import REGISTRY
 
@@ -43,6 +43,7 @@ def export_schemas() -> dict[str, dict]:
             "warrant-node": WarrantNode,
             "inline-media-node": InlineMediaNode,
             "asset-media-node": AssetMediaNode,
+            "stream-run-record": StreamRunRecord,
         },
     )
     return {key: _drop_path_from_required(schema) for key, schema in schemas.items()}

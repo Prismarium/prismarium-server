@@ -27,10 +27,9 @@ This is design. None of it is built, and none of it has tests.
   must never stop the page from loading: when Zotero is not configured, unreachable or offline, the section is left
   out or says so, and the rest of the page is rendered.
 - **What streams found:** for each stream run since the visitor last looked, the papers it accepted, a short summary
-  of each, and why it matches the stream's query. A run already produces this: its result lists each accepted paper
-  with a summary and a reason ([Research streams](research-streams.md), R19 and R20). What is missing is a record that
-  keeps it after the response, with the stream and the time of the run.
-- **The page writes nothing to the vault** (ontology axiom 4). Stream results are read from the run record.
+  of each, and why it matches the stream's query. Every run keeps this in its record file, with the stream and the
+  time of the run ([Research streams](research-streams.md), R19 to R21), so the page only has to read the records.
+- **The page writes nothing to the vault** (ontology axiom 4). Stream results are read from the run records.
 
 ## Non-goals
 
@@ -40,8 +39,7 @@ roadmap and not designed.
 ## Open questions
 
 - What "since the visitor last looked" means, and where that is stored: per user, or per client.
-- How many runs the record keeps, and in which format. A new persisted format is governed by
-  [Persisted formats](persisted-formats.md).
+- Whether a page should read the record files directly or through a new route. There is no route that lists them yet.
 
 ## Interfaces
 

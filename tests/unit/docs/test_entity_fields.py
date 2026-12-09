@@ -17,6 +17,8 @@ COMMON = set(V.VaultNodeBase.model_fields)
 CASES = [
     ("Stream", r"^Fields$", V.Stream, True),
     ("AcceptedPaper", r"^Fields$", V.AcceptedPaper, False),
+    ("StreamRunRecord", r"^Fields$", V.StreamRunRecord, False),
+    ("RejectedPaper", r"^Fields$", V.RejectedPaper, False),
     ("Note", r"^Fields$", V.Note, True),
     ("Source", r"^Fields$", V.Source, True),
     ("Chat", r"^Fields$", V.Chat, True),

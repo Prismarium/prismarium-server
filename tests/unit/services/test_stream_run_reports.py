@@ -1,4 +1,5 @@
-"""What a stream run reports about each paper it accepts: a summary, and why the paper matches the stream's query.
+"""What a stream run reports and keeps: for each paper it accepts a summary and why the paper matches the stream's
+query, and a record of the whole run on disk.
 
 The real AnalysisAgent, search result models, Zotero models and vault are used. Only what is outside the program is
 replaced: the language model call (`ChatLLM.complete`), the search sources, the Zotero network client and the
@@ -13,7 +14,8 @@ from prismarium.services.chat_llm import ChatLLM
 from prismarium.services.stream_runner import run_stream
 from prismarium.services.vault import VaultService
 from prismarium.storage.models.agent_models import PaperMetadata, SearchResult
-from prismarium.storage.models.vault_models import AcceptedPaper
+from prismarium.server.streams_routes import StreamScheduler
+from prismarium.storage.models.vault_models import AcceptedPaper, RejectedPaper, StreamRunRecord
 from prismarium.storage.models.zotero_models import ZoteroCollection, ZoteroCreator, ZoteroItem
 from prismarium.utils.config import AnalysisConfig, LLMConfig, SearchConfig
 
@@ -77,10 +79,9 @@ def vault(tmp_path):
     return v
 
 
-def _run(vault, zotero, model, internet_papers=(), summary_length="medium"):
-    stream = vault.create_stream(title="Molecules", query=QUERY)
+def _stubs(model, internet_papers=(), summary_length="medium", preflight=("arxiv",)):
     search = MagicMock()
-    search.preflight.return_value = ["arxiv"]
+    search.preflight.return_value = list(preflight)
     search.search.return_value = SearchResult(
         papers=list(internet_papers), total_found=len(internet_papers), sources_searched=["arxiv"], query=QUERY,
     )
@@ -88,11 +89,27 @@ def _run(vault, zotero, model, internet_papers=(), summary_length="medium"):
     loader.return_value.get_search_config.return_value = SearchConfig(sources=["arxiv"], default_limit=10)
     loader.return_value.get_analysis_config.return_value = AnalysisConfig(summary_length=summary_length)
     llm = LLMConfig(provider="ollama", model="qwen2.5:7b-32k", host="localhost:11434")
-    with patch("prismarium.agents.search_agent.SearchAgent", return_value=search), \
-         patch("prismarium.utils.config.ConfigLoader", loader), \
-         patch("prismarium.agents.analysis_agent.config.get_llm_config", return_value=llm), \
-         patch.object(ChatLLM, "complete", new=lambda self, messages, **kw: model.complete(messages, **kw)):
-        return run_stream(stream.slug, vault, zotero, force=True)
+    return (
+        patch("prismarium.agents.search_agent.SearchAgent", return_value=search),
+        patch("prismarium.utils.config.ConfigLoader", loader),
+        patch("prismarium.agents.analysis_agent.config.get_llm_config", return_value=llm),
+        patch.object(ChatLLM, "complete", new=lambda self, messages, **kw: model.complete(messages, **kw)),
+    )
+
+
+def _run(vault, zotero, model, internet_papers=(), summary_length="medium", force=True, preflight=("arxiv",),
+         next_update=None):
+    stream = vault.create_stream(title="Molecules", query=QUERY)
+    if next_update:
+        vault.save_stream(stream.slug, next_update=next_update)
+    p1, p2, p3, p4 = _stubs(model, internet_papers, summary_length, preflight)
+    with p1, p2, p3, p4:
+        return run_stream(stream.slug, vault, zotero, force=force)
+
+
+def _records(vault, slug="molecules"):
+    folder = vault.root / ".vault-files" / "stream-runs" / slug
+    return sorted(folder.glob("*.json")) if folder.exists() else []
 
 
 def test_an_accepted_internet_paper_is_reported_with_a_summary_and_a_reason(vault):
@@ -185,3 +202,75 @@ def test_a_paper_that_could_not_be_added_to_the_collection_is_not_reported(vault
     assert result.papers_saved == 0 and result.accepted == []
     assert any("zotero is down" in e for e in result.errors)
     assert model.asked("concise summary") == []
+
+
+def test_a_run_writes_a_record_of_what_it_did_with_the_accepted_and_the_rejected_papers(vault):
+    first = _internet_paper()
+    second = _internet_paper(title="Graph neural networks for molecules in chemistry")
+    result = _run(vault, _zotero(), _Model(gate="1"), [first, second])
+
+    (path,) = _records(vault)
+    record = StreamRunRecord.model_validate_json(path.read_text(encoding="utf-8"))
+    assert (record.slug, record.query, record.forced, record.schema_version) == ("molecules", QUERY, True, 1)
+    assert record.started_at <= record.finished_at
+    assert record.result == result and [a.title for a in record.result.accepted] == [first.title]
+    assert record.rejected == [RejectedPaper(title=second.title, url="https://arxiv.org/abs/1")]
+
+
+def test_a_run_that_stops_because_no_source_answers_is_recorded_too(vault):
+    result = _run(vault, _zotero(), _Model(), [_internet_paper()], preflight=())
+
+    (path,) = _records(vault)
+    record = StreamRunRecord.model_validate_json(path.read_text(encoding="utf-8"))
+    assert record.result == result and "all sources failed preflight" in record.result.errors[0]
+
+
+def test_a_run_that_is_not_due_writes_no_record(vault):
+    from datetime import datetime, timedelta
+    _run(vault, _zotero(), _Model(), [_internet_paper()], force=False, next_update=datetime.now() + timedelta(days=1))
+
+    assert _records(vault) == []
+
+
+def test_every_run_gets_its_own_file_and_the_earlier_ones_are_left_as_they_were(vault):
+    zotero = _zotero()
+    _run(vault, zotero, _Model(), [_internet_paper()])
+    (first,) = _records(vault)
+    before = first.read_text(encoding="utf-8")
+
+    p1, p2, p3, p4 = _stubs(_Model(), [_internet_paper()])
+    with p1, p2, p3, p4:
+        run_stream("molecules", vault, zotero, force=True)
+
+    assert len(_records(vault)) == 2 and first.read_text(encoding="utf-8") == before
+
+
+def test_deleting_a_stream_keeps_its_records(vault):
+    _run(vault, _zotero(), _Model(), [_internet_paper()])
+    vault.delete_stream("molecules")
+
+    assert len(_records(vault)) == 1
+
+
+def test_a_record_that_cannot_be_written_is_an_error_in_the_result_and_does_not_fail_the_run(vault):
+    blocker = vault.root / ".vault-files" / "stream-runs"
+    blocker.parent.mkdir(parents=True, exist_ok=True)
+    blocker.write_text("a file where the folder should be")
+
+    result = _run(vault, _zotero(), _Model(), [_internet_paper()])
+
+    assert result.papers_saved == 1 and [a.key for a in result.accepted] == ["NEW1"]
+    assert any(e.startswith("run record not saved") for e in result.errors)
+
+
+def test_a_scheduled_run_keeps_its_accepted_papers_in_a_record(vault):
+    vault.create_stream(title="Molecules", query=QUERY)
+    p1, p2, p3, p4 = _stubs(_Model(summary="Scheduled summary."), [_internet_paper()])
+    scheduler = StreamScheduler(lambda: vault, lambda: _zotero(), lambda *a, **kw: None)
+    with p1, p2, p3, p4:
+        scheduler._tick()
+
+    (path,) = _records(vault)
+    record = StreamRunRecord.model_validate_json(path.read_text(encoding="utf-8"))
+    assert record.forced is False
+    assert [(a.title, a.summary) for a in record.result.accepted] == [(_internet_paper().title, "Scheduled summary.")]

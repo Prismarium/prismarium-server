@@ -5,8 +5,9 @@ from typing import Callable
 
 from prismarium.integrations.zotero import ZoteroClient
 from prismarium.services.dedup import build_index, find_duplicate
+from prismarium.services.stream_runs import save_run_record
 from prismarium.services.vault import VaultService
-from prismarium.storage.models.vault_models import AcceptedPaper, StreamRunResult
+from prismarium.storage.models.vault_models import AcceptedPaper, RejectedPaper, StreamRunRecord, StreamRunResult
 from prismarium.utils.text import significant_words
 
 
@@ -44,6 +45,20 @@ def run_stream(
     _slog.info("--- run start --- force=%s", force)
 
     stream = vault.get_stream(slug)
+    started_at = datetime.now()
+    rejected: list[RejectedPaper] = []
+
+    def _finish(result: StreamRunResult) -> StreamRunResult:
+        record = StreamRunRecord(
+            slug=slug, query=stream.query, forced=force, started_at=started_at, finished_at=datetime.now(),
+            result=result, rejected=rejected,
+        )
+        try:
+            save_run_record(vault.root, record)
+        except OSError as exc:
+            _log.warning("stream run record not saved: slug=%r: %s", slug, exc)
+            result.errors.append(f"run record not saved: {exc}")
+        return result
 
     _query_stems = significant_words(stream.query)
     _STEM_PREFILTER = 2
@@ -80,14 +95,14 @@ def run_stream(
 
     if not available:
         _slog.warning("all sources failed preflight — aborting")
-        return StreamRunResult(
+        return _finish(StreamRunResult(
             slug=slug,
             papers_found=0,
             papers_saved=0,
             sources_used=[],
             sources_skipped=skipped,
             errors=["all sources failed preflight"],
-        )
+        ))
 
     _slog.info("searching internet sources (limit=%s)", cfg.default_limit)
     result = agent.search(stream.query, sources=available, limit=cfg.default_limit)
@@ -186,6 +201,7 @@ def run_stream(
                 _slog.info("library %r → relevant=%s", lib_item.title, is_relevant)
                 if not is_relevant:
                     papers_skipped_llm += 1
+                    rejected.append(RejectedPaper(title=lib_item.title, url=lib_item.url))
                     continue
                 try:
                     zotero.add_item_to_collection(lib_item.key, collection_key)
@@ -246,6 +262,7 @@ def run_stream(
             _slog.info("internet %r → relevant=%s", paper.title, is_relevant)
             if not is_relevant:
                 papers_skipped_llm += 1
+                rejected.append(RejectedPaper(title=paper.title, url=paper.url))
                 continue
             try:
                 zotero.add_item_to_collection(library_item.key, collection_key)
@@ -290,7 +307,7 @@ def run_stream(
         next_update,
     )
 
-    return StreamRunResult(
+    return _finish(StreamRunResult(
         slug=slug,
         papers_found=len(result.papers) + library_papers_found,
         papers_saved=papers_saved,
@@ -299,4 +316,4 @@ def run_stream(
         sources_skipped=skipped,
         errors=errors,
         accepted=accepted,
-    )
+    ))

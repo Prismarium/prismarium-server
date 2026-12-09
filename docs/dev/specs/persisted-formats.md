@@ -1,11 +1,11 @@
 # Persisted formats and their schemas
 
 - **Status:** implemented
-- **Modules:** `schema_gov/__init__.py`, `schema_gov/versioning.py`, `schema_gov/registry.py`, `schema_gov/export.py`,, `storage/models/__init__.py`
+- **Modules:** `schema_gov/__init__.py`, `schema_gov/versioning.py`, `schema_gov/registry.py`, `schema_gov/export.py`, `storage/models/__init__.py`,
   `schema_gov/content.py`, `storage/type_registry.py`, `storage/schema_export.py`, `cli/commands/schema.py`,
   `storage/models/vault_models.py`
 - **Verified against code:** `main` at `76aa6fd`; read every module named above except the body of
-  `vault_models.py`, whose field tables are guarded by `tests/unit/docs/test_concept_fields.py`; checked against
+  `vault_models.py`, whose field tables are guarded by `tests/unit/docs/test_entity_fields.py`; checked against
   `tests/unit/schema_gov/`, `tests/unit/storage/` and `tests/unit/cli/`.
 
 ## Goal
@@ -43,7 +43,7 @@ earlier, and publish the current shape as JSON Schema so other tools can read th
 
 - **R8.** `prismarium schema export` writes one `<name>.schema.json` file for every registered type and for the
   chat's sub-document models (rich content, turn, tool call, thinking step, cited claim, inference claim, recall
-  reference, warrant, inline and asset media) into the `schemas/` folder of the repository, with sorted keys, and
+  reference, warrant, inline and asset media) and for the stream run record (see [Research streams](research-streams.md), R21) into the `schemas/` folder of the repository, with sorted keys, and
   reports how many it wrote. A file's name is the part of its key after the last dot.
 - **R9.** In an exported node schema `path` is not required: it is derived from where the file is stored, not part of
   its content.

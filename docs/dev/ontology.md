@@ -91,7 +91,8 @@ discovery.
 - A stream owns one collection, created on its first run, and does not create [Source](#source) nodes: that is a
   deliberate user action.
 - A run reports each paper it accepted with a model-written summary and the model's reason for why it matches the
-  query ([AcceptedPaper](data-models.md#acceptedpaper)). The report is not kept after the response.
+  query ([AcceptedPaper](data-models.md#acceptedpaper)). Every attempted run is also written to a record file under
+  `.vault-files/` ([StreamRunRecord](data-models.md#streamrunrecord)), which the program never deletes.
 - Behavior: [Research streams](specs/research-streams.md). Axioms 2, 4, 12, 13, 14.
 
 #### SearchCriteria

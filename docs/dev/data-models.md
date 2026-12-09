@@ -76,6 +76,33 @@ A paper a stream run added to the stream's collection, listed in the run result'
 | `summary` | str | The model's summary from the title and abstract, as long as `analysis.summary_length` asks; empty when the model gave none or the paper has no abstract |
 | `reason` | str | The model's explanation of why the paper matches the stream's query; empty when the model gave none or judged the paper not relevant |
 
+### StreamRunRecord
+
+What one stream run did, one JSON file per run under `.vault-files/stream-runs/<slug>/`. A versioned format: it is exported as `schemas/stream-run-record.schema.json`.
+
+#### Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `schema_version` | int | Version of the stored format |
+| `slug` | str | The stream |
+| `query` | str | The stream's query when the run happened |
+| `forced` | bool | Whether the run was started out of schedule |
+| `started_at`, `finished_at` | datetime | When the run began and ended |
+| `result` | `StreamRunResult` | The run's counts, sources, errors and `accepted` papers |
+| `rejected` | list[`RejectedPaper`] | The papers the relevance check rejected |
+
+### RejectedPaper
+
+A paper a run found and the relevance check rejected, listed in a run record.
+
+#### Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `title` | str | Paper title |
+| `url` | str \| None | Primary URL |
+
 ### Note
 
 #### Fields
