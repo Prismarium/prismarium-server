@@ -32,6 +32,9 @@ alternatives are in [ADR-023](../adr/ADR-023-slugs-and-forms.md).
 - **Preserved original.** A file kept exactly as it arrived when the user converted it into another primary form. It
   is not derived from the primary, so it cannot be remade: it is never overwritten by a conversion and not deleted when
   a rendition is.
+- **View.** Showing a form in a client with HTML tooling, without making a new file: an image, an SVG, a PDF in the
+  browser's viewport, a draw.io diagram in its viewer, Mermaid or formulas through a client library, HTML in a
+  sandboxed frame. A view is not a rendition.
 - **Text form.** The `.md` of a slug, when it has one, whether primary or a rendition. The indexers, search and chat
   read this and nothing else.
 
@@ -60,6 +63,14 @@ This is design. None of it is built beyond what "Today" says, and none of it has
 - Deleting a rendition never deletes the primary form or a preserved original. Deleting the node deletes everything.
 - Links that name the node are rewritten on rename, and on a move when they carry the folder.
 
+**Viewing**
+
+- The server sends a form as it is, and the client picks a viewer by extension. Only the forms that no client viewer
+  can show need a rendition to be seen.
+- The clients are the web UI and the desktop app, which loads the same UI, so a viewer is written once.
+- A view never runs a form's own scripts with the privileges of the app: an image or an SVG is shown as an image, HTML
+  and a diagram viewer in a sandboxed frame without access to the app's origin, and a PDF in the browser's own viewer.
+
 **Conversions are explicit**
 
 - Nothing converts automatically at intake in this stage. Intake stores what the user gives it, and the user says which
@@ -68,6 +79,10 @@ This is design. None of it is built beyond what "Today" says, and none of it has
 - A conversion is requested for one slug and runs from a registry of converters, the ones Prismarium and docu-craft
   provide: for example Markdown to HTML, PDF to Markdown, HTML to Markdown, an EPUB to its reader view, diagram source
   to an image. A conversion that cannot be done says why and changes nothing.
+- A converter runs where it can. Most run on the server (docu-craft, Python). For formats a browser can draw, a client
+  can run it in its webview: it views an SVG or a draw.io diagram, saves the picture as a PNG and uploads it as a
+  rendition of that slug. The server runs no browser, so these conversions need a client connected, and a rendition
+  made this way says which client made it and from which version of the primary.
 - A conversion to a rendition replaces an older rendition of the same extension. A conversion that makes a new primary
   form from a received file creates a new file, keeps the received one as a preserved original, and changes nothing
   else.
@@ -87,6 +102,11 @@ This is design. None of it is built beyond what "Today" says, and none of it has
   PDF or HTML companion when asked. Zotero import and the promotion of a chat attachment convert a PDF to Markdown
   without being asked ([Zotero access, import and promotion](zotero-import.md), R10 and R13).
 - There is no registry of converters. A `.drawio`, `.tex` or `.svg` companion is shown as a code block.
+- The UI has a viewer for an `.html` original only: a frame with `sandbox="allow-scripts"` and no same-origin access.
+  The route that sends an original, `GET /notes/{slug}/original`, sends the file as it is with its own content type
+  (`text/html`, `image/svg+xml`) and no `Content-Security-Policy`, `X-Content-Type-Options` or `Content-Disposition`,
+  so opening it directly runs its scripts in the app's origin (run, with an HTML and an SVG upload). That is in
+  [Known limitations](../known-limitations.md).
 
 The first three are in [Suspected bugs](../suspected-bugs.md).
 
@@ -103,7 +123,8 @@ The first three are in [Suspected bugs](../suspected-bugs.md).
 ## Non-goals
 
 Automatic conversion at intake. Converting a received file without the user asking. Editing renditions. Choosing
-converters for formats no standardized conversion covers; the user converts those by hand.
+converters for formats no standardized conversion covers; the user converts those by hand. A browser on the server
+for rendering without a client.
 
 ## Open questions
 
@@ -118,6 +139,9 @@ converters for formats no standardized conversion covers; the user converts thos
   are a different thing. The proposal is to say assets for the second and to retire companion.
 - **Bundles.** How the vault knows which files are the assets of a form, for example the images of an HTML page:
   by a naming convention for a folder beside the file, or by the form declaring them.
+- **Client-made renditions.** How a client uploads a rendition and how the server records it: a new route, or the
+  existing upload of a file. Whether a rendition is trusted any less than one the server made. Which formats the
+  clients view, and with which libraries.
 - **Stored renditions.** Whether a rendition made on demand is kept on disk, and where (next to the primary, or in
   `.vault-files/`), or made again each time. How staleness is told: modification times or a hash.
 - **Conversions that run without being asked today.** Zotero import and attachment promotion convert a PDF to

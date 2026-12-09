@@ -29,3 +29,14 @@ how.
 
 When this is designed, the three points go together: the trusted-proxy rule, a check on each process, and what
 binds to what.
+
+## Original files are served from the app's own origin, as they are
+
+`GET /notes/{slug}/original` sends an uploaded file as it is, with the content type of its extension and no
+`Content-Security-Policy`, `X-Content-Type-Options` or `Content-Disposition` header. An HTML or SVG original that
+contains a script runs it, with the app's origin, when someone opens that URL directly. The web UI avoids this for an
+HTML original by showing it in a frame with `sandbox="allow-scripts"` and no same-origin access, but the route itself
+does not. Reproduced with an HTML and an SVG upload through the route. It belongs with the access-control design above:
+who may upload, and what an upload may do, are decided there. Viewers for more formats
+([Slugs and forms](specs/slugs-and-forms.md)) must not rely on the route being safe.
+

@@ -24,8 +24,9 @@ A slug names a node, and the node is a set of **forms**, one file or bundle per 
 **preserved originals** kept as received. A form is a main file plus its assets and is handled as one. The indexers read
 the text form, the `.md`, whichever role it has.
 
-Conversions are explicit and on demand, from a registry of standardized converters. Nothing converts automatically at
-intake in this stage. The terms, rules and open questions are in the [Slugs and forms](../specs/slugs-and-forms.md)
+Conversions are explicit and on demand, from a registry of standardized converters. Most run on the server; for formats
+a browser can draw, a client can run one in its webview and upload the result as a rendition. A client can also **view**
+a form directly, with HTML tooling and without a new file. Nothing converts automatically at intake in this stage. The terms, rules and open questions are in the [Slugs and forms](../specs/slugs-and-forms.md)
 spec.
 
 These roles are separate from the node kinds Source (information from outside) and Note (self-authored material).
@@ -49,6 +50,9 @@ These roles are separate from the node kinds Source (information from outside) a
 - Something has to record which form is the primary, and how a bundle's assets are known. Both are open questions.
 - ADR-021's description of an `.html` file as a node with a companion `.md` no longer holds: both are forms of one slug.
 - Dashboards ([ADR-022](ADR-022-dashboards-as-mdd-files.md)) must fit the one-primary rule, which is an open question.
-- Converters depend on docu-craft for the formats it covers.
+- Converters depend on docu-craft for the formats it covers, and on a connected client for the ones that need a
+  browser to draw.
+- The route that sends an original sends it as it is from the app's own origin, which a viewer must not rely on; see
+  [Known limitations](../known-limitations.md).
 - Implementation is staged: reserve slugs and operate on whole nodes first, which fixes the known bugs; then record the
   primary and add the converter registry; then the explicit conversions in the UI.
