@@ -116,8 +116,16 @@ Tests are in `tests/unit/server/test_vault_routes_gaps.py` unless another file i
 
 - Two nodes with the same stem in different folders are reachable by the bare slug only as whichever the directory
   walk meets first (R4).
-- Renaming or moving a node leaves `[[old-name]]` links in other notes broken; the renderer reports them as broken
-  links.
+- Moving a node leaves links written with its folder (`dir--name`, `vault:/dir/name`) pointing at the old place, and
+  the renderer reports them as broken; bare `[[name]]` links keep working. A rename rewrites them (R11).
+- A slug is meant to hold several files in different forms (text, original, image, dashboard), but the code knows one
+  companion per Source or Note, so R9, R10 and R12 move and delete only that one. See
+  [Slugs and forms](slugs-and-forms.md) and [Suspected bugs](../suspected-bugs.md).
+- Creating a node checks only `.md` and `.sess` files for a free slug (R6), so a stray file with the same stem and
+  another extension becomes its companion.
+- ADR-021 describes an `.html` file as a node with a companion `.md`; this spec and the ontology describe the `.md` as
+  the node with an optional `.html` companion. The code resolves both; [Slugs and forms](slugs-and-forms.md) treats
+  both as forms of one slug.
 
 ## Related
 

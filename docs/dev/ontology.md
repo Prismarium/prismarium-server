@@ -67,6 +67,7 @@ The key separation:
 | [Note](#note) | Personal, editable synthesis: the intellectual layer |
 | [Chat](#chat) | Saved LLM session grounded in vault nodes |
 | [Claim](#claim) | Per-claim attribution node (`CitedClaimNode` or `InferenceNode`) on a chat turn |
+| [Dashboard](#dashboard) | Design: a `.mdd` file, Markdown with domain blocks that load live data |
 | [GraphNode](#graphnode) | Design: a vault node as a vertex of the knowledge graph. The code builds a graph of LLM-extracted entities instead |
 | [WikiLink](#wikilink) | `[[slug]]`: navigate to a vault node |
 | [Transclusion](#transclusion) | `![[slug]]`: embed a node's content inline |
@@ -75,6 +76,24 @@ The key separation:
 The chat's own internal flow, as nodes and edges (turns, tool calls, claims, thinking steps), is the
 [chat session graph](specs/chat-session-graph.md). It is distinct from the knowledge graph.
 Each entity's fields are in [Data models](data-models.md#entity-fields).
+
+### Names and forms
+
+A **slug** is the name of a node: its file name without the extension, with the folders in front of it written with
+`--` when needed (`papers--smith2020`). It names a place, not a file. The same slug holds several **forms** of one
+thing, told apart by extension: a hand-written note's `.md` and its HTML view, a diagram's text and its image, LaTeX
+and its PDF, an EPUB and its reader view. A form is a main file plus its assets, handled as one.
+
+Exactly one form is the **primary form**: the one that is edited and is authoritative. The others are **renditions**
+derived from it on demand, or **preserved originals** kept exactly as received, which cannot be remade. The text
+indexers read the `.md`, whichever role it has. Conversions are explicit and on demand; nothing converts at intake
+automatically yet. The primary, renditions and preserved originals are about the files of one slug, and are separate
+from the node kinds Source and Note.
+
+The full terms, the rules and the open questions are in [Slugs and forms](specs/slugs-and-forms.md), and the decision
+in [ADR-023](adr/ADR-023-slugs-and-forms.md). The code knows one companion file per slug, so renaming, moving and
+deleting a node leaves its other files behind and creating a node can adopt a stray one; both are in
+[Suspected bugs](suspected-bugs.md). Dashboards are not built.
 
 ### Discovery
 
@@ -273,6 +292,16 @@ resolve to. How claims are produced, validated and checked is specified in [Chat
 [ADR-017](adr/ADR-017-claim-attribution-and-footnote-model.md) and
 [ADR-019](adr/ADR-019-persisted-format-governance-and-migrations.md). Axioms 5, 16.
 
+#### Dashboard
+
+A **Dashboard** is a `.mdd` file, Markdown
+with fenced blocks, each block a first-party type (recent items, stream
+findings, vault stats) that loads its own data and shows progress or an error. The welcome page is the built-in root
+dashboard; users add their own anywhere in the vault. It is a design: no `.mdd` file is read, and no block type exists
+in the code. It is not indexed by the knowledge graph or search, because those take `.md` files. Whether it is a node
+of its own or a form of another slug is open ([Slugs and forms](specs/slugs-and-forms.md)). See
+[Dashboards](specs/dashboards.md) and [ADR-022](adr/ADR-022-dashboards-as-mdd-files.md).
+
 #### GraphNode
 
 The ontology's idea of a vault node as a vertex of the knowledge graph is a design. The code does not model vault
@@ -364,7 +393,7 @@ Rules that are always true. Not preferences — invariants.
 
 9. **DSL links stay valid.** A node's slug changes only when it is renamed, and a rename rewrites every link to the old slug in the vault, so no link is left broken.
 
-10. **Every `Source` has a `.md`; the companion is optional.** The `.md` is always created (manually or via docu-craft). It is what the knowledge graph indexer indexes and what DSL links point to. The companion (`.pdf`, `.html`, `.svg`, …) is the original rich format for human reading.
+10. **Every `Source` has a `.md`; the companion is optional.** The `.md` is always created (manually or via docu-craft). It is what the knowledge graph indexer indexes and what DSL links point to. The companion (`.pdf`, `.html`, `.svg`, …) is the original rich format for human reading. See [Names and forms](#names-and-forms).
 
 11. **A `Source` imported from Zotero has a `zotero_key`.** The key is the permanent back-link to the `ZoteroItem`. A `Source` made by hand (`POST /notes/sources`) has none.
 

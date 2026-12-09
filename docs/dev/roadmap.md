@@ -18,6 +18,40 @@ active feature work, not "is this usable yet." Core pipeline:
 
 ---
 
+## Next, in order
+
+The order of the next work, and why. Each step names what it depends on.
+
+1. **Forge upgrade tests of the whole app.** Nothing merged since `v0.4.1` has run on a real deployment: the bug-fix
+   series, the stricter configuration loading (an invalid file now refuses to start), the removal of the review
+   pipeline and the stream run records. They are tested together on a clean baseline, before a large refactor is
+   stacked on top. Before the upgrade:
+   - an image of current `main` is needed, because the chart still points at `0.4.1`;
+   - the configuration is checked against the new loader (`prismarium status` and `prismarium serve` refuse an invalid
+     file, `chat.provider = "anthropic"` is refused, and `[output]` and the auto-save keys are ignored);
+   - the vault is backed up.
+
+   After it: a smoke test (the server starts, `GET /status`, a manual stream run returns `accepted` and writes a record
+   under `.vault-files/stream-runs/`, chat, a Zotero import), and a read-only scan of the vault for the cases in
+   [Suspected bugs](suspected-bugs.md): files with a node's stem that are not its companion, and nodes with several
+   files. Findings are fixed before the next step.
+2. **Tests for the vault's operations, in parallel with step 1.** Through the real entry points, against a real vault,
+   for create, resolve, rename, move and delete with a companion and with links to the node. They pin the behavior
+   that must survive the refactor. Cases where the code is wrong today are not pinned: their tests are written as the
+   intended behavior and arrive with the fix in step 3, each checked to fail on the old code.
+3. **Slugs and forms, stage 1** ([Slugs and forms](specs/slugs-and-forms.md)). One unit answers which files belong to a
+   slug, and create, rename, move and delete use it. This fixes the stray file adopted by a new node, the files left
+   behind, and the links that carry the folder after a move. It changes no route and no stored file, so an existing
+   vault needs no migration. The vault is backed up before it reaches Forge. One pull request.
+4. **Slugs and forms, stage 2.** Recording which form is primary, the registry of converters, explicit conversions in
+   the UI, and client-made renditions. It waits for the open questions in the spec: how the primary is recorded, where
+   a dashboard sits, the word companion, and bundles.
+5. **Welcome page and dashboards** ([Welcome page](specs/welcome-page.md), [Dashboards](specs/dashboards.md)). They
+   depend on the `.mdd` extension being handled by the vault tree and the open and save routes, and on the run records,
+   which exist.
+
+---
+
 ## Phase 1 — Enhanced Analysis
 
 - Better comparative analysis and trend detection across papers
@@ -87,17 +121,24 @@ integration path exists.
 ## Phase 4 — Zotero & Library
 
 - Scheduled stream updates (cron-based, not just on-demand)
-- **Welcome page: what's new** — the server-managed welcome page (`GET /home`) shows recent notes, sources and
-  chats, recently added Zotero bookmarks, and what streams found since the user last looked: the papers each run
-  accepted, a short summary of each, why it matches the stream's query and, once Phase 5's author analysis is used
-  for it, who wrote it. This replaces the planned email newsletter. Every run reports each accepted paper with a
-  summary and a reason and keeps them in a record file; what is missing is the page, and a route to read the records.
+- **Welcome page: what's new** — the welcome page (`GET /home`) is the built-in root dashboard (next item). It shows
+  recent notes, sources and chats and what streams found in the last 7 days: the papers each run accepted, a short
+  summary of each and why it matches the stream's query. This replaces the planned email newsletter. Every run already
+  reports each accepted paper with a summary and a reason and keeps them in a record file; what is missing is the page.
   Spec: [Welcome page](specs/welcome-page.md).
-- **Customizable dashboards** — the welcome page becomes the default dashboard. A dashboard is a vault node (a new
-  node type, stored as YAML) made of widgets from a registry of server-approved types. The user can reorder, hide and
-  configure widgets, add approved ones, keep several dashboards and reset the default; editing the default saves the
-  user's own copy. Plugins that add widgets wait for a trust model (see [known limitations](known-limitations.md)).
-  Not designed yet.
+- **Slugs and forms** — a slug names a node that holds several forms: exactly one primary form, renditions made on
+  demand (an HTML view, a diagram's image, a PDF from LaTeX, an EPUB's reader view) and preserved originals of what
+  arrived rendered; a form can be a main file plus its assets. Conversions are explicit and standardized, and nothing
+  converts automatically at intake yet. Staged: first reserve slugs and make rename, move and delete act on the whole
+  node (this fixes the suspected bugs about stray files and left-behind files), then record the primary form and add a
+  registry of converters, then the explicit conversions in the UI. Not built. Spec:
+  [Slugs and forms](specs/slugs-and-forms.md); decision: [ADR-023](adr/ADR-023-slugs-and-forms.md).
+- **Dashboards** — a dashboard is a `.mdd` file: Markdown with fenced blocks, each block a first-party type from a
+  server registry (recent items, stream findings, vault stats) that loads on its own with progress and error
+  display. The user adds dashboards anywhere in the vault; the welcome page is the built-in one and is not editable.
+  Plugins that add block types wait for a trust model (see [known limitations](known-limitations.md)), and a Zotero
+  block belongs to a Zotero plugin. Not built; implementation follows the Forge upgrade tests of the whole app.
+  Spec: [Dashboards](specs/dashboards.md); decision: [ADR-022](adr/ADR-022-dashboards-as-mdd-files.md).
 - Better collection hierarchy management
 - Mendeley, EndNote, RefWorks integration
 
