@@ -12,7 +12,7 @@ from datetime import datetime
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
 from prismarium.agents.analysis_agent import AnalysisAgent, _parse_confidence
-from prismarium.storage.models.agent_models import PaperMetadata, AnalysisResult, PaperSummary
+from prismarium.storage.models.agent_models import PaperMetadata
 from prismarium.utils.config import LLMConfig
 
 
@@ -42,7 +42,6 @@ class TestAnalysisAgent(unittest.TestCase):
             published_date=None,
             arxiv_id=None,
             doi=None,
-            connected_papers_url=None,
             journal=None,
             volume=None,
             issue=None,
@@ -59,31 +58,6 @@ class TestAnalysisAgent(unittest.TestCase):
     # on the agent's own instance -- the agent routes every LLM call through
     # self._chat_llm (prismarium.services.chat_llm.ChatLLM), so this is the one
     # seam that matters regardless of provider (ollama/llama_cpp/openrouter).
-    def test_analyze_papers(self):
-        """Test paper analysis functionality."""
-        with patch.object(self.analysis_agent._chat_llm, 'complete', return_value='Summary of the paper.'):
-            papers = [self.sample_paper]
-            result = self.analysis_agent.analyze(papers)
-
-        self.assertIsInstance(result, AnalysisResult)
-        self.assertEqual(len(result.summaries), 1)
-        self.assertEqual(result.author_count, 2)
-        self.assertIsInstance(result.summaries[0], PaperSummary)
-
-    def test_summarize_paper_structure(self):
-        """Test paper summary structure."""
-        with patch.object(self.analysis_agent._chat_llm, 'complete', return_value='Summary of the paper.'):
-            summary = self.analysis_agent._summarize_paper(self.sample_paper)
-
-        self.assertIsInstance(summary, PaperSummary)
-        self.assertEqual(summary.title, self.sample_paper.title)
-        self.assertEqual(summary.authors, self.sample_paper.authors)
-        self.assertEqual(summary.abstract, self.sample_paper.abstract)
-        self.assertIsInstance(summary.summary, str)
-        self.assertIsInstance(summary.key_findings, list)
-        self.assertIsInstance(summary.methodology, str)
-        self.assertIsInstance(summary.connected_papers_url, str)
-
     def test_ollama_integration_success(self):
         """Test successful LLM integration."""
         with patch.object(
@@ -133,19 +107,6 @@ class TestAnalysisAgent(unittest.TestCase):
         self.assertEqual(kwargs['temperature'], 0.2)
         self.assertEqual(kwargs['max_tokens'], 42)
         self.assertEqual(kwargs['timeout'], 7)
-
-    def test_extract_key_findings(self):
-        """Test key findings extraction."""
-        text_with_findings = "The results show significant improvements. Key findings indicate better performance."
-        text_without_findings = "This is a simple text without specific indicators."
-
-        findings1 = self.analysis_agent._extract_key_findings(text_with_findings)
-        findings2 = self.analysis_agent._extract_key_findings(text_without_findings)
-
-        self.assertIsInstance(findings1, list)
-        self.assertIsInstance(findings2, list)
-        self.assertTrue(len(findings1) > 0)
-        self.assertTrue(len(findings2) > 0)
 
 
 class TestParseConfidence(unittest.TestCase):

@@ -60,7 +60,6 @@ The key separation:
 | [Stream](#stream) | Named, persistent search subscription |
 | [SearchCriteria](#searchcriteria) | Query and source filters for a stream |
 | [PaperMetadata](#papermetadata) | Raw search result from any source (transient) |
-| [PaperSummary](#papersummary) | LLM-analyzed paper with key findings |
 | [SmartTag](#smarttag) | Auto-applied label derived from paper content (design) |
 | [ZoteroItem](#zoteroitem) | Bookmark: "we know this paper exists" |
 | [ZoteroCollection](#zoterocollection) | Stream acceptance journal: papers a stream's LLM gate approved |
@@ -72,8 +71,6 @@ The key separation:
 | [WikiLink](#wikilink) | `[[slug]]`: navigate to a vault node |
 | [Transclusion](#transclusion) | `![[slug]]`: embed a node's content inline |
 | [Citation](#citation) | `[[@citekey]]`: reference a Source |
-| [LiteratureReviewReport](#literaturereviewreport) | Output of the full review pipeline |
-| [Job](#job) | Async literature review task (server side) |
 
 The chat's own internal flow, as nodes and edges (turns, tool calls, claims, thinking steps), is the
 [chat session graph](specs/chat-session-graph.md). It is distinct from the knowledge graph.
@@ -121,18 +118,8 @@ discarded. `BookMetadata` plays the same role for books (`openlibrary`, `googleb
 The Zotero library is not a `SearchAgent` source. The stream runner searches the library itself and handles the
 results as ZoteroItems, which go through the same relevance check as papers found on the internet.
 
-Produced by `SearchAgent.search()`; passed to `AnalysisAgent` to produce a [PaperSummary](#papersummary) during a
-review. Screening and the per-candidate pipeline: [Source discovery](specs/source-discovery.md),
+Produced by `SearchAgent.search()`. Screening and the per-candidate pipeline: [Source discovery](specs/source-discovery.md),
 [Research streams](specs/research-streams.md).
-
-#### PaperSummary
-
-A **PaperSummary** is a [PaperMetadata](#papermetadata) enriched by `AnalysisAgent` through an LLM call: a summary,
-key findings and a methodology description. Summaries are collected into an `AnalysisResult` that feeds `ReportAgent`
-to produce a [LiteratureReviewReport](#literaturereviewreport). It is an in-memory intermediate, never stored on
-its own.
-
-Designed, not built: a PaperSummary per item during stream runs. It is produced only by `POST /review`.
 
 #### SmartTag
 
@@ -328,24 +315,6 @@ text is taken as the citekey, so it renders as a broken citation, on purpose. Ci
 last name and the year (`vaswani2017`), or the first word of the title when there is no author
 ([Zotero import](specs/zotero-import.md)). Axiom 6.
 
-### Review
-
-#### LiteratureReviewReport
-
-A **LiteratureReviewReport** is the output of `POST /review`: `SearchAgent`, then `AnalysisAgent`, then
-`ReportAgent`. It is a structured Markdown document with an executive summary, per-paper summaries, key findings and
-a bibliography. It is written to `{output.directory}/literature_review_<topic>.md` and rendered in the job result. It
-is a file, not a [Note](#note) (Axiom 3). Produced from [PaperSummary](#papersummary)s; tracked by a [Job](#job).
-See [Literature review](specs/literature-review.md). It is a legacy prototype: its summarizing is meant to be
-reused for what streams found on the [welcome page](specs/welcome-page.md).
-
-#### Job
-
-A **Job** is the server-side task that tracks one `POST /review` run. The pipeline is synchronous and can take
-minutes, so the server runs it in a `ThreadPoolExecutor` and returns a `job_id` at once; the client polls
-`GET /review/{job_id}` until the job is done. Jobs are in memory and do not survive a restart. On completion a job
-holds a [LiteratureReviewReport](#literaturereviewreport) written to a file.
-
 ---
 
 ## Mechanics
@@ -356,7 +325,6 @@ holds a [LiteratureReviewReport](#literaturereviewreport) written to a file.
 | **Per-candidate pipeline** | ① collection check (already in this stream?) → ② bookmark (add to Zotero library if new) → ③ LLM relevance gate (title + abstract vs stream.query) → ④ add to stream's collection |
 | **Library search** | `ZoteroClient.search_items(query)` — queries the Zotero library before (or in parallel with) internet sources; results already have enriched metadata; used as a cheap first pass |
 | **Vault import** | `POST /zotero/import/{key}` → `ZoteroItem` + PDF (from Zotero, else fetched from the item's URL or DOI) → `Source` (.md + companion) |
-| **Literature review** | topic → `SearchAgent` → `AnalysisAgent` → `ReportAgent` → `LiteratureReviewReport`, written to a file and rendered in the job result (not saved as a `Note`; see Axiom 3) |
 | **DSL rendering** | markdown body → resolve `WikiLink` / `Transclusion` / `Citation` → HTML (server-side, before display) |
 | **Knowledge graph indexing** | any vault write → `KnowledgeGraphService.mark_stale()` → background re-index of the entity graph (see [GraphNode](ontology.md#graphnode)) |
 | **Excerpt** | pinning or unpinning turns in a chat regenerates that chat's single Excerpt `Note` (ADR-015); `POST /chats/{slug}/attachments/promote` turns an attachment into a `Note` |
@@ -379,7 +347,7 @@ Rules that are always true. Not preferences — invariants.
 
 2. **Streams expand, never contract.** Each run adds items to the `ZoteroCollection`. Nothing is removed from a prior run.
 
-3. **A `LiteratureReviewReport` is a file, not a `Note`.** A review writes its report to `{output.directory}/literature_review_<topic>.md` and renders it in the job result. It is not added to the vault; copying it in is the user's choice.
+3. *Retired.* It concerned the literature review report, which no longer exists. Numbers are kept so that references to the other axioms stay valid.
 
 4. **Stream runs write to Zotero, not to the vault.** The `ZoteroCollection` is the canonical store for stream papers. Vault `Source` nodes only come from deliberate import (`POST /zotero/import/{key}`). Do not auto-populate the vault from stream runs.
 
@@ -414,7 +382,5 @@ Rules that are always true. Not preferences — invariants.
 Concepts that belong to the domain and are defined here, but whose code support is partial or missing:
 
 - **SmartTag** — defined in the ontology; not applied during stream runs or import.
-- **PaperSummary per stream item** — produced by the literature review; not generated per item during stream runs.
-- **`AnalysisAgent` confidence persistence** — `confidence_score` is computed during search and not saved to `ZoteroItem` or `Source` frontmatter.
-- **Async rewrite** — `PrismariumCoordinator` and the agents are synchronous; `ThreadPoolExecutor` offloads blocking I/O.
+- **Async rewrite** — the agents are synchronous; `ThreadPoolExecutor` offloads blocking I/O.
 - **Encryption at rest** — vault files are plaintext; `fscrypt`, `gocryptfs` and `age` are deferred.

@@ -13,7 +13,6 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 from typing import Optional
-from urllib.parse import quote
 
 import requests
 
@@ -110,5 +109,4 @@ def _to_paper_metadata(paper: SemanticScholarPaper) -> Optional[PaperMetadata]:
         issue=None,
         pages=None,
         arxiv_id=None,
-        connected_papers_url=f"https://www.connectedpapers.com/search?q={quote(title)}",
     )

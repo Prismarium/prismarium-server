@@ -19,8 +19,7 @@ Zotero while it is unreachable is not queued for later.
   succeeds. Importing the module starts nothing; the monitor starts on first use.
 - **R2.** A change of state calls every registered callback with the new state; a callback that raises is logged and
   does not stop the others or the monitor.
-- **R3.** `GET /health` and `GET /status` report `online`. `prismarium status` reports it. A literature review that
-  needs an internet source refuses to start while offline (see [Literature review](literature-review.md), R4).
+- **R3.** `GET /health` and `GET /status` report `online`. `prismarium status` reports it.
 
 **Retrying**
 
@@ -50,5 +49,4 @@ detecting a partial outage such as a source that is down while the internet is u
 
 ## Related
 
-[Zotero access, import and promotion](zotero-import.md), [Research streams](research-streams.md),
-[Literature review](literature-review.md).
+[Zotero access, import and promotion](zotero-import.md), [Research streams](research-streams.md).

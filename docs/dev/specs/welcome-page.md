@@ -51,5 +51,4 @@ roadmap and not designed.
 
 ## Related
 
-[Status, logs and the home page](operations.md), [Research streams](research-streams.md),
-[Literature review](literature-review.md) (the legacy summarizer this would reuse), [Roadmap](../roadmap.md).
+[Status, logs and the home page](operations.md), [Research streams](research-streams.md), [Roadmap](../roadmap.md).

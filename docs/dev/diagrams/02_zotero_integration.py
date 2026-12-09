@@ -3,7 +3,7 @@
 Run: .venv/bin/python docs/dev/diagrams/02_zotero_integration.py
 
 Two views in one HTML file (sidebar navigator):
-  - Client hierarchy  : ClassMap — ZoteroClient (pyzotero-backed) and its agent
+  - Client hierarchy  : ClassMap — ZoteroClient (pyzotero-backed)
   - Connection states : StateMap — online / offline
 
 Requires sysatlas >= 0.3.0 (ClassMap + StateMap with C4 routing).
@@ -33,19 +33,16 @@ OUT = Path(__file__).with_suffix(".html")
 c = ClassMap(title="prismarium — Zotero client hierarchy")
 
 c.cls("ZoteroClient",    kind="class",      label="ZoteroClient (pyzotero)")
-c.cls("ZoteroAgent",     kind="class",      label="ZoteroAgent")
 
 c.method("ZoteroClient",  "from_config", params=["cfg"],         return_type="ZoteroClient", is_static=True)
-c.method("ZoteroClient",  "save_items",  params=["items: list"], return_type="list[str]")
+c.method("ZoteroClient",  "add_paper",   params=["paper"],       return_type="ZoteroItem")
 c.method("ZoteroClient",  "get_collections", return_type="list")
 c.method("ZoteroClient",  "get_all_items",   return_type="list")
 c.method("ZoteroClient",  "search_items",    params=["q: str"],   return_type="list")
 c.method("ZoteroClient",  "find_by_identifier", params=["doi", "title"], return_type="ZoteroItem | None")
 
 c.attribute("ZoteroClient",   "config",  type="ZoteroAPIConfig")
-c.method("ZoteroAgent",       "search_papers", params=["query: str"], return_type="list")
 
-c.relate("ZoteroAgent",    "ZoteroClient",   kind="composition",  label="search/cache layer")
 
 # ── View 2: Connection state machine ──────────────────────────────────────────
 s = StateMap(title="prismarium — Zotero connection states")

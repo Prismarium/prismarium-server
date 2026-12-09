@@ -557,34 +557,6 @@ class ZoteroClient:
             logger.error(f"Failed to add item {item_key} to collection {collection_key}: {e}")
             return False
 
-    def save_items(self, items: List[Dict[str, Any]],
-                   collection_key: Optional[str] = None) -> List[str]:
-        """Save a batch of already-Zotero-shaped item dicts, optionally
-        assigning each to a collection. Returns the created item keys;
-        per-item failures are logged and skipped rather than failing the
-        whole batch."""
-        created_keys: List[str] = []
-        for item_data in items:
-            try:
-                item_key = self.create_item(item_data)
-                if item_key:
-                    created_keys.append(item_key)
-                    logger.info(f"Successfully saved item: {item_key}")
-                    if collection_key:
-                        try:
-                            self.add_item_to_collection(item_key, collection_key)
-                            logger.info(f"Added item to collection {collection_key}: {item_key}")
-                        except Exception as e:
-                            logger.warning(f"Failed to add item to collection {collection_key}: {e}")
-                else:
-                    logger.error(f"Failed to save item '{item_data.get('title', 'Unknown')}'")
-            except Exception as e:
-                logger.error(f"Failed to save item '{item_data.get('title', 'Unknown')}': {e}")
-                continue
-
-        logger.info(f"Save operation complete: {len(created_keys)}/{len(items)} items saved successfully")
-        return created_keys
-
     # ── Client information ────────────────────────────────────────────────────
 
     @property

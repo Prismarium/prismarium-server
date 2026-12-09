@@ -12,7 +12,7 @@ Usage:
 
     client = ZoteroClient.from_config(config)
     items = client.get_items()
-    client.save_items(items, collection_key="research_stream_key")
+    client.add_item_to_collection(items[0].key, "research_stream_key")
 """
 
 from .client import ZoteroClient, ZoteroClientError

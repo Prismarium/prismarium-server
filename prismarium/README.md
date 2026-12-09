@@ -15,5 +15,4 @@ The Python package behind `prismarium serve`. For how the processes fit together
 | `schema_gov/` | Versioned persisted formats and their migrations |
 | `cli/` | The `prismarium` command (Click) |
 | `utils/` | Configuration loading, text helpers, vault path helpers |
-| `coordinator.py` | The one-off literature review pipeline |
 | `connectivity.py` | The online/offline monitor |

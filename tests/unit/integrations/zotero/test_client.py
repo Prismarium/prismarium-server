@@ -1,7 +1,7 @@
 """Unit tests for the consolidated Zotero Web API client (client.py) --
 the logic added/ported during the Stack A/Stack B consolidation (2026-07-28):
 check_web_api_reachable, status(), find_by_identifier(), ensure_collection(),
-get_pdf_bytes(), add_paper(), save_items(). pyzotero's Zotero() constructor
+get_pdf_bytes(), add_paper(). pyzotero's Zotero() constructor
 does no network I/O (verified: purely local credential storage), so these
 tests build a real ZoteroClient and replace its underlying pyzotero object
 (._client) with a MagicMock to control API responses without a real network.
@@ -366,26 +366,3 @@ def test_add_paper_raises_on_failure():
     paper = _FakePaper(title="T", authors=[])
     with pytest.raises(Exception):
         c.add_paper(paper)
-
-
-# ── save_items ─────────────────────────────────────────────────────────────
-
-def test_save_items_creates_and_assigns_collection():
-    c = _client()
-    c._client.create_items.return_value = {"successful": {"0": {"key": "K1", "version": 1}}}
-    c._client.item.return_value = {"data": {"collections": []}}
-    keys = c.save_items([{"itemType": "journalArticle", "title": "T"}], collection_key="COLL1")
-    assert keys == ["K1"]
-
-
-def test_save_items_continues_after_one_failure():
-    c = _client()
-    c._client.create_items.side_effect = [
-        {"successful": {}},  # first item fails
-        {"successful": {"0": {"key": "K2", "version": 1}}},  # second succeeds
-    ]
-    keys = c.save_items([
-        {"itemType": "journalArticle", "title": "Fails"},
-        {"itemType": "journalArticle", "title": "Succeeds"},
-    ])
-    assert keys == ["K2"]

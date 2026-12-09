@@ -8,7 +8,7 @@ runs before/without a live server), `reload-config` (diffs config on disk
 against what's loaded and reloads only the affected subsystems), and `auth
 hash-password` (bootstraps server.auth.password_hash before any server/
 password exists).
-Everything else — literature review, research streams, Zotero duplicates/
+Everything else — research streams, Zotero duplicates/
 stats/status — is API-only now
 (see docs/wiki/reference/cli.md's "Moved to the API" section for the exact routes).
 """
@@ -132,7 +132,7 @@ def status(verbose: bool):
     if connectivity.is_online:
         click.echo("  ✅ Internet: reachable")
     else:
-        click.echo("  ⚠️  Internet: offline (stream updates and reviews unavailable)")
+        click.echo("  ⚠️  Internet: offline (stream updates unavailable)")
 
     # 1. Configuration
     config = None
@@ -162,7 +162,6 @@ def status(verbose: bool):
             click.echo(f"  ✅ Config loaded: {config_path}")
             if verbose:
                 click.echo(f"     LLM:    {config.get('llm.provider', 'ollama')} / {config.get('llm.model', 'qwen2.5:7b-32k')}")
-                click.echo(f"     Output: {config.get('output.directory', './outputs')}")
                 click.echo(f"     Zotero: {'credentials set' if config.has_zotero_credentials() else 'no credentials'}")
         except Exception as exc:
             click.echo(f"  ❌ Config error: {exc}")

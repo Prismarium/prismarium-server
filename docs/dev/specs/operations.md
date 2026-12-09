@@ -17,7 +17,7 @@ part is healthy, what it logged, and a first page that is useful when the vault 
 **Status**
 
 - **R1.** `GET /status` returns, in one object: `online`; `config` as `{ok, error}`; `pending_jobs`, the number of
-  review and duplicate-detection jobs that are pending or running; `knowledge_graph` (the indexer's status, see
+  duplicate-detection jobs that are pending or running; `knowledge_graph` (the indexer's status, see
   [Knowledge-graph indexer](knowledge-graph-indexer.md), R15); `chroma` (the semantic index's status); `vault` with
   its root and the number of notes, sources, chats and streams; `zotero`; `llm_backend`; `resources` and
   `processes` from the supervisor; and `chat_config` with the provider, model and pool.

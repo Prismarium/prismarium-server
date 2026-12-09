@@ -159,7 +159,6 @@ def _to_paper_metadata(summary: PubMedSummaryResult, abstract: str) -> Optional[
         issue=summary.issue,
         pages=summary.pages,
         arxiv_id=None,
-        connected_papers_url=None,
     )
 
 

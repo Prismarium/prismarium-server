@@ -12,7 +12,6 @@ active feature work, not "is this usable yet." Core pipeline:
 | Academic validation + confidence scoring | ✅ Done |
 | LLM relevance assessment (Ollama) | ✅ Done |
 | Duplicate detection | ✅ Done |
-| Literature review report (`POST /review`) | Legacy prototype, API only; its summarizing is to be reused for the welcome page |
 | Research Streams | ✅ Done |
 | Zotero Web API client (Web API only, everywhere — no local Desktop API path) | ✅ Done |
 | Academia.edu, ResearchGate, JSTOR/Web of Science, grey literature | 🚫 Not planned — no reliable API for any of them, see Phase 3 |
@@ -92,8 +91,7 @@ integration path exists.
   chats, recently added Zotero bookmarks, and what streams found since the user last looked: the papers each run
   accepted, a short summary of each, why it matches the stream's query and, once Phase 5's author analysis is used
   for it, who wrote it. This replaces the planned email newsletter. It needs a record of each stream run, which does
-  not exist yet; the summarizing code of the legacy `POST /review` pipeline is the starting point, and the name
-  "review" is to be retired. Spec: [Welcome page](specs/welcome-page.md).
+  not exist yet. Spec: [Welcome page](specs/welcome-page.md).
 - **Customizable dashboards** — the welcome page becomes the default dashboard. A dashboard is a vault node (a new
   node type, stored as YAML) made of widgets from a registry of server-approved types. The user can reorder, hide and
   configure widgets, add approved ones, keep several dashboards and reset the default; editing the default saves the
@@ -106,19 +104,10 @@ integration path exists.
 
 ## Phase 5 — Analytics & Visualization
 
-- **✅ Author Analysis / Research Directory — done 2026-08-02.**
-  `ReportAgent.analyze_authors()`/`.create_research_directory()` build a
-  per-author profile (paper count, specialization keywords from titles/key
-  findings, key publications ranked by `analysis_confidence`) and render it
-  as a Markdown section, opt-in via `POST /review`'s `include_authors`
-  flag. Scope cut deliberately from the original sketch: **no institutional
-  affiliation** — no search source Prismarium indexes captures it anywhere in
-  the pipeline (`PaperMetadata`/`PaperSummary` both lack it), and guessing
-  it from an LLM reading the abstract risked fabricating exactly the kind
-  of detail an academic tool shouldn't invent. `map_collaboration_networks`
-  (co-authorship/network analysis) stays unbuilt, a separate increment —
-  see below. Not meant to be a standalone report — it's an enrichment step
-  that could feed the stream newsletter in Phase 4, once that exists.
+- **Author analysis** — a per-author profile (paper count, specialization keywords, key publications) was built for
+  the old literature review report and removed with it. It is to come back as an enrichment of the welcome page's
+  "what's new": who wrote the papers a stream found. No institutional affiliation: no source Prismarium indexes
+  captures it, and guessing it from an abstract would risk inventing it.
 - **ConnectedPapers integration** — auto-generate links using DOI/arXiv ID/Semantic Scholar URL for citation network visualization. ConnectedPapers has no public API, but direct URL construction works
 - Citation network analysis
 - Author intelligence (extended): collaboration networks, research trajectories, institution mapping — builds on the author-analysis MVP above
@@ -148,7 +137,7 @@ are separate, not-yet-started work.
   exists to build/test them on — not a port of the old WSL2-aware code.
 - **Web client (PWA)** — ✅ Done. SvelteKit static build with `@vite-pwa/sveltekit` (manifest + Workbox service worker), served alongside `prismarium serve` at `/app`. On Android, iOS, and macOS, users install it from the browser ("Add to home screen") and it runs as a standalone app — own icon, no browser chrome, appears in the app launcher. No store, no fee, no review. Remote access (outside the home LAN) is covered by the zone-based deployment model — see [deployment-models.md](../wiki/setup/deployment-models.md) and ADR-011 — rather than Tailscale specifically.
 - Shared research projects and multi-user Zotero group support
-- Distributed processing for large-scale reviews
+- Distributed processing for large-scale searches
 
 ---
 

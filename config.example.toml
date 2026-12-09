@@ -26,11 +26,6 @@ library_id = ""          # Your library ID (user ID or group ID)
 # library_id_env = "ZOTERO_LIBRARY_ID"  # or: name of an env var holding it instead (takes priority over library_id)
 library_type = "user"    # "user" or "group"
 
-# Literature reviews: check Zotero for duplicates and save the papers they keep into a collection named for the topic
-auto_save_papers = false
-auto_save_collection = "Prismarium Discoveries"   # used when the topic is empty
-min_confidence_for_save = 0.5                     # save only papers with at least this confidence score
-
 # Search Configuration with Quality-Based Source Management
 [search]
 default_limit = 10
@@ -93,10 +88,6 @@ has_native_reasoning = true    # false advertises THINK: to this model (weak/loc
 [retrieval]
 embedding_model = "nomic-embed-text"  # Ollama model used for vault embeddings
 ollama_base_url = "http://localhost:11434"
-
-# Output Configuration
-[output]
-directory = "./outputs"  # Directory for generated reports
 
 # Analysis Configuration
 [analysis]

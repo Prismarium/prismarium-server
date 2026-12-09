@@ -156,5 +156,4 @@ def _to_paper_metadata(article: IEEEXploreArticle) -> Optional[PaperMetadata]:
         issue=article.issue,
         pages=f"{article.start_page}-{article.end_page}" if article.start_page and article.end_page else None,
         arxiv_id=None,
-        connected_papers_url=None,
     )

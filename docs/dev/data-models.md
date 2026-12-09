@@ -6,7 +6,7 @@ Prismarium uses **Pydantic v2** for all internal data models. Every API response
 
 | File | Models |
 |------|--------|
-| `storage/models/agent_models.py` | `PaperMetadata`, `BookMetadata`, `SearchResult`, `CoordinatorResult` |
+| `storage/models/agent_models.py` | `PaperMetadata`, `BookMetadata`, `SearchResult` |
 | `storage/models/zotero_models.py` | `ZoteroItem`, `ZoteroCreator`, `ZoteroTag`, `ZoteroCollection`, `ZoteroSearchQuery` |
 | `storage/models/vault_models.py` | Vault nodes (`Note`, `Source`, `Stream`, `StreamStatus`, `RefreshFrequency`) and the chat session graph (`Chat`, `TurnNode`, `ToolCallNode`, `ThinkingNode`, `CitedClaimNode`/`InferenceNode`, `MediaNode`) — see [Chat Session Graph](#chat-session-graph) below and `docs/dev/specs/chat-session-graph.md` for the full design |
 | `storage/models/api_response_models.py` | `OpenLibraryResponse`, `SemanticScholarResponse`, `GoogleBooksResponse`, `ArXivEntry`, `LLMRelevanceResult` |
@@ -250,67 +250,6 @@ Computed properties, not stored: `authors` (list of author names), `first_author
 | `volume` | str \| None | Volume number |
 | `issue` | str \| None | Issue number |
 | `pages` | str \| None | Page range |
-| `connected_papers_url` | str \| None | Connected Papers exploration URL |
-| `confidence_score` | float \| None | Academic confidence score the search gave this paper, 0 to 1 (set by `SearchAgent`) |
-
-### PaperSummary
-
-#### Fields
-
-| Field | Type | Description |
-|---|---|---|
-| `title` | str | Paper title |
-| `authors` | list[str] | Author names |
-| `abstract` | str | Original abstract |
-| `summary` | str | AI-generated concise summary |
-| `key_findings` | list[str] | Key contributions extracted by the LLM |
-| `methodology` | str | Research methodology description |
-| `url` | str | Paper URL |
-| `analysis_confidence` | float \| None | 0.0–1.0 score for the LLM analysis quality |
-| `processing_time` | float \| None | Seconds taken to analyse |
-| `connected_papers_url` | str \| None | Connected Papers exploration URL |
-
-### LiteratureReviewReport
-
-#### Fields
-
-| Field | Type | Description |
-|---|---|---|
-| `title` | str | Report title |
-| `content` | str | Full formatted report in Markdown |
-| `summary_count` | int | Number of papers summarised |
-| `bibliography` | list[str] \| None | Bibliography entries |
-| `executive_summary` | str \| None | Short overview |
-| `metadata` | `ReportMetadata` | Generation timestamp, query, sources used, timing |
-| `export_formats` | list[str] | Available export formats; defaults to `["markdown"]` |
-
-##### ReportMetadata fields
-
-| Field | Type | Description |
-|---|---|---|
-| `search_query` | str | Original search query |
-| `sources_used` | list[str] | Academic sources queried (arxiv, semanticscholar, etc.) |
-| `papers_analyzed` | int | Number of papers that went through `AnalysisAgent` |
-| `total_processing_time` | float \| None | Wall-clock seconds for the full pipeline |
-| `search_time` | float \| None | Seconds spent in the search phase |
-| `analysis_time` | float \| None | Seconds spent in the analysis phase |
-| `report_time` | float \| None | Seconds spent generating the report |
-| `generation_timestamp` | datetime | When the report was generated |
-| `prismarium_version` | str | Prismarium version that produced it; defaults to `0.1.0-mvp` |
-
-### Job
-
-#### Fields
-
-| Field | Type | Description |
-|---|---|---|
-| `job_id` | str | UUID assigned at creation |
-| `status` | str | `pending` \| `running` \| `done` \| `error` |
-| `papers_analyzed` | int | Papers that completed analysis |
-| `authors_found` | int | Unique authors across all analyzed papers |
-| `output_file` | str | Path to the saved `.md` report file |
-| `content_html` | str | HTML-rendered report content (for the UI) |
-| `errors` | list[str] | Any errors encountered during the run |
 
 ### WikiLink
 
@@ -397,7 +336,7 @@ collection = ZoteroCollection(
 ### `PaperMetadata`
 
 Required fields: `title`, `authors`, `abstract`, `source`, `url`  
-Optional: `doi`, `arxiv_id`, `journal`, `volume`, `issue`, `pages`, `published_date`, `pdf_url`, `connected_papers_url`, `confidence_score`
+Optional: `doi`, `arxiv_id`, `journal`, `volume`, `issue`, `pages`, `published_date`, `pdf_url`
 
 ### `BookMetadata`
 
@@ -414,31 +353,6 @@ SearchResult(
     sources_searched=["arxiv", "semanticscholar"],
     query="neural networks",
     timestamp=datetime.now()
-)
-```
-
-### `CoordinatorResult`
-
-Returned by `PrismariumCoordinator.run_review()`:
-
-```python
-CoordinatorResult(
-    success=True,
-    papers_analyzed=12,
-    authors_found=8,
-    output_file="./outputs/review.md",
-    total_duration=142.3,
-    pipeline_metadata={
-        "papers_found": 20,
-        "papers_discarded": 5,
-        "papers_relevant": 15,
-        "papers_existing": 3,
-        "papers_new": 12,
-        "saved_to_zotero": 10,
-        ...
-    },
-    errors=[],
-    warnings=[]
 )
 ```
 

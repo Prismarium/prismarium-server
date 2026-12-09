@@ -1,15 +1,12 @@
 """
-Analysis Agent - Analyzes and summarizes academic papers using LLM.
+Analysis Agent - asks the language model about papers: relevance to a topic, and whether two records are the same work.
 """
 
 import logging
 import threading
-from typing import List
-from datetime import datetime
 import time
 
 from ..utils.config import config
-from ..storage.models.agent_models import PaperMetadata, PaperSummary, AnalysisResult
 from ..storage.models.api_response_models import LLMRelevanceResult, LLMIdentityResult
 from ..services import resource_lock
 from ..services.chat_llm import ChatLLM
@@ -54,87 +51,6 @@ class AnalysisAgent:
                 temperature=temperature, max_tokens=max_tokens, timeout=timeout,
             )
 
-    def analyze(self, papers: List[PaperMetadata]) -> AnalysisResult:
-        """
-        Analyze papers and generate summaries.
-
-        Args:
-            papers: List of paper metadata from SearchAgent
-
-        Returns:
-            AnalysisResult with summaries and metadata
-        """
-        summaries = []
-        processing_times = []
-
-        for paper in papers:
-            start_time = time.time()
-            summary = self._summarize_paper(paper)
-            processing_time = time.time() - start_time
-
-            processing_times.append(processing_time)
-            summaries.append(summary)
-
-        # Extract unique authors
-        all_authors = []
-        for paper in papers:
-            all_authors.extend(paper.authors)
-        unique_authors = list(set(all_authors))
-
-        # Calculate average processing time
-        avg_processing_time = sum(processing_times) / len(processing_times) if processing_times else 0
-
-        # Generate top authors (most frequent)
-        author_counts = {}
-        for author in all_authors:
-            author_counts[author] = author_counts.get(author, 0) + 1
-        top_authors = sorted(author_counts.keys(), key=lambda x: author_counts[x], reverse=True)[:10]
-
-        return AnalysisResult(
-            summaries=summaries,
-            author_count=len(unique_authors),
-            total_papers=len(papers),
-            avg_processing_time=avg_processing_time,
-            analysis_timestamp=datetime.now(),
-            top_authors=top_authors,
-            common_themes=[]  # TODO: Implement theme extraction
-        )
-
-    def _summarize_paper(self, paper: PaperMetadata) -> PaperSummary:
-        """
-        Summarize a single paper using Ollama.
-
-        Args:
-            paper: Paper metadata from SearchAgent
-
-        Returns:
-            PaperSummary with key findings, methodology, results
-        """
-        start_time = time.time()
-
-        # Try to get enhanced summary from Ollama
-        enhanced_summary = self._get_ollama_summary(paper.title, paper.abstract)
-
-        # Extract key findings and methodology
-        summary_text = enhanced_summary or paper.abstract
-        key_findings = self._extract_key_findings(summary_text)
-        methodology = self._extract_methodology(summary_text)
-
-        processing_time = time.time() - start_time
-
-        return PaperSummary(
-            title=paper.title,
-            authors=paper.authors,
-            abstract=paper.abstract,
-            summary=enhanced_summary or (paper.abstract[:500] + '...' if len(paper.abstract) > 500 else paper.abstract),
-            key_findings=key_findings,
-            methodology=methodology,
-            url=paper.url,
-            connected_papers_url=paper.connected_papers_url or f"https://www.connectedpapers.com/search?q={paper.title.replace(' ', '%20')}",
-            analysis_confidence=0.8 if enhanced_summary else 0.5,
-            processing_time=processing_time
-        )
-
     def _log_ollama(self, op: str, elapsed_ms: float, error: str | None = None, **kw) -> None:
         if error:
             _ollama_log.warning("op=%s model=%s elapsed_ms=%.0f error=%s", op, self.model, elapsed_ms, error)
@@ -167,20 +83,6 @@ Provide a clear, academic summary focusing on the main contribution and signific
             elapsed_ms = (time.monotonic() - t0) * 1000
             self._log_ollama("summarize", elapsed_ms, error=str(e))
             return ""
-
-    def _extract_key_findings(self, text: str) -> List[str]:
-        """Extract key findings from summary text."""
-        # Simple extraction for MVP - could be enhanced with NLP
-        if "findings" in text.lower() or "results" in text.lower():
-            return [text.split('.')[0] + '.']
-        return ['Key findings extracted from analysis']
-
-    def _extract_methodology(self, text: str) -> str:
-        """Extract methodology information from summary text."""
-        # Simple extraction for MVP - could be enhanced with NLP
-        if "method" in text.lower() or "approach" in text.lower():
-            return "Methodology identified in analysis"
-        return "Methodology analysis from abstract"
 
     def assess_relevance(self, paper_title: str, paper_abstract: str, topic: str) -> LLMRelevanceResult:
         """

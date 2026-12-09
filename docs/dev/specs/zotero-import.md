@@ -1,7 +1,7 @@
 # Zotero access, import and promotion
 
 - **Status:** implemented
-- **Modules:** `server/zotero_routes.py`, `integrations/zotero/client.py`, `integrations/zotero/__init__.py`
+- **Modules:** `server/zotero_routes.py`, `integrations/zotero/client.py`, `integrations/zotero/__init__.py`, `storage/models/zotero_models.py`
 - **Verified against code:** `main` at `d16891d`; read `server/zotero_routes.py`, the attachment routes in
   `server/app.py`, and the read methods of `integrations/zotero/client.py`, and checked against
   `tests/unit/server/test_zotero_routes.py` and `tests/unit/server/test_chat_route.py`. No real Zotero library was

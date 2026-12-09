@@ -103,7 +103,6 @@ def _parse_entry(entry) -> Optional[PaperMetadata]:
             url=f"https://arxiv.org/abs/{validated.id}",
             pdf_url=validated.pdf_url,
             published_date=validated.published[:10],  # YYYY-MM-DD
-            connected_papers_url=f"https://www.connectedpapers.com/search?q={quote(validated.title)}",
             doi=None,
             # arXiv isn't stored anywhere else on this model, but is a real,
             # recognized venue -- needed so SearchAgent's centralized

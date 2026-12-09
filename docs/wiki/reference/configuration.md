@@ -44,9 +44,6 @@ vault_root = ""                  # empty = ~/prismarium-vault
 api_key = ""                     # or api_key_env = "ZOTERO_API_KEY"
 library_id = ""                  # or library_id_env = "ZOTERO_LIBRARY_ID"
 library_type = "user"            # "user" | "group"
-auto_save_papers = false         # reviews check Zotero for duplicates and save the papers they keep
-auto_save_collection = "Prismarium Discoveries"   # when the review topic is empty; otherwise the topic names the collection
-min_confidence_for_save = 0.5    # save only papers with at least this confidence score (0 to 1)
 
 [search]
 default_limit = 10               # 1–1000
@@ -98,9 +95,6 @@ extraction_concurrency = 3
 max_entities = 15                # per chunk
 max_relationships = 20           # per chunk
 max_output_fraction = 0.25       # share of the context window reserved for output
-
-[output]
-directory = "./outputs"        # where POST /review writes its report; created when missing
 
 [analysis]
 summary_length = "medium"        # "short" | "medium" | "long" | "detailed"

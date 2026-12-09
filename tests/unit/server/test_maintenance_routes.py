@@ -1,8 +1,4 @@
-"""Unit tests for GET /maintenance/deduplicate/{job_id} -- particularly the
-job-store type check, since _jobs is shared with /review (whose entries are
-plain dicts, not DedupJobState). Passing a review job_id to this endpoint
-must 404, not raise AttributeError from job.model_dump() on a dict.
-"""
+"""Unit tests for GET /maintenance/deduplicate/{job_id}."""
 from unittest.mock import MagicMock
 
 import pytest
@@ -25,15 +21,6 @@ def _item(key, doi):
 
 def test_unknown_job_id_returns_404():
     resp = client.get("/maintenance/deduplicate/does-not-exist")
-    assert resp.status_code == 404
-
-
-def test_review_job_id_returns_404_not_500(monkeypatch):
-    import prismarium.server.app as app_mod
-    # A /review job stores a plain dict, not DedupJobState -- passing its
-    # job_id to the dedup-specific status route must 404 cleanly.
-    monkeypatch.setitem(app_mod._jobs, "review-job-1", {"status": "pending", "papers_analyzed": 0})
-    resp = client.get("/maintenance/deduplicate/review-job-1")
     assert resp.status_code == 404
 
 

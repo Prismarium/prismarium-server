@@ -7,24 +7,14 @@ All tests in this directory are automatically skipped when dependencies are abse
 
 | Dependency | Required for |
 |---|---|
-| Internet access (arxiv reachable) | All stream tests, review flow |
-| Ollama at `localhost:11434` | Review flow, source evaluation |
+| Internet access (arxiv reachable) | All stream tests |
+| Ollama at `localhost:11434` | Source evaluation |
 | `ZOTERO_API_KEY` + `ZOTERO_LIBRARY_ID` (or configured in `~/.config/prismarium/config.toml`) | Zotero collection creation checks |
 
 Prismarium only talks to Zotero via its Web API — there is no local Zotero
 Desktop dependency (see ADR-008's follow-up).
 
 ## Test files
-
-### `test_review_flow.py`
-
-Full literature review via the API: search → analysis → output file.
-
-| Test | What it verifies |
-|---|---|
-| `test_review_produces_output_file` | `POST /review` completes and writes an `.md` output file |
-
----
 
 ### `test_stream_flow.py`
 

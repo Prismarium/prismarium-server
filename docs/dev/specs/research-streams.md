@@ -1,7 +1,7 @@
 # Research streams
 
 - **Status:** implemented
-- **Modules:** `services/stream_runner.py`, `server/streams_routes.py`
+- **Modules:** `services/stream_runner.py`, `server/streams_routes.py`, `agents/analysis_agent.py`
 - **Verified against code:** `main` at `0447989`; read `stream_runner.py`, `streams_routes.py`,
   `search_agent.py` and `analysis_agent.py`, and checked against the tests listed below
 
@@ -81,7 +81,7 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
   [SmartTag](../ontology.md#smarttag) is not built.
 - Writing to the vault. Sources enter the vault only by deliberate import
   (`POST /zotero/import/{key}`).
-- Per-paper summaries during a run. Those belong to the literature review.
+- Per-paper summaries and reasons during a run: not done yet; see the [welcome page](welcome-page.md).
 
 ## Interfaces
 
@@ -89,7 +89,7 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
 |---|---|
 | `POST /streams`, `GET /streams`, `GET /streams/{slug}`, `GET /streams/{slug}/view`, `PATCH /streams/{slug}`, `DELETE /streams/{slug}`, `POST /streams/{slug}/run?force=` | the API |
 | `streams/<slug>.yaml` | storage |
-| `search.sources`, `search.default_limit`, `search.min_confidence_score`, `analysis.nltk_dedup_sensitivity` | configuration |
+| `search.sources`, `search.default_limit`, `search.min_confidence_score`, `analysis.nltk_dedup_sensitivity`, `llm.max_concurrent_inferences` (how many model calls the analysis agent makes at once) | configuration |
 | WebSocket progress and `vault_change` messages | UI updates |
 
 ## Acceptance
