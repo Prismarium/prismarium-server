@@ -100,7 +100,7 @@ max_relationships = 20           # per chunk
 max_output_fraction = 0.25       # share of the context window reserved for output
 
 [output]
-directory = "./outputs"        # where POST /review writes its report; Prismarium does not create it
+directory = "./outputs"        # where POST /review writes its report; created when missing
 
 [analysis]
 summary_length = "medium"        # "short" | "medium" | "long" | "detailed"

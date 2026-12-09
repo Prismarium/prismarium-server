@@ -336,7 +336,8 @@ A **LiteratureReviewReport** is the output of `POST /review`: `SearchAgent`, the
 `ReportAgent`. It is a structured Markdown document with an executive summary, per-paper summaries, key findings and
 a bibliography. It is written to `{output.directory}/literature_review_<topic>.md` and rendered in the job result. It
 is a file, not a [Note](#note) (Axiom 3). Produced from [PaperSummary](#papersummary)s; tracked by a [Job](#job).
-See [Literature review](specs/literature-review.md).
+See [Literature review](specs/literature-review.md). It is a legacy prototype: its summarizing is meant to be
+reused for what streams found on the [welcome page](specs/welcome-page.md).
 
 #### Job
 

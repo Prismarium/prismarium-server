@@ -76,8 +76,7 @@ podman exec prismarium prismarium status --verbose
 ```
 
 A literature review (`POST /review`) writes its report to `outputs/` under the working directory, `/data/outputs`
-in this setup. Prismarium does not create that directory, and a review fails at its last step if it is missing, so
-create it first (`podman exec prismarium mkdir -p /data/outputs`).
+in this setup. Prismarium creates the directory when it writes the report.
 
 Open `http://<host>:8766/app` in a browser. A newly created vault is empty. Indexing and research
 streams run in the background and take a long time.

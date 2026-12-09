@@ -12,7 +12,7 @@ active feature work, not "is this usable yet." Core pipeline:
 | Academic validation + confidence scoring | ✅ Done |
 | LLM relevance assessment (Ollama) | ✅ Done |
 | Duplicate detection | ✅ Done |
-| Literature review report generation | ✅ Done |
+| Literature review report (`POST /review`) | Legacy prototype, API only; its summarizing is to be reused for the welcome page |
 | Research Streams | ✅ Done |
 | Zotero Web API client (Web API only, everywhere — no local Desktop API path) | ✅ Done |
 | Academia.edu, ResearchGate, JSTOR/Web of Science, grey literature | 🚫 Not planned — no reliable API for any of them, see Phase 3 |
@@ -88,13 +88,17 @@ integration path exists.
 ## Phase 4 — Zotero & Library
 
 - Scheduled stream updates (cron-based, not just on-demand)
-- **"What's new" stream newsletter** — when `prismarium streams update` finds new
-  papers for a stream, generate a digest ("newsletter") of what's new: the
-  papers found, why they're relevant to the stream's query, and (once Phase 5's
-  author analysis exists) who wrote them and why that might matter. This is
-  the actual delivery mechanism the author-analysis work in Phase 5 is for —
-  author analysis isn't meant to be a standalone report, it's an enrichment
-  step feeding this newsletter.
+- **Welcome page: what's new** — the server-managed welcome page (`GET /home`) shows recent notes, sources and
+  chats, recently added Zotero bookmarks, and what streams found since the user last looked: the papers each run
+  accepted, a short summary of each, why it matches the stream's query and, once Phase 5's author analysis is used
+  for it, who wrote it. This replaces the planned email newsletter. It needs a record of each stream run, which does
+  not exist yet; the summarizing code of the legacy `POST /review` pipeline is the starting point, and the name
+  "review" is to be retired. Spec: [Welcome page](specs/welcome-page.md).
+- **Customizable dashboards** — the welcome page becomes the default dashboard. A dashboard is a vault node (a new
+  node type, stored as YAML) made of widgets from a registry of server-approved types. The user can reorder, hide and
+  configure widgets, add approved ones, keep several dashboards and reset the default; editing the default saves the
+  user's own copy. Plugins that add widgets wait for a trust model (see [known limitations](known-limitations.md)).
+  Not designed yet.
 - Better collection hierarchy management
 - Mendeley, EndNote, RefWorks integration
 

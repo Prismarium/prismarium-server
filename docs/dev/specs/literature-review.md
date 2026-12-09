@@ -1,6 +1,6 @@
 # Literature review
 
-- **Status:** implemented
+- **Status:** deprecated. A legacy prototype, reachable only through the API.
 - **Modules:** `coordinator.py`, `agents/analysis_agent.py`, `agents/report_agent.py`, `storage/models/agent_models.py`
 - **Verified against code:** `main` at `d16891d`; read `coordinator.py`, the `/review` routes and `_run_review` in
   `server/app.py`, `agents/report_agent.py`, and `assess_relevance` and `analyze` in `agents/analysis_agent.py`,
@@ -8,9 +8,18 @@
 
 ## Goal
 
-Given a topic, search the academic sources, keep the papers that are about it, summarize them, and produce one
-Markdown report the researcher can read and keep. A review is a one-off job; the standing equivalent is a
-[research stream](research-streams.md).
+A one-off topic scan, from before research streams existed: given a topic, collect papers from the academic
+sources, keep the ones a language model judges to be about it, summarize each from its abstract, and write one
+Markdown report that lists them.
+
+It is not an academic literature review. It reads titles and abstracts, never a paper's full text, and checks
+nothing in the papers. The only thing a paper is judged against is the topic string in the request: there are no
+inclusion criteria and no research question.
+
+No client calls it: the CLI has no review command, and neither the web UI nor the desktop app uses `POST /review`.
+The supported way to follow a topic is a [research stream](research-streams.md). The summarizing code is meant to be
+reused for what streams found on the [welcome page](welcome-page.md), and the name "review" is to be retired; see the
+[roadmap](../roadmap.md).
 
 ## Requirements
 
@@ -54,7 +63,11 @@ Markdown report the researcher can read and keep. A review is a one-off job; the
 - **R11.** The report is Markdown: a title, an executive summary, the methodology (query, sources, number of papers,
   date, time per paper), one section per paper (authors, summary, key findings, methodology, a Connected Papers
   link, the analysis confidence), the top five authors, an analysis summary, and a bibliography. With
-  `include_authors` a per-author research directory is appended.
+  `include_authors` a per-author research directory is appended. The executive summary only states the number of
+  papers and of authors. A paper's key findings are the first sentence of its summary when the summary mentions
+  "findings" or "results", and otherwise the fixed text "Key findings extracted from analysis"; its methodology is
+  always one of two fixed phrases ("Methodology identified in analysis" when the summary mentions "method" or
+  "approach", otherwise "Methodology analysis from abstract"). Nothing is extracted from the paper.
 - **R12.** The job's result is `done` with the counts when the report was written, and `error` with the messages
   otherwise. An exception anywhere in the pipeline is caught and becomes an `error`.
 
@@ -89,6 +102,10 @@ Searching the vault (that is [Search](search.md)), keeping the papers in the vau
 
 ## Known gaps
 
+- The executive summary, and each paper's key findings and methodology, are placeholders and not analysis (R11). The
+  report does not compare or synthesize papers; its footer says that themes and author networks are future work.
+- Relevance is judged from the title and abstract against the topic string alone (R6).
+- No client uses the routes, and the name "review" promises more than the report delivers.
 
 ## Related
 

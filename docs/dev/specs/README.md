@@ -24,7 +24,8 @@ not argue for a decision (that is an ADR). It links to both.
 | [Vault and nodes](vault-and-nodes.md) | implemented; read, with tests |
 | [Vault sync](sync.md) | implemented (server side) |
 | [Zotero access, import and promotion](zotero-import.md) | implemented |
-| [Literature review](literature-review.md) | implemented |
+| [Literature review](literature-review.md) | deprecated; a legacy prototype, API only |
+| [Welcome page](welcome-page.md) | draft; the page exists in basic form, the rest is design |
 | [Source discovery and validation](source-discovery.md) | implemented |
 | [Duplicate detection](deduplication.md) | implemented |
 | [Rendering, citations and untrusted content](rendering-and-safety.md) | implemented |

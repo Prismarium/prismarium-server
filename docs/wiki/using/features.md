@@ -84,9 +84,11 @@ See [Research Streams](streams.md).
 Zotero stays your reference library; Prismarium adds papers to it and can import items into the
 vault as sources. See [Zotero](zotero.md).
 
-## Literature review
+## Literature review (legacy)
 
-`POST /review` runs a one-off review on a topic and returns a job to poll.
+`POST /review` runs a one-off topic scan and returns a job to poll. It predates research streams, nothing in the
+user interface calls it, and it is going to be replaced; see the [roadmap](../../dev/roadmap.md). It is not an
+academic review: it reads titles and abstracts only.
 
 ```bash
 curl -X POST http://127.0.0.1:8765/review \
@@ -99,15 +101,16 @@ The request takes `topic`, and optionally `sources`, `limit` and `include_author
 per-author section). The job runs these steps:
 
 1. Search the configured sources. This needs an internet connection.
-2. Ask the LLM whether each paper is relevant to the topic, and keep the relevant ones.
+2. Ask the LLM whether each paper, from its title and abstract, is relevant to the topic, and keep the relevant ones.
 3. Check your Zotero library for duplicates and save the papers the review keeps to a collection named for the
    topic. This only happens when `sources.zotero.auto_save_papers` is on, which it is not by default.
-4. Analyze each remaining paper: key findings, methodology, contribution, limitations.
-5. Generate a Markdown report: summary, per-paper summaries, themes and gaps, recommendations,
-   and optionally an author directory.
+4. Summarize each remaining paper from its abstract.
+5. Generate a Markdown report: the number of papers and authors, one section per paper, the top authors, a
+   bibliography, and optionally an author directory. Each paper's key-findings and methodology lines are short
+   generic text and not analysis, and the report does not compare papers.
 
 The report is written to `{output.directory}/literature_review_<topic>.md` (default `./outputs`, relative to
-the server's working directory, and the directory must already exist) and rendered in the job result. It is
+the server's working directory; the directory is created when it is missing) and rendered in the job result. It is
 not added to the vault.
 
 The job reports `status`, `papers_analyzed`, `authors_found`, `output_file`, `content_html` and
