@@ -721,7 +721,7 @@ def list_models():
     are NOT interchangeable here despite both being "local providers"
     elsewhere (chat_llm.py's _resolve_base_url): plain Ollama exposes its
     own /api/tags ({"models": [{"name": ...}]}), but llama_cpp here means
-    llama-swap (see /opt/llama-swap on anvil/forge), which only speaks the
+    llama-swap (see /opt/llama-swap on the host that runs it), which only speaks the
     OpenAI-compatible /v1/models ({"data": [{"id": ...}]}) -- llama-swap has
     no /api/tags at all (found live: 404, silently degraded to
     models=[current], hiding the picker entirely since it never renders for

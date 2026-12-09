@@ -1,7 +1,7 @@
 # OpenRouter free-tier models vs. the FOOTNOTES_JSON protocol
 
 Context: switching local dev's `[chat]` provider from local llama-swap
-(`qwen2.5-3b`) to OpenRouter/`gpt-4o-mini`, matching forge's deployed config,
+(`qwen2.5-3b`) to OpenRouter/`gpt-4o-mini`, matching the deployed config,
 after live testing on the chat-schema-v3 PR surfaced qwen2.5-3b unreliably
 following ADR-017's citation protocol (marker text with no backing
 `FOOTNOTES_JSON` trailer at all). Before committing to `gpt-4o-mini` as a
@@ -235,7 +235,7 @@ the harness could actually distinguish the two cases.
    434s for a single reply on the free tier, close to the 180s per-call
    timeout on two of three calls it needed to make. Not a serious option
    even before considering correctness.
-4. Local dev's config stays on OpenRouter/`gpt-4o-mini`, matching forge — no
+4. Local dev's config stays on OpenRouter/`gpt-4o-mini`, matching the deployed config — no
    change resulting from this study. This was mainly a due-diligence check
    before committing to a paid dependency for local dev, not a search that
    was expected to find a free replacement.

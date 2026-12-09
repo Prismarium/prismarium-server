@@ -54,6 +54,6 @@ These roles are separate from the node kinds Source (information from outside) a
   browser to draw.
 - The route that sends an original sends it as it is from the app's own origin, which a viewer must not rely on; see
   [Known limitations](../known-limitations.md).
-- The order of the work, and what comes before it (the Forge upgrade tests), is in the [roadmap](../roadmap.md).
+- The order of the work, and what comes before it (the upgrade tests on a real deployment), is in the [roadmap](../roadmap.md).
 - Implementation is staged: reserve slugs and operate on whole nodes first, which fixes the known bugs; then record the
   primary and add the converter registry; then the explicit conversions in the UI.

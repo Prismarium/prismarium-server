@@ -1,6 +1,6 @@
 # Dashboards
 
-- **Status:** draft. Nothing here is built. Implementation follows the Forge upgrade tests of the whole app.
+- **Status:** draft. Nothing here is built. Implementation follows the upgrade tests of the whole app on a real deployment.
 - **Verified against code:** not verified; the facts about today's code are in [ADR-022](../adr/ADR-022-dashboards-as-mdd-files.md)
   and the [welcome page](welcome-page.md) spec.
 
