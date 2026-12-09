@@ -11,10 +11,10 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | Routes (by path) | 91/91 (100%) |
 | Configuration keys | 46/46 (100%) |
 | Modules | 81/81 (100%) |
-| Acceptance rows with a test (fully) | 262/262 (100%) |
-| Acceptance rows with a test (partly) | 0/262 (0%) |
-| Acceptance rows with no test | 0/262 (0%) |
-| Requirements with an Acceptance row | 270/270 (100%) |
+| Acceptance rows with a test (fully) | 264/264 (100%) |
+| Acceptance rows with a test (partly) | 0/264 (0%) |
+| Acceptance rows with no test | 0/264 (0%) |
+| Requirements with an Acceptance row | 272/272 (100%) |
 
 ## Requirements and their tests, by specification
 
@@ -32,7 +32,7 @@ A name appearing in a spec shows that the spec talks about it, not that it descr
 | [operations](specs/operations.md) | 11 | 11 | 0 | 0 |
 | [persisted-formats](specs/persisted-formats.md) | 10 | 10 | 0 | 0 |
 | [rendering-and-safety](specs/rendering-and-safety.md) | 12 | 12 | 0 | 0 |
-| [research-streams](specs/research-streams.md) | 15 | 15 | 0 | 0 |
+| [research-streams](specs/research-streams.md) | 17 | 17 | 0 | 0 |
 | [search](specs/search.md) | 15 | 15 | 0 | 0 |
 | [source-adapters](specs/source-adapters.md) | 14 | 14 | 0 | 0 |
 | [source-discovery](specs/source-discovery.md) | 12 | 12 | 0 | 0 |

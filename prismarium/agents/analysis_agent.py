@@ -15,6 +15,14 @@ _ollama_log = logging.getLogger("prismarium.ollama")
 
 _CONFIDENCE_MAP = {"HIGH": 0.9, "MEDIUM": 0.6, "LOW": 0.3}
 
+# analysis.summary_length -> (what to ask for, max tokens, timeout seconds)
+_SUMMARY_LENGTHS = {
+    "short": ("one sentence", 100, 30),
+    "medium": ("2-3 sentences", 200, 30),
+    "long": ("4-6 sentences", 350, 60),
+    "detailed": ("7-10 sentences", 600, 60),
+}
+
 
 def _parse_confidence(token: str) -> float:
     """Maps the LLM's HIGH/MEDIUM/LOW confidence label to a float, matching
@@ -61,8 +69,11 @@ class AnalysisAgent:
             op, self.model, elapsed_ms, f" {extra}" if extra else "",
         )
 
-    def _get_ollama_summary(self, title: str, abstract: str) -> str:
-        prompt = f"""Analyze this research paper and provide a concise summary in 2-3 sentences:
+    def summarize(self, title: str, abstract: str, length: str = "medium") -> str:
+        """A summary of the paper from its title and abstract, as long as `length` (an analysis.summary_length
+        value) asks for. Empty when the model gives no answer."""
+        sentences, max_tokens, timeout = _SUMMARY_LENGTHS[length]
+        prompt = f"""Analyze this research paper and provide a concise summary in {sentences}:
 
 Title: {title}
 
@@ -72,7 +83,7 @@ Provide a clear, academic summary focusing on the main contribution and signific
 
         t0 = time.monotonic()
         try:
-            text = self._call_llm(prompt, temperature=0.3, max_tokens=200, timeout=30)
+            text = self._call_llm(prompt, temperature=0.3, max_tokens=max_tokens, timeout=timeout)
             elapsed_ms = (time.monotonic() - t0) * 1000
             if text is not None:
                 self._log_ollama("summarize", elapsed_ms)

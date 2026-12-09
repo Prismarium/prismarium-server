@@ -16,6 +16,7 @@ COMMON = set(V.VaultNodeBase.model_fields)
 # (entity, heading regex, model, may omit the common vault-node fields)
 CASES = [
     ("Stream", r"^Fields$", V.Stream, True),
+    ("AcceptedPaper", r"^Fields$", V.AcceptedPaper, False),
     ("Note", r"^Fields$", V.Note, True),
     ("Source", r"^Fields$", V.Source, True),
     ("Chat", r"^Fields$", V.Chat, True),

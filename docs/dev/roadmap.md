@@ -90,8 +90,9 @@ integration path exists.
 - **Welcome page: what's new** — the server-managed welcome page (`GET /home`) shows recent notes, sources and
   chats, recently added Zotero bookmarks, and what streams found since the user last looked: the papers each run
   accepted, a short summary of each, why it matches the stream's query and, once Phase 5's author analysis is used
-  for it, who wrote it. This replaces the planned email newsletter. It needs a record of each stream run, which does
-  not exist yet. Spec: [Welcome page](specs/welcome-page.md).
+  for it, who wrote it. This replaces the planned email newsletter. A run already reports each accepted paper with
+  a summary and a reason; what is missing is a record that keeps it after the response. Spec:
+  [Welcome page](specs/welcome-page.md).
 - **Customizable dashboards** — the welcome page becomes the default dashboard. A dashboard is a vault node (a new
   node type, stored as YAML) made of widgets from a registry of server-approved types. The user can reorder, hide and
   configure widgets, add approved ones, keep several dashboards and reset the default; editing the default saves the

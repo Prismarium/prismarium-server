@@ -68,7 +68,19 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
   `next_update` is one hour from now (still empty for `manual`), so the stream is tried again soon; a forced run
   before the stream was due leaves a later `next_update` as it was.
 - **R17.** The result reports `papers_found` (internet and library results), `papers_saved`,
-  `papers_skipped_llm`, `sources_used`, `sources_skipped` and `errors`.
+  `papers_skipped_llm`, `sources_used`, `sources_skipped`, `errors` and `accepted`.
+
+**What a run says about the papers it accepted**
+
+- **R19.** `accepted` lists every paper the run added to the stream's collection: its Zotero item key, title, authors
+  and URL, a `summary` and a `reason`. A paper the relevance check rejects, or that could not be added to the
+  collection, is not listed, and the model is not asked about it again.
+- **R20.** The `summary` is written by the model from the paper's title and abstract, as long as
+  `analysis.summary_length` asks: one sentence for `short`, 2-3 sentences for `medium`, 4-6 for `long`, 7-10 for
+  `detailed`. The `reason` is the model's explanation of why the paper matches the stream's query, from a second
+  relevance judgement of that paper on its own. When the model gives no answer, or that judgement is that the paper
+  is not relevant, the `reason` is empty; a paper with no abstract has no `summary`. In none of these cases is the
+  paper left out of the collection or the run failed.
 
 **Without Zotero**
 
@@ -81,7 +93,7 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
   [SmartTag](../ontology.md#smarttag) is not built.
 - Writing to the vault. Sources enter the vault only by deliberate import
   (`POST /zotero/import/{key}`).
-- Per-paper summaries and reasons during a run: not done yet; see the [welcome page](welcome-page.md).
+- Keeping what `accepted` reports after the run. It is in the run's result only; see the [welcome page](welcome-page.md).
 
 ## Interfaces
 
@@ -109,7 +121,9 @@ repeating the search. Papers accumulate; a stream never removes what an earlier 
 | R13 | `test_llm_relevance_check_rejects_paper`, `test_the_batch_check_reads_the_numbers_of_the_relevant_items`, `test_the_batch_check_of_no_candidates_is_empty_and_makes_no_call`, `test_a_model_that_gives_no_answer_accepts_the_whole_batch`, `test_a_call_that_raises_accepts_the_whole_batch`, `test_candidates_are_judged_in_batches_with_one_call_each_and_a_failed_batch_accepts_only_itself`, `test_the_batch_prompt_names_the_topic_and_numbers_each_title_with_its_abstract_when_it_has_one` (`test_analysis_agent.py`) |
 | R14 | `test_the_same_library_item_is_judged_for_each_stream_and_added_to_each_collection`, `test_library_search_source_saves_relevant_existing_item` |
 | R15 | `test_a_run_never_removes_an_item_from_a_collection`, `test_a_library_item_already_in_the_collection_is_neither_judged_nor_added_again` |
-| R16, R17 | `test_updates_stream_metadata_after_run`, `test_a_run_with_zotero_unreachable_retries_in_an_hour_and_records_no_update`, `test_a_run_whose_collection_could_not_be_made_retries_in_an_hour`, `test_a_manual_stream_stays_without_a_next_update_when_nothing_could_be_saved`, `test_a_run_that_could_save_still_waits_the_whole_period`, `test_a_forced_run_before_the_stream_is_due_does_not_bring_its_schedule_forward`, `test_a_stream_that_is_overdue_is_retried_in_an_hour_not_left_overdue` |
+| R16, R17 | `test_updates_stream_metadata_after_run`, `test_a_run_with_zotero_unreachable_retries_in_an_hour_and_records_no_update`, `test_a_run_whose_collection_could_not_be_made_retries_in_an_hour`, `test_a_manual_stream_stays_without_a_next_update_when_nothing_could_be_saved`, `test_a_run_that_could_save_still_waits_the_whole_period`, `test_a_forced_run_before_the_stream_is_due_does_not_bring_its_schedule_forward`, `test_a_stream_that_is_overdue_is_retried_in_an_hour_not_left_overdue`, `test_an_accepted_internet_paper_is_reported_with_a_summary_and_a_reason` (`test_stream_accepted_papers.py`) |
+| R19 | `test_an_accepted_internet_paper_is_reported_with_a_summary_and_a_reason`, `test_an_accepted_library_item_is_reported_the_same_way`, `test_the_model_is_asked_about_the_stream_query_and_the_papers_title_and_abstract`, `test_a_paper_the_gate_rejects_is_not_reported_and_the_model_is_not_asked_about_it_again`, `test_a_paper_that_could_not_be_added_to_the_collection_is_not_reported` (`test_stream_accepted_papers.py`) |
+| R20 | `test_the_summary_is_as_long_as_analysis_summary_length_asks`, `test_a_model_that_gives_no_summary_and_no_reason_still_gets_the_paper_reported_and_saved`, `test_a_second_opinion_that_the_paper_is_not_relevant_leaves_the_reason_empty_and_the_paper_accepted`, `test_a_paper_without_an_abstract_is_reported_without_asking_for_a_summary` (`test_stream_accepted_papers.py`) |
 | R18 | `test_zotero_offline_finds_but_does_not_save` |
 
 ## Known gaps

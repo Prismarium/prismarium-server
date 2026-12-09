@@ -6,7 +6,7 @@ from typing import Callable
 from prismarium.integrations.zotero import ZoteroClient
 from prismarium.services.dedup import build_index, find_duplicate
 from prismarium.services.vault import VaultService
-from prismarium.storage.models.vault_models import StreamRunResult
+from prismarium.storage.models.vault_models import AcceptedPaper, StreamRunResult
 from prismarium.utils.text import significant_words
 
 
@@ -70,6 +70,7 @@ def run_stream(
         )
 
     cfg = ConfigLoader().get_search_config()
+    summary_length = ConfigLoader().get_analysis_config().summary_length
     agent = SearchAgent()
     requested = list(cfg.sources)
     _slog.info("preflight check for sources: %s", requested)
@@ -95,6 +96,19 @@ def run_stream(
     papers_saved = 0
     papers_skipped_llm = 0
     errors: list[str] = []
+    accepted: list[AcceptedPaper] = []
+
+    def _record_accepted(key, title, abstract, authors, url):
+        analysis = _get_analysis()
+        verdict = analysis.assess_relevance(title, abstract or "", stream.query)
+        accepted.append(AcceptedPaper(
+            key=key,
+            title=title,
+            authors=authors,
+            url=url,
+            summary=analysis.summarize(title, abstract, summary_length) if abstract else "",
+            reason=verdict.reasoning if verdict.is_relevant else "",
+        ))
 
     collection_key = stream.collection_key
     if zotero.is_available():
@@ -184,6 +198,8 @@ def run_stream(
                 except Exception as exc:
                     _slog.error("add_item_to_collection failed for key=%r: %s", lib_item.key, exc)
                     errors.append(str(exc))
+                    continue
+                _record_accepted(lib_item.key, lib_item.title, lib_item.abstract_note, lib_item.authors, lib_item.url)
 
     # Source 2: Internet — Phase 2a: dedup + bookmark
     _slog.info("source=internet papers=%d", len(result.papers))
@@ -242,6 +258,8 @@ def run_stream(
             except Exception as exc:
                 _slog.error("add_item_to_collection failed for %r: %s", paper.title, exc)
                 errors.append(str(exc))
+                continue
+            _record_accepted(library_item.key, paper.title, paper.abstract, paper.authors, paper.url)
 
     freq_map = {"daily": 1, "weekly": 7, "monthly": 30, "manual": 0}
     days = freq_map.get(stream.refresh_frequency.value, 7)
@@ -280,4 +298,5 @@ def run_stream(
         sources_used=available,
         sources_skipped=skipped,
         errors=errors,
+        accepted=accepted,
     )

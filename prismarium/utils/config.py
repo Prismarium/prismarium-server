@@ -504,6 +504,10 @@ class ConfigLoader:
     def get_search_config(self) -> SearchConfig:
         """Get search configuration."""
         return self.config.search
+
+    def get_analysis_config(self) -> AnalysisConfig:
+        """Get analysis configuration."""
+        return self.config.analysis
     
     def get_zotero_config(self) -> ZoteroConfig:
         """Get Zotero configuration for API integration."""

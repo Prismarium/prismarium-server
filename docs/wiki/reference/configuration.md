@@ -97,7 +97,7 @@ max_relationships = 20           # per chunk
 max_output_fraction = 0.25       # share of the context window reserved for output
 
 [analysis]
-summary_length = "medium"        # "short" | "medium" | "long" | "detailed"
+summary_length = "medium"        # "short" | "medium" | "long" | "detailed": the summary a stream run writes for each paper it accepts
 nltk_dedup_sensitivity = "medium"
                                  # stem-overlap thresholds for dedup levels 4–5:
                                  # low: certain 13 / ambiguous 10

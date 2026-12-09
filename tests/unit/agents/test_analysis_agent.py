@@ -64,7 +64,7 @@ class TestAnalysisAgent(unittest.TestCase):
             self.analysis_agent._chat_llm, 'complete',
             return_value='This paper presents a novel approach to machine learning with significant improvements.',
         ):
-            summary = self.analysis_agent._get_ollama_summary(
+            summary = self.analysis_agent.summarize(
                 self.sample_paper.title,
                 self.sample_paper.abstract
             )
@@ -75,7 +75,7 @@ class TestAnalysisAgent(unittest.TestCase):
     def test_ollama_integration_failure(self):
         """Test LLM integration failure handling."""
         with patch.object(self.analysis_agent._chat_llm, 'complete', side_effect=Exception("Connection failed")):
-            summary = self.analysis_agent._get_ollama_summary(
+            summary = self.analysis_agent.summarize(
                 self.sample_paper.title,
                 self.sample_paper.abstract
             )
@@ -87,7 +87,7 @@ class TestAnalysisAgent(unittest.TestCase):
         """ChatLLM.complete() returning None (lease denied or call failed)
         should be handled like any other LLM failure, not crash."""
         with patch.object(self.analysis_agent._chat_llm, 'complete', return_value=None) as mock_complete:
-            summary = self.analysis_agent._get_ollama_summary(
+            summary = self.analysis_agent.summarize(
                 self.sample_paper.title,
                 self.sample_paper.abstract
             )

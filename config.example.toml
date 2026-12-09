@@ -91,7 +91,7 @@ ollama_base_url = "http://localhost:11434"
 
 # Analysis Configuration
 [analysis]
-summary_length = "medium"           # Summary detail level
+summary_length = "medium"           # Length of the summary a stream run writes for each accepted paper: short | medium | long | detailed
 nltk_dedup_sensitivity = "medium"   # "low" | "medium" | "high" — dedup levels 4-5 stem-overlap thresholds
 
 # ── Compute pools (supervisor GPU/LLM concurrency arbitration — ADR-012) ──────

@@ -27,10 +27,10 @@ This is design. None of it is built, and none of it has tests.
   must never stop the page from loading: when Zotero is not configured, unreachable or offline, the section is left
   out or says so, and the rest of the page is rendered.
 - **What streams found:** for each stream run since the visitor last looked, the papers it accepted, a short summary
-  of each, and why it matches the stream's query. This needs a record of each run (the stream, the time and the
-  accepted papers) kept by the server. No such record exists: a run returns counts, and its papers go into the
-  stream's Zotero collection.
-- **The page writes nothing to the vault** (ontology axiom 4). Stream results are read from the record above.
+  of each, and why it matches the stream's query. A run already produces this: its result lists each accepted paper
+  with a summary and a reason ([Research streams](research-streams.md), R19 and R20). What is missing is a record that
+  keeps it after the response, with the stream and the time of the run.
+- **The page writes nothing to the vault** (ontology axiom 4). Stream results are read from the run record.
 
 ## Non-goals
 
@@ -42,8 +42,6 @@ roadmap and not designed.
 - What "since the visitor last looked" means, and where that is stored: per user, or per client.
 - How many runs the record keeps, and in which format. A new persisted format is governed by
   [Persisted formats](persisted-formats.md).
-- Whether the summary and the reason a paper matches are produced when a run accepts the paper, or when the page is
-  rendered. The first costs model calls during runs; the second makes the page slow.
 
 ## Interfaces
 

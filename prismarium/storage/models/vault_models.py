@@ -645,6 +645,16 @@ class RenderedNode(BaseModel):
     item_type: str | None = None
 
 
+class AcceptedPaper(BaseModel):
+    """A paper a stream run added to the stream's collection."""
+    key: str
+    title: str
+    authors: list[str] = []
+    url: str | None = None
+    summary: str = ""
+    reason: str = ""
+
+
 class StreamRunResult(BaseModel):
     slug: str
     papers_found: int
@@ -653,3 +663,4 @@ class StreamRunResult(BaseModel):
     sources_used: list[str]
     sources_skipped: list[str]
     errors: list[str] = []
+    accepted: list[AcceptedPaper] = []

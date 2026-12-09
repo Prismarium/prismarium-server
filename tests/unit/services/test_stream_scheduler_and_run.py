@@ -216,6 +216,7 @@ class TestRunStream:
             reasoning="mock",
             semantic_score=0.9,
         )
+        analysis_mock.summarize.return_value = "A summary."
         analysis_mock.check_identity_batch.side_effect = (
             lambda title, abstract, candidates: [
                 LLMIdentityResult(are_same=False, confidence=0.9, reason="mock")

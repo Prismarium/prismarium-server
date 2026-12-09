@@ -61,6 +61,21 @@ The fields of each entity in the [ontology](ontology.md#entities). A test (`test
 | `paused` | Skipped by scheduler; can be resumed |
 | `archived` | Permanently inactive; kept for history |
 
+### AcceptedPaper
+
+A paper a stream run added to the stream's collection, listed in the run result's `accepted`. It is part of an API response and is not stored.
+
+#### Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `key` | str | The paper's Zotero item key |
+| `title` | str | Paper title |
+| `authors` | list[str] | Author names |
+| `url` | str \| None | Primary URL |
+| `summary` | str | The model's summary from the title and abstract, as long as `analysis.summary_length` asks; empty when the model gave none or the paper has no abstract |
+| `reason` | str | The model's explanation of why the paper matches the stream's query; empty when the model gave none or judged the paper not relevant |
+
 ### Note
 
 #### Fields
