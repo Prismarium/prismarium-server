@@ -24,6 +24,27 @@ The image runs `prismarium serve --host 0.0.0.0` and expects:
 The vault and the search and graph indexes live under `/data`;
 without persistent storage there, everything is lost when the container is replaced.
 
+## Pulling the image
+
+The host that pulls the image needs read access to the package. When the package is private, log in
+first with an account and a token that has the `read:packages` permission:
+
+```bash
+podman login ghcr.io
+```
+
+On Kubernetes, create a registry secret for `ghcr.io` and make the pod use it, either in the pod spec's
+image pull secrets or on the namespace's default service account:
+
+```bash
+kubectl create secret docker-registry ghcr-pull -n <namespace> \
+  --docker-server=ghcr.io --docker-username=<user> --docker-password=<token>
+kubectl patch serviceaccount default -n <namespace> \
+  -p '{"imagePullSecrets":[{"name":"ghcr-pull"}]}'
+```
+
+Without access the pull is refused (for example with `403 Forbidden`) and the pod stays in the image-pull back-off state.
+
 ## 1. Write the configuration
 
 ```bash
